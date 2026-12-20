@@ -1,0 +1,16 @@
+{
+  "id": "case-002",
+  "project": "marked",
+  "version": "18.4.2",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "gfm": true,
+    "silent": true
+  },
+  "comparison": "html-equivalent",
+  "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+  "input": "كَتَبَ_قطة_\n\na‏_b_\n\na‍_b_\n\nx́_y_\n\nكتب _قطة_\n\n(_قطة_)\n",
+  "expectedOutput": "<p>كَتَبَ_قطة_</p>\n<p>a‏_b_</p>\n<p>a‍_b_</p>\n<p>x́_y_</p>\n<p>كتب <em>قطة</em></p>\n<p>(<em>قطة</em>)</p>\n",
+  "actualOutput": "<p>كَتَبَ<em>قطة</em></p>\n<p>a‏<em>b</em></p>\n<p>a‍<em>b</em></p>\n<p>x́<em>y</em></p>\n<p>كتب <em>قطة</em></p>\n<p>(<em>قطة</em>)</p>\n"
+}

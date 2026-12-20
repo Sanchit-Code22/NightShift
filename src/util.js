@@ -1,0 +1,30 @@
+// Small helpers for running other programs (git, npm, node).
+import { spawnSync } from 'node:child_process';
+
+// Run a program and return its result. It never throws, so callers can decide
+// what a failure means (reject a commit, stop the whole run, ...).
+export function run(cmd, args, { cwd, timeoutMs = 120_000, input } = {}) {
+  const r = spawnSync(cmd, args, {
+    cwd,
+    input,
+    encoding: 'utf8',
+    timeout: timeoutMs,
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  return {
+    code: r.status,
+    timedOut: r.error?.code === 'ETIMEDOUT',
+    stdout: r.stdout ?? '',
+    stderr: r.stderr ?? '',
+    error: r.error,
+  };
+}
+
+// Run git and return stdout. A failing git command throws.
+export function git(cwd, args, opts) {
+  const r = run('git', args, { cwd, ...opts });
+  if (r.code !== 0) {
+    throw new Error(`git ${args.join(' ')} failed: ${r.stderr.trim() || r.error}`);
+  }
+  return r.stdout;
+}

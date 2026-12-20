@@ -1,0 +1,13 @@
+{
+  "name": "bug-autopsy-crew",
+  "version": "0.1.0",
+  "description": "Case builder for Bug Autopsy Crew (Night Shift hackathon)",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build-cases": "node src/build-cases.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}
