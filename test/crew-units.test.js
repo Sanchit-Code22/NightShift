@@ -97,6 +97,10 @@ describe('small helpers', () => {
   it('reads result-json replies', () => {
     assert.strictEqual(replyText('{"status":"success","result":"hi"}\n'), 'hi');
     assert.strictEqual(replyText('plain text'), 'plain text');
+    const real = { schema_version: 1, session_id: 'sess_1', outcome: { status: 'completed' }, exit_code: 0, exit_classification: 'success', final_text: 'ok' };
+    assert.strictEqual(replyText(JSON.stringify(real)), 'ok');
+    assert.strictEqual(replyText(JSON.stringify({ ...real, result: 'old' })), 'ok');
+    assert.strictEqual(replyText('{"message":"m"}'), 'm');
   });
   it('accepts --resume with a space', () => {
     assert.deepStrictEqual(normalizeArgs(['run', '--resume', 'x-1', '--root=a']), ['run', '--resume=x-1', '--root=a']);

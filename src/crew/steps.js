@@ -29,14 +29,19 @@ export function limitReached(ctx) {
   return undefined;
 }
 
-// The text of Tirion's reply (the "result" of result-json, else the raw output).
-export function replyText(stdout) {
+// The text of Tirion's reply (the "final_text" of result-json, else the raw output).
+function fullReply(stdout) {
   try {
     const parsed = JSON.parse(stdout.trim());
-    return String(parsed.result ?? parsed.message ?? stdout).slice(0, 2000);
+    return String(parsed.final_text ?? parsed.result ?? parsed.message ?? stdout);
   } catch {
-    return tail(stdout, 2000);
+    return stdout;
   }
+}
+
+export function replyText(stdout) {
+  const text = fullReply(stdout);
+  return text === stdout ? tail(stdout, 2000) : text.slice(0, 2000);
 }
 
 // Exit code 75 means "provider connection lost; running it again is safe". Exit 1 with
@@ -177,7 +182,7 @@ export async function secondOpinion(ctx) {
   const dirty = git(ctx.ws, ['status', '--porcelain']).trim() !== '' || git(ctx.ws, ['rev-parse', 'HEAD']).trim() !== state.fix.commit;
   if (dirty) checkoutClean(ctx.ws, state.fix.commit);
   const reply = replyText(asked.result.stdout);
-  const verdict = VERDICT.exec(asked.result.stdout)?.[1]?.toUpperCase() ?? 'UNKNOWN';
+  const verdict = VERDICT.exec(fullReply(asked.result.stdout))?.[1]?.toUpperCase() ?? 'UNKNOWN';
   state.secondOpinion = { verdict, modified: dirty, summary: reply };
   return { verdict, modified: dirty };
 }

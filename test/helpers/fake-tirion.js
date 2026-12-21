@@ -41,4 +41,4 @@ if (call.exit) {
   console.error(call.stderr ?? 'failed');
   process.exit(call.exit);
 }
-console.log(JSON.stringify({ status: 'success', result: call.text ?? 'done' }));
+console.log(JSON.stringify({ schema_version: 1, session_id: 'sess_fake', outcome: { status: 'completed' }, exit_code: 0, exit_classification: 'success', final_text: call.text ?? 'done' }));
