@@ -1,0 +1,120 @@
+{
+  "runId": "case-003-20261221192236",
+  "caseId": "case-003",
+  "carriedMs": 65456,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-003-20261221192236",
+      "commit": "997fbec2fabe95de44b8cd60a3931f248c58964c",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes and the spec suite passes (2229 of 2229). The unit-test grep printed nothing, so the unit tests are unverified. I didn't run lint, the types check or `npm test`.\n\n**Cause:** the GFM extended-autolink \"backpedal\" regex in `src/rules.ts` handled parentheses badly. It only allowed a `(...)` group with no nested parentheses inside, and it cut off an unmatched `(`. It also always stripped a trailing `)`, even when the parentheses were balanced. That is why `(time:(from:…,to:now))` lost its last `)` and `a(b` was cut to `a`.\n\n**Fix:**\n- **`src/rules.ts`:** `_backpedal` no longer treats `(` or `)` specially. It only trims trailing punctuation.\n- **`src/Tokenizer.ts`:** in `url()`, after backpedaling, a trailing `)` is dropped only while the URL has more `)` than `(`.\n\n**Not covered:** the trailing-`)` rule counts raw characters, so an unusual URL such as `a)b(c` with no trailing `)` is kept whole.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran as one command and exited 0, and the earlier repro run printed \"PASS: output is as expected\". I didn't run lint, the types check or `npm test`.\n\n**Cause:** the `_backpedal` regex in `src/rules.ts`, which trims trailing characters from GFM extended autolinks, handled parentheses badly. It only allowed a `(...)` group with no nested parentheses, and it cut off an unmatched `(`. It also always stripped a trailing `)`, even when the parentheses were balanced.\n\n**Fix:**\n- **`src/rules.ts`:** `_backpedal` no longer treats `(` or `)` specially. It only trims trailing punctuation.\n- **`src/Tokenizer.ts`:** in `url()`, after backpedaling, a trailing `)` is dropped only while the URL has more `)` than `(`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-003",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+    "expectedOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\n\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\n\n<p><a href=\"http://example.com/a(b\">http://example.com/a(b</a></p>\n\n<p><a href=\"http://www.example.com/a(b\">www.example.com/a(b</a> c</p>\n\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n\n<p><a href=\"http://example.com/a)b(c\">http://example.com/a)b(c</a>)</p>\n",
+    "actualOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\n<p><a href=\"http://example.com/a\">http://example.com/a</a>(b</p>\n<p><a href=\"http://www.example.com/a\">www.example.com/a</a>(b c</p>\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n<p><a href=\"http://example.com/a)b(c)\">http://example.com/a)b(c)</a></p>\n"
+  },
+  "baseCommit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "f3636156ea0d00fbefe326d5243a285dd86fb14e",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "766397206a9425251023cc44220a2c6ad880ca0f",
+        "code": 1
+      },
+      {
+        "commit": "cab85edbec5c8b038588f72b9d44bd786502d271",
+        "code": 1
+      },
+      {
+        "commit": "966cede1975a3df8fb2255894c5c7611b161cc9f",
+        "code": 1
+      },
+      {
+        "commit": "8df34d2e1f65f8f04db35453c9f516b2b0a8563e",
+        "code": 1
+      },
+      {
+        "commit": "533e323c2587e10cfe71f5a284c3fac42d54f7d0",
+        "code": 1
+      },
+      {
+        "commit": "48ed3994ca8f4ec34820a4447a44514920217b8e",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "7b1842b3682323a117f8a557749351f8b5bcf6ce",
+        "code": 1
+      },
+      {
+        "commit": "998ba99848a9bef2b2e2a6306dea86dbb5838d74",
+        "code": 125
+      },
+      {
+        "commit": "211b9f9a201df6846c3943a403064ab9d13ac146",
+        "code": 125
+      },
+      {
+        "commit": "f4b6ef4b10fe531b92a30b4ebd9c0c1e3869d9ab",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "fix": {
+    "commit": "997fbec2fabe95de44b8cd60a3931f248c58964c",
+    "branch": "crew/case-003-20261221192236",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. After `npm run build:esbuild`, the reported input gives exactly the expected HTML for all six cases. I changed no files.\n\nI also ran about 24 new inputs, and all of them gave sensible output:\n- **Balanced and unbalanced parentheses:** `a(b)c)`, `a((b)`, `a(b)).`, `a(`, `a()`, `a())`, `x(y)z(w))` and `x)))` all trim only the unmatched trailing `)`.\n- **Trailing punctuation:** `;`, `!`, `?` and `&amp;` after `)` are excluded from the link.\n- **Other contexts:**\n  - `www.` links work, including `www.a.com/x(y)z)`.\n  - Links wrapped in `(...)` or `*...*` work.\n  - Query strings with `(b)&c=(d))` work.\n  - A mailto autolink before `(c)` works.\n  - A `[a](url(y))` inline link followed by a bare link works.\n- **Underscores:** `a_(b)_` and `Foo_(bar)` come out correct.\n\n`npm run test:specs` and `npm run test:unit` both exited 0, and the unit run reported 2229 passed and 0 failed. I saw only the last 8 lines of the specs output.\n\nThe build rewrote the git-ignored `lib/` bundles, which is expected.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}
