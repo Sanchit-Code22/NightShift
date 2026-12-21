@@ -41,9 +41,12 @@ export function findLeaks(text, { fix, subject }) {
   for (const len of [40, 12, 8, 7]) {
     if (text.includes(fix.slice(0, len))) leaks.push(`fix hash (${len} chars)`);
   }
-  const bare = subject.replace(/\s*\(#\d+\)\s*$/, '');
+  // trimEnd() is linear, so the regexes below need no leading/trailing \s*
+  // (those made them backtrack slowly on long runs of spaces).
+  const trimmed = subject.trimEnd();
+  const pr = /\(#\d+\)$/.exec(trimmed)?.[0];
+  const bare = pr ? trimmed.slice(0, trimmed.length - pr.length).trimEnd() : trimmed;
   if (bare && text.includes(bare)) leaks.push('commit subject');
-  const pr = /\(#\d+\)\s*$/.exec(subject)?.[0];
-  if (pr && text.includes(pr.trim())) leaks.push('pull request number');
+  if (pr && text.includes(pr)) leaks.push('pull request number');
   return [...new Set(leaks)];
 }
