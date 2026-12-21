@@ -1,10 +1,11 @@
 // Small helpers for running other programs (git, npm, node).
 import { spawnSync } from 'node:child_process';
+import { absoluteCommand } from './exe.js';
 
 // Run a program and return its result. It never throws, so callers can decide
 // what a failure means (reject a commit, stop the whole run, ...).
 export function run(cmd, args, { cwd, timeoutMs = 120_000, input } = {}) {
-  const r = spawnSync(cmd, args, {
+  const r = spawnSync(absoluteCommand(cmd), args, {
     cwd,
     input,
     encoding: 'utf8',

@@ -7,6 +7,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { resolveExe } from '../../src/exe.js';
 
 const args = process.argv.slice(2);
 const arg = (name) => args[args.indexOf(name) + 1];
@@ -24,7 +25,7 @@ const call = plan.calls[Math.min(n, plan.calls.length - 1)];
 if (call.marker) writeFileSync(call.marker, String(process.pid));
 if (call.sleepMs) await new Promise((resolve) => setTimeout(resolve, call.sleepMs));
 if (call.patch) {
-  const r = spawnSync('git', ['apply', call.patch], { cwd: cd, encoding: 'utf8' });
+  const r = spawnSync(resolveExe('git'), ['apply', call.patch], { cwd: cd, encoding: 'utf8' });
   if (r.status !== 0) {
     console.error(r.stderr);
     process.exit(1);
