@@ -14,6 +14,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run } from './util.js';
+import { assertCaseId, assertRunId, isCaseId, workspacePath } from './crew/ids.js';
 import { loadConfig } from './crew/config.js';
 import { gradeRun, writeGrade } from './crew/grade.js';
 import { verifyLog } from './crew/log.js';
@@ -31,9 +32,9 @@ export function normalizeArgs(argv) {
 }
 
 function prepare(cfg, ids) {
-  const wanted = ids.length > 0 ? ids : readdirSync(join(cfg.root, 'cases'));
+  const wanted = ids.length > 0 ? ids : readdirSync(join(cfg.root, 'cases')).filter(isCaseId);
   for (const id of wanted) {
-    const ws = join(cfg.workspaceRoot, id);
+    const ws = workspacePath(cfg.workspaceRoot, assertCaseId(id));
     if (!existsSync(ws)) throw new Error(`no workspace for ${id} in ${cfg.workspaceRoot}`);
     const [cmd, ...args] = cfg.project.install;
     const r = run(cmd, args, { cwd: ws, timeoutMs: 600_000 });
@@ -60,6 +61,8 @@ async function main(rawArgs) {
     case 'run': {
       const caseId = rest[0] ?? (resume ? undefined : null);
       if (caseId === null) throw new Error('usage: run <case-id>  or  run --resume <run-id>');
+      if (caseId !== null && caseId !== undefined) assertCaseId(caseId);
+      if (resume !== undefined) assertRunId(resume);
       const state = await runCase(cfg, { caseId: caseId ?? resume.replace(/-\d{14}$/, ''), resume });
       console.log(JSON.stringify({ runId: state.runId, outcome: state.outcome, reason: state.reason, error: state.error }));
       process.exitCode = state.error ? 1 : 0;
@@ -69,7 +72,7 @@ async function main(rawArgs) {
       console.log(JSON.stringify(await nightly(cfg), null, 2));
       return undefined;
     case 'verify-log': {
-      const result = verifyLog(runPaths(cfg.root, rest[0]).log);
+      const result = verifyLog(runPaths(cfg.root, assertRunId(rest[0])).log);
       console.log(JSON.stringify(result));
       process.exitCode = result.ok ? 0 : 1;
       return undefined;
@@ -80,7 +83,7 @@ async function main(rawArgs) {
     case 'unseal':
       return console.log(`unsealed: ${unsealProject(cfg.root, await readPassphrase('Passphrase: ')).join(', ')}`);
     case 'grade': {
-      const grade = gradeRun(cfg, rest[0]);
+      const grade = gradeRun(cfg, assertRunId(rest[0]));
       console.log(JSON.stringify(grade, null, 2));
       return console.log(`report updated: ${writeGrade(cfg, grade)}`);
     }

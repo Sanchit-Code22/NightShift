@@ -3,6 +3,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry, defineWorkflow, inputStep, outputStep, tool, toolStep } from '@future-agi/omega-core';
+import { assertCaseId, assertRunId, isCaseId, workspacePath } from './ids.js';
 import { readJson, writeJsonAtomic } from './files.js';
 import { appendEvent } from './log.js';
 import { assertNothingReadable } from './seal.js';
@@ -24,7 +25,7 @@ function makeContext(cfg, runId, caseId) {
     runId,
     paths,
     state,
-    ws: join(cfg.workspaceRoot, state.caseId),
+    ws: workspacePath(cfg.workspaceRoot, state.caseId),
     log: (event, data) => appendEvent(paths.log, event, data, () => new Date(cfg.now())),
     elapsedMs: () => state.carriedMs + (cfg.now() - sessionStart),
     save() {
@@ -98,6 +99,8 @@ function newRunId(cfg, caseId) {
 
 // Run a case, or resume it from its last checkpoint. Never throws for a failed step: the state says what happened.
 export async function runCase(cfg, { caseId, resume }) {
+  assertCaseId(caseId);
+  if (resume !== undefined) assertRunId(resume);
   if (!cfg.allowReadable) assertNothingReadable(cfg.root);
   const runId = resume ?? newRunId(cfg, caseId);
   const ctx = makeContext(cfg, runId, caseId);
@@ -134,7 +137,7 @@ export function runsOfCase(root, caseId) {
 // Nightly: every case that is not finished yet. An unfinished run is resumed, else a new one starts.
 export async function nightly(cfg) {
   const casesDir = join(cfg.root, 'cases');
-  const ids = readdirSync(casesDir).filter((id) => existsSync(join(casesDir, id, 'case.json'))).sort();
+  const ids = readdirSync(casesDir).filter((id) => isCaseId(id) && existsSync(join(casesDir, id, 'case.json'))).sort();
   const results = [];
   for (const caseId of ids) {
     const runs = runsOfCase(cfg.root, caseId);

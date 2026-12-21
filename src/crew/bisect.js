@@ -6,6 +6,7 @@
 //    skipped (exit 125), never marked bad.
 // 3. Self-check: the test fails at the found commit and passes at its parent.
 import { spawnSync } from 'node:child_process';
+import { resolveExe } from '../exe.js';
 import { git } from '../util.js';
 import { checkoutClean, reproOnce, TEST_COMMIT_SCRIPT } from './project.js';
 
@@ -37,14 +38,14 @@ function findGoodCommit(project, ws, spec, commits, timeLeft) {
 
 function runBisect(project, ws, spec, bad, good, timeLeft) {
   git(ws, ['bisect', 'start', bad, good]);
-  const r = spawnSync('git', ['bisect', 'run', process.execPath, TEST_COMMIT_SCRIPT, ws], {
+  const r = spawnSync(resolveExe('git'), ['bisect', 'run', process.execPath, TEST_COMMIT_SCRIPT, ws], {
     cwd: ws,
     encoding: 'utf8',
     timeout: Math.max(timeLeft(), 1000),
     env: { ...process.env, CREW_PROJECT_JSON: JSON.stringify({ libEntry: project.libEntry, build: project.build }), CREW_SPEC_JSON: JSON.stringify(spec) },
   });
   const found = FIRST_BAD.exec(r.stdout ?? '')?.[1];
-  spawnSync('git', ['bisect', 'reset'], { cwd: ws });
+  spawnSync(resolveExe('git'), ['bisect', 'reset'], { cwd: ws });
   if (found) return { commit: found };
   const timedOut = r.error?.code === 'ETIMEDOUT';
   return { reason: timedOut ? 'bisect hit the time cap' : 'bisect could not decide (too many commits cannot build)' };
@@ -65,7 +66,7 @@ function selfCheck(project, ws, spec, commit) {
 export function findTimeOfDeath({ project, ws, spec, base, capMs = 600_000, now = Date.now }) {
   const deadline = now() + capMs;
   const timeLeft = () => deadline - now();
-  spawnSync('git', ['bisect', 'reset'], { cwd: ws });
+  spawnSync(resolveExe('git'), ['bisect', 'reset'], { cwd: ws });
   try {
     const commits = git(ws, ['rev-list', base]).split('\n').filter(Boolean);
     const start = findGoodCommit(project, ws, spec, commits, timeLeft);
@@ -77,7 +78,7 @@ export function findTimeOfDeath({ project, ws, spec, base, capMs = 600_000, now 
     const subject = git(ws, ['log', '-1', '--format=%s', result.commit]).trim();
     return { commit: result.commit, subject, ...check, probes: start.probes };
   } finally {
-    spawnSync('git', ['bisect', 'reset'], { cwd: ws });
+    spawnSync(resolveExe('git'), ['bisect', 'reset'], { cwd: ws });
     checkoutClean(ws, base);
   }
 }

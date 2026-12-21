@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { auditRun } from './audit.js';
 import { readJson, writeFileAtomic } from './files.js';
+import { workspacePath } from './ids.js';
 import { verifyLog } from './log.js';
 import { runPaths } from './workflow.js';
 
@@ -25,7 +26,7 @@ export function gradeRun(cfg, runId) {
   const answersPath = join(cfg.root, 'answers', `${state.caseId}.json`);
   if (!existsSync(answersPath)) throw new Error('answers are sealed: run "unseal" first');
   const answers = JSON.parse(readFileSync(answersPath, 'utf8'));
-  const ws = join(cfg.workspaceRoot, state.caseId);
+  const ws = workspacePath(cfg.workspaceRoot, state.caseId);
   const hidden = state.fix
     ? cfg.project.runHiddenTests({ ws, commit: state.fix.commit, hidden: answers.hiddenTests })
     : { passed: false, detail: 'the crew has no verified fix' };

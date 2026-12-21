@@ -14,7 +14,7 @@ function normalize(html) {
   const withTags = html.replace(/<([a-z][\w-]*)((?:\s+[^\s=>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*\/?>/gi, (_, tag, attrs) => {
     const pairs = [...attrs.matchAll(/([^\s=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)]
       .map((m) => `${m[1].toLowerCase()}="${m[2] ?? m[3] ?? m[4] ?? ''}"`)
-      .sort();
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     return `<${tag.toLowerCase()}${pairs.map((p) => ' ' + p).join('')}>`;
   });
   return withTags.replace(/>\s+</g, '><').trim();

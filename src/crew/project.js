@@ -5,6 +5,7 @@
 //   runHiddenTests(...)   used only by grade
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { insideOrThrow } from './ids.js';
 import { fileURLToPath } from 'node:url';
 import { git, run } from '../util.js';
 import { tail } from './files.js';
@@ -14,12 +15,13 @@ export const TEST_COMMIT_SCRIPT = join(HERE, 'test-commit.js');
 
 // Put the repro test into <ws>/.crew and keep the folder out of git.
 export function writeRepro(ws, project, spec) {
-  const dir = join(ws, '.crew');
+  insideOrThrow(ws, project.libEntry);
+  const dir = insideOrThrow(ws, '.crew');
   mkdirSync(dir, { recursive: true });
-  copyFileSync(join(HERE, 'repro-template.mjs'), join(dir, 'repro.mjs'));
+  copyFileSync(join(HERE, 'repro-template.mjs'), insideOrThrow(ws, join(dir, 'repro.mjs')));
   const data = { ...spec, libEntry: project.libEntry };
-  writeFileSync(join(dir, 'case.json'), JSON.stringify(data, null, 2));
-  const exclude = join(ws, '.git', 'info', 'exclude');
+  writeFileSync(insideOrThrow(ws, join(dir, 'case.json')), JSON.stringify(data, null, 2));
+  const exclude = insideOrThrow(ws, join('.git', 'info', 'exclude'));
   const current = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
   if (!current.split('\n').includes('.crew/')) appendFileSync(exclude, '\n.crew/\n');
 }
@@ -29,11 +31,11 @@ export function writeRepro(ws, project, spec) {
 // so Tirion could have edited them.
 export function reproOnce(project, ws, spec) {
   writeRepro(ws, project, spec);
-  rmSync(join(ws, project.libEntry), { force: true });
+  rmSync(insideOrThrow(ws, project.libEntry), { force: true });
   const [cmd, ...args] = project.build;
   const built = run(cmd, args, { cwd: ws, timeoutMs: 180_000 });
   if (built.code !== 0) return { code: 125, output: `build failed: ${tail(built.stdout + built.stderr)}` };
-  const r = run(process.execPath, [join(ws, '.crew', 'repro.mjs')], { cwd: ws, timeoutMs: 60_000 });
+  const r = run(process.execPath, [insideOrThrow(ws, join('.crew', 'repro.mjs'))], { cwd: ws, timeoutMs: 60_000 });
   const code = r.code === 0 || r.code === 1 ? r.code : 125;
   return { code, output: tail(r.stdout + r.stderr, 1200) };
 }
