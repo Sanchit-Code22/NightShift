@@ -57,7 +57,7 @@ export async function makeWorld({ caseId = 'case-001', expected = EXPECTED } = {
   write(root, `cases/${caseId}/case.json`, JSON.stringify(spec));
   const projectFile = join(tmp, 'project.mjs');
   const project = { libEntry: 'lib/marked.esm.js', build: ['node', 'build.js'], existingTests: () => [['node', 'existing.test.js']] };
-  writeFileSync(projectFile, `export default { libEntry: 'lib/marked.esm.js', build: ['node', 'build.js'], existingTests: () => [['node', 'existing.test.js']] };\n`);
+  writeFileSync(projectFile, `export default { libEntry: 'lib/marked.esm.js', build: ['node', 'build.js'], existingTests: () => [['node', 'existing.test.js']], runHiddenTests: ({ ws, commit }) => { const src = execFileSync('git', ['show', commit + ':src/marked.js'], { cwd: ws, encoding: 'utf8' }); return { passed: !src.includes('toUpperCase'), detail: 'synthetic hidden check' }; } };\n`.replace("export default", "import { execFileSync } from 'node:child_process';\nexport default"));
 
   const plan = (calls) => {
     const file = join(tmp, `plan-${Math.random().toString(36).slice(2)}.json`);

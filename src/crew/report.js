@@ -21,6 +21,22 @@ function fixText(state, ws) {
   return [`Branch ${state.fix.branch}, commit ${state.fix.commit}.`, `Changed files: ${state.fix.changedFiles.join(', ') || 'none'}`, '```diff', diff, '```'].join('\n');
 }
 
+// Tirion's reply can hold the same section twice (an earlier message and the final one).
+// Keep the first block of each: later blocks that start the same way are dropped.
+export function dedupeBlocks(text) {
+  const seen = new Set();
+  return text
+    .split(/\n\s*\n/)
+    .filter((block) => {
+      const key = block.trim().slice(0, 20);
+      if (key.length < 20) return true;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .join('\n\n');
+}
+
 function secondOpinionText(second) {
   if (!second) return 'Not run.';
   const modified = second.modified ? '\n\nFLAG: the second opinion changed files; the changes were reverted.' : '';
@@ -47,7 +63,7 @@ export function buildReport(state, ws) {
     timeOfDeathText(state.timeOfDeath),
     '',
     '## Cause',
-    state.fix ? state.attempts.at(-1).summary : 'Unknown.',
+    state.fix ? dedupeBlocks(state.attempts.at(-1).summary) : 'Unknown.',
     '',
     '## Fix',
     fixText(state, ws),
