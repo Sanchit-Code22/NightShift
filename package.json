@@ -5,9 +5,24 @@
   "type": "module",
   "license": "MIT",
   "private": true,
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "build-cases": "node src/build-cases.js",
+    "crew": "node src/crew.js",
+    "prepare-crew": "node src/crew.js prepare",
+    "nightly": "node src/crew.js nightly",
+    "verify-log": "node src/crew.js verify-log",
+    "seal": "node src/crew.js seal",
+    "unseal": "node src/crew.js unseal",
+    "grade": "node src/crew.js grade",
+    "e2e": "node test/e2e-case-003.js",
     "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "1.9.0",
+    "@future-agi/omega-memory": "1.9.0",
+    "@future-agi/omega-sdk": "1.9.0"
   }
 }
