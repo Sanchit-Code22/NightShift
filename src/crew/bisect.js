@@ -38,7 +38,7 @@ function findGoodCommit(project, ws, spec, commits, timeLeft) {
 
 function runBisect(project, ws, spec, bad, good, timeLeft) {
   git(ws, ['bisect', 'start', bad, good]);
-  const r = spawnSync(resolveExe('git'), ['bisect', 'run', process.execPath, TEST_COMMIT_SCRIPT, ws], {
+  const r = spawnSync(resolveExe('git'), ['bisect', 'run', process.execPath, TEST_COMMIT_SCRIPT], {
     cwd: ws,
     encoding: 'utf8',
     timeout: Math.max(timeLeft(), 1000),
