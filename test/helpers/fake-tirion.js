@@ -18,6 +18,7 @@ process.stdin.resume(); // the supervisor writes the task to stdin
 const n = existsSync(plan.countFile) ? readFileSync(plan.countFile, 'utf8').split('\n').filter(Boolean).length : 0;
 appendFileSync(plan.countFile, `${prompt.split('\n')[0]}\n`);
 writeFileSync(`${plan.countFile}.args`, JSON.stringify(args));
+writeFileSync(`${plan.countFile}.env`, JSON.stringify({ USER: process.env.USER ?? null, LOGNAME: process.env.LOGNAME ?? null, SECRET: process.env.CREW_TEST_SECRET ?? null }));
 const call = plan.calls[Math.min(n, plan.calls.length - 1)];
 
 if (call.marker) writeFileSync(call.marker, String(process.pid));

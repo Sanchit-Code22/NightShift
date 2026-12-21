@@ -1,9 +1,11 @@
 // One Tirion call, run as a supervised Omega subagent (recipe 52). Never --allow-network.
 import { CommandSubagentRunner, InMemoryTraceSink, LocalSandbox, createShellSubagentProfile } from '@future-agi/omega-core';
 
-// Only these settings from the crew's own environment reach Tirion.
+// Only these settings from the crew's own environment reach Tirion. USER and LOGNAME are
+// not secrets; Tirion's Claude plan sign-in needs them.
+export const IDENTITY_ENV = ['USER', 'LOGNAME'];
 function passedEnv(extraNames = []) {
-  const names = Object.keys(process.env).filter((n) => n.startsWith('TIRION_') || extraNames.includes(n));
+  const names = Object.keys(process.env).filter((n) => n.startsWith('TIRION_') || IDENTITY_ENV.includes(n) || extraNames.includes(n));
   return Object.fromEntries(names.map((n) => [n, process.env[n]]));
 }
 
