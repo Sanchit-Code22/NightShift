@@ -45,6 +45,28 @@ npm test
 
 Each workspace is a new git repo that fetches only the parent commit, so it holds the parent and its ancestors and nothing later. It has no remote or tags. The builder checks that no later commit exists in it and that the hidden test files are not present as the fix has them.
 
+## The crew (Part 2)
+
+For each case an Omega workflow (`defineWorkflow` + `AgentWorkflowRunner`) runs: intake, reproduce, time of death (git bisect), treat (Tirion, up to 3 attempts), verify, second opinion, report. A checkpoint is saved to `runs/<run-id>/checkpoints/latest.json` after every step, and every step is safe to repeat.
+
+```
+npm run prepare-crew -- case-003      # once, before a run: npm ci --ignore-scripts in the workspace
+npm run seal                          # lock answers/ into answers.sealed, remove work/marked (passphrase, no echo)
+npm run crew -- run case-003          # run one case (--tirion=PATH picks the tirion binary)
+npm run crew -- run --resume <run-id> # continue a killed run from its last checkpoint
+npm run nightly                       # run every case that is not finished (resumes unfinished runs)
+npm run verify-log -- <run-id>        # check the hash chain of runs/<run-id>.jsonl
+npm run unseal                        # morning: bring answers/ back
+npm run grade -- <run-id>             # hidden tests, file overlap, time of death, audit -> reports/<id>.md
+npm run e2e                           # case-003 end to end with a FAKE Tirion, with kill and resume
+```
+
+The run refuses to start while `answers/` or `work/marked` is readable. The crew never runs npm install/view/pack, curl or git fetch: dependencies are installed by `prepare` before the run. Limits per case: 30 minutes and 4 Tirion runs, checked before every Tirion call. The confidence score (0-100) comes from the fixed formula in `src/crew/confidence.js`. Tests use `test/helpers/fake-tirion.js`, so they cost nothing.
+
+### Design only: Sonar check (step 5b, not built)
+
+After verify passes, run the SonarQube scanner on the files the fix changed (offline server or `sonar-scanner` against a local instance, never during the Tirion runs). A new bug, vulnerability or code smell on the changed lines would count as a failed check and be sent back to Tirion like a test failure (inside the same retry budget). The result would be added to the report and to the confidence formula as a new part.
+
 ## License
 
 MIT

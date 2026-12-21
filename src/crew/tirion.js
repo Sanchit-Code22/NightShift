@@ -1,0 +1,32 @@
+// One Tirion call, run as a supervised Omega subagent (recipe 52). Never --allow-network.
+import { CommandSubagentRunner, InMemoryTraceSink, LocalSandbox, createShellSubagentProfile } from '@future-agi/omega-core';
+
+// Only these settings from the crew's own environment reach Tirion.
+function passedEnv(extraNames = []) {
+  const names = Object.keys(process.env).filter((n) => n.startsWith('TIRION_') || extraNames.includes(n));
+  return Object.fromEntries(names.map((n) => [n, process.env[n]]));
+}
+
+// cfg.tirion = { command, args?, env?, passEnv? }. Returns { status, exitCode, timedOut, stdout, stderr, durationMs }.
+export async function callTirion(cfg, { prompt, workspace, timeoutSecs }) {
+  const { command, args = [], env = {}, passEnv = [] } = cfg.tirion;
+  const profile = createShellSubagentProfile({
+    id: 'tirion',
+    name: 'Tirion',
+    command,
+    args: [...args, '--prompt', prompt, '--cd', workspace, '--format', 'result-json', '--timeout', String(timeoutSecs), '--prompt-permission-mode', 'fail-on-ask', '--access', 'workspace'],
+    cwd: workspace,
+    env: { ...passedEnv(passEnv), ...env },
+    timeoutMs: (timeoutSecs + 30) * 1000,
+  });
+  const sandbox = new LocalSandbox({ mode: 'local', root: workspace, inheritEnv: false });
+  const result = await new CommandSubagentRunner({ previewChars: 200_000 }).run({
+    task: 'crew task: see --prompt',
+    profile,
+    sandbox,
+    trace: new InMemoryTraceSink(),
+    parent: { agentId: 'crew' },
+  });
+  const { status, exitCode, timedOut, stdout, stderr, durationMs } = result;
+  return { status, exitCode, timedOut, stdout, stderr, durationMs };
+}

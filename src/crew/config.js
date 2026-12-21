@@ -1,0 +1,31 @@
+// Settings of one crew run, built from the command line and the environment.
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { PROJECT_ROOT, workspaceRoot } from '../config.js';
+import markedProject from './marked-project.js';
+
+export const DEFAULT_LIMITS = {
+  wallMs: 30 * 60 * 1000, // per case
+  tirionRuns: 4, // per case
+  bisectMs: 10 * 60 * 1000,
+  tirionTimeoutSecs: 600, // for one Tirion call
+  retryWaitsMs: [30_000, 60_000, 120_000], // waits before each retry after a lost model connection
+};
+
+const valueOf = (argv, name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+
+export async function loadConfig(argv = [], env = process.env) {
+  const projectPath = valueOf(argv, 'project');
+  const project = projectPath ? (await import(pathToFileURL(resolve(projectPath)).href)).default : markedProject;
+  const root = resolve(valueOf(argv, 'root') ?? PROJECT_ROOT);
+  return {
+    root,
+    workspaceRoot: workspaceRoot(argv, env),
+    project,
+    baseBranch: 'main',
+    limits: { ...DEFAULT_LIMITS },
+    tirion: { command: valueOf(argv, 'tirion') ?? env.TIRION_BIN ?? 'tirion', args: argv.filter((a) => a.startsWith('--tirion-arg=')).map((a) => a.slice('--tirion-arg='.length)) },
+    now: Date.now,
+    allowReadable: false,
+  };
+}
