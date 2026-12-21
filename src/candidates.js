@@ -17,7 +17,7 @@ export function changedSpecNames(files) {
     const m = /^test\/specs\/new\/([^/]+)\.(md|html)$/.exec(f.path);
     if (m) names.add(m[1]);
   }
-  return [...names].sort();
+  return [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 // Decide from commit facts alone (no building yet). Returns {ok} or
