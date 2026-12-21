@@ -40,7 +40,7 @@ describe('.gitignore', () => {
 
 describe('assertOutsideProject', () => {
   it('accepts a sibling folder', () => {
-    assertOutsideProject('/home/me/ws', '/home/me/project');
+    assert.doesNotThrow(() => assertOutsideProject('/home/me/ws', '/home/me/project'));
   });
   it('rejects a folder inside the project, including the project itself', () => {
     assert.throws(() => assertOutsideProject('/home/me/project/cases', '/home/me/project'));

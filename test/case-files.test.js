@@ -52,6 +52,14 @@ describe('findLeaks', () => {
     assert.ok(findLeaks('fix: keep brackets intact', { fix, subject }).includes('commit subject'));
     assert.ok(findLeaks('see (#4401)', { fix, subject }).includes('pull request number'));
   });
+  it('handles a very long run of spaces quickly and keeps the same result', () => {
+    const spaces = ' '.repeat(200_000);
+    const started = Date.now();
+    assert.deepStrictEqual(findLeaks('<p>hello</p>', { fix, subject: `fix: x${spaces}(#12)${spaces}` }), []);
+    assert.deepStrictEqual(findLeaks('<p>hello</p>', { fix, subject: `fix: x${spaces}` }), []);
+    assert.ok(Date.now() - started < 1000);
+    assert.ok(findLeaks('fix: x (#12)', { fix, subject: `fix: x ${spaces}(#12)  ` }).includes('pull request number'));
+  });
   it('reports nothing for clean text', () => {
     assert.deepStrictEqual(findLeaks('<p>hello</p>', { fix, subject }), []);
   });
