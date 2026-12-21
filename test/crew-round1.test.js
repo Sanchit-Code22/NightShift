@@ -8,7 +8,7 @@ import { PROJECT_ROOT } from '../src/config.js';
 import { git } from '../src/util.js';
 import { findTimeOfDeath } from '../src/crew/bisect.js';
 import { connectionLost } from '../src/crew/steps.js';
-import { runCase, runPaths } from '../src/crew/workflow.js';
+import { nightly, runCase, runPaths } from '../src/crew/workflow.js';
 import { makeWorld } from './helpers/synthetic.js';
 
 const events = (root, runId) =>
@@ -107,5 +107,66 @@ describe('access level', () => {
     const args = JSON.parse(readFileSync(`${plan}.count.args`, 'utf8'));
     assert.strictEqual(args[args.indexOf('--access') + 1], 'workspace');
     assert.ok(!args.includes('--allow-network'));
+  });
+});
+
+describe('provider / setup failure', () => {
+  const PLAN = { exit: 1, stderr: 'error: This Claude plan is unavailable. Check the session\'s provider and try again.' };
+
+  it('is recognised like a lost connection', () => {
+    assert.ok(connectionLost({ exitCode: 1, stdout: '', stderr: PLAN.stderr }));
+    assert.ok(connectionLost({ exitCode: 1, stdout: '', stderr: 'error: no provider is configured' }));
+    assert.ok(!connectionLost({ exitCode: 2, stdout: '', stderr: PLAN.stderr }));
+  });
+
+  it('retries with the same waits, then ends as unsolved: model unavailable without using attempts', async () => {
+    const w = await makeWorld();
+    const plan = w.plan([PLAN]);
+    const state = await runCase(w.cfg(plan), { caseId: 'case-001' });
+    assert.strictEqual(state.outcome, 'unsolved');
+    assert.strictEqual(state.reason, 'model unavailable');
+    assert.strictEqual(state.tirionRuns, 1);
+    assert.strictEqual(readFileSync(`${plan}.count`, 'utf8').split('\n').filter(Boolean).length, 4);
+    assert.strictEqual(events(w.root, state.runId).filter((e) => e.event === 'tirion.retry').length, 3);
+  });
+
+  it('recovers when the provider comes back during the retries', async () => {
+    const w = await makeWorld();
+    const plan = w.plan([PLAN, { patch: w.patch }, { text: 'VERDICT: HOLDS' }]);
+    const state = await runCase(w.cfg(plan), { caseId: 'case-001' });
+    assert.strictEqual(state.outcome, 'solved');
+    assert.strictEqual(state.tirionRuns, 2);
+  });
+
+  it('makes nightly stop early with a clear error', async () => {
+    const w = await makeWorld();
+    mkdirSync(join(w.root, 'cases', 'case-002'), { recursive: true });
+    writeFileSync(join(w.root, 'cases', 'case-002', 'case.json'), '{}');
+    const plan = w.plan([PLAN]);
+    await assert.rejects(nightly(w.cfg(plan)), (error) => {
+      assert.match(error.message, /model unavailable/);
+      assert.match(error.message, /1 case\(s\) not started/);
+      assert.deepStrictEqual(error.results.map((r) => r.caseId), ['case-001']);
+      return true;
+    });
+    assert.strictEqual(readFileSync(`${plan}.count`, 'utf8').split('\n').filter(Boolean).length, 4);
+  });
+});
+
+describe('Tirion environment', () => {
+  it('passes USER and LOGNAME but not other variables', async () => {
+    const w = await makeWorld();
+    process.env.CREW_TEST_SECRET = 'nope';
+    const saved = { USER: process.env.USER, LOGNAME: process.env.LOGNAME };
+    process.env.USER = 'crew-user';
+    process.env.LOGNAME = 'crew-logname';
+    try {
+      const plan = w.plan([{ patch: w.patch }, { text: 'VERDICT: HOLDS' }]);
+      await runCase(w.cfg(plan), { caseId: 'case-001' });
+      assert.deepStrictEqual(JSON.parse(readFileSync(`${plan}.count.env`, 'utf8')), { USER: 'crew-user', LOGNAME: 'crew-logname', SECRET: null });
+    } finally {
+      delete process.env.CREW_TEST_SECRET;
+      for (const [k, v] of Object.entries(saved)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+    }
   });
 });

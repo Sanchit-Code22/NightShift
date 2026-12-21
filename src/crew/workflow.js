@@ -144,6 +144,11 @@ export async function nightly(cfg) {
     }
     const state = await runCase(cfg, { caseId, resume: runs[0]?.runId });
     results.push({ caseId, runId: state.runId, outcome: state.outcome, error: state.error });
+    if (state.reason === steps.MODEL_UNAVAILABLE) {
+      const error = new Error(`model unavailable (case ${caseId}, run ${state.runId}): the provider failed after all retries; stopping the nightly run with ${ids.length - results.length} case(s) not started. Check Tirion's provider/sign-in, then run nightly again.`);
+      error.results = results;
+      throw error;
+    }
   }
   return results;
 }

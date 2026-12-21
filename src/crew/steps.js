@@ -13,7 +13,7 @@ import { buildReport } from './report.js';
 import { callTirion } from './tirion.js';
 
 export const MAX_ATTEMPTS = 3; // the first fix and 2 retries
-const MODEL_UNAVAILABLE = 'model unavailable';
+export const MODEL_UNAVAILABLE = 'model unavailable';
 
 function end(ctx, outcome, reason) {
   ctx.state.outcome = outcome;
@@ -45,10 +45,11 @@ export function replyText(stdout) {
 }
 
 // Exit code 75 means "provider connection lost; running it again is safe". Exit 1 with
-// "provider stream failed" is the same problem. Nothing else is retried.
+// "provider stream failed" is the same problem. A provider/setup failure ("plan is unavailable",
+// "no provider is configured") is not a bug in the fix: it is treated the same way. Nothing else is retried.
 export function connectionLost(result) {
   if (result.exitCode === 75) return true;
-  return result.exitCode === 1 && /provider stream failed/i.test(`${result.stdout}\n${result.stderr}`);
+  return result.exitCode === 1 && /provider stream failed|plan is unavailable|no provider is configured/i.test(`${result.stdout}\n${result.stderr}`);
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
