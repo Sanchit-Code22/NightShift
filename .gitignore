@@ -2,7 +2,8 @@ work/
 # the event logs runs/<run-id>.jsonl are committed; transcripts and checkpoints are not
 runs/*/tirion/
 runs/*/checkpoints/
-answers.sealed
+answers*.sealed
+.sealing-*.tmp
 answers/
 node_modules/
 .env

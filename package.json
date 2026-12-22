@@ -10,10 +10,12 @@
   },
   "scripts": {
     "build-cases": "node src/build-cases.js",
+    "build-cases-batch2": "node src/build-cases.js --append --since=2023-01-01 --until=2026-01-01 --max=120",
     "crew": "node src/crew.js",
     "prepare-crew": "node src/crew.js prepare",
     "nightly": "node src/crew.js nightly",
     "shift": "node src/crew.js nightly --until=06:00",
+    "shift-drill": "node src/crew.js shift --until=17:00 --kills=3",
     "verify-log": "node src/crew.js verify-log",
     "seal": "node src/crew.js seal",
     "unseal": "node src/crew.js unseal",

@@ -7,6 +7,10 @@
 //   node src/crew.js nightly                    run every case that is not finished
 //   node src/crew.js nightly --until=HH:MM      night shift: the same, then a second try for unsolved
 //                                               cases, until the next HH:MM (local time)
+//   node src/crew.js nightly --until=HH:MM --recheck
+//                                               one more run of every solved case (consistency)
+//   node src/crew.js shift --until=HH:MM --kills=N [--seed=S]
+//                                               supervised night shift that kills its own crew N times
 //   node src/crew.js verify-log <run-id>        check the hash chain of runs/<run-id>.jsonl
 //   node src/crew.js seal | unseal              lock / unlock answers/ (passphrase typed with no echo)
 //   node src/crew.js grade <run-id>             morning grade and audit (after unseal)
@@ -16,19 +20,20 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run } from './util.js';
-import { assertCaseId, assertRunId, isCaseId, isShiftId, workspacePath } from './crew/ids.js';
+import { assertCaseId, assertRunId, isCaseId, isShiftId, isSupervisorId, workspacePath } from './crew/ids.js';
 import { loadConfig } from './crew/config.js';
 import { gradeRun, writeGrade } from './crew/grade.js';
 import { verifyLog } from './crew/log.js';
 import { readPassphrase, sealProject, unsealProject } from './crew/seal.js';
 import { shift, summaryOf } from './crew/shift.js';
+import { supervise } from './crew/supervisor.js';
 import { nightly, runCase, runPaths } from './crew/workflow.js';
 
 // "--resume ID" is the same as "--resume=ID", and "--until HH:MM" as "--until=HH:MM".
 export function normalizeArgs(argv) {
   const out = [];
   for (let i = 0; i < argv.length; i++) {
-    if (['--resume', '--until'].includes(argv[i]) && argv[i + 1] && !argv[i + 1].startsWith('--')) out.push(`${argv[i]}=${argv[++i]}`);
+    if (['--resume', '--until', '--kills', '--seed'].includes(argv[i]) && argv[i + 1] && !argv[i + 1].startsWith('--')) out.push(`${argv[i]}=${argv[++i]}`);
     else out.push(argv[i]);
   }
   return out;
@@ -52,11 +57,25 @@ async function newPassphrase() {
   return first;
 }
 
-async function runShift(cfg, until) {
+const flagValue = (flags, name) => flags.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+
+// The supervised shift. Every other flag (--root, --tirion ...) is handed on to its children.
+async function runSupervised(cfg, flags) {
+  const until = flagValue(flags, 'until');
+  const kills = flagValue(flags, 'kills') ?? '';
+  if (until === undefined || !/^\d{1,2}$/.test(kills)) throw new Error('usage: shift --until=HH:MM --kills=N [--seed=S]');
+  const passFlags = flags.filter((a) => !/^--(until|kills|seed|recheck)(=|$)/.test(a));
+  const done = await supervise(cfg, { until, kills: Number(kills), seed: flagValue(flags, 'seed'), passFlags });
+  console.log(`${done.supervisorId}: ${done.stopped ? 'stopped' : 'finished'} after ${done.hours} h, ${done.kills} kills, ${done.resumes} resumes`);
+  if (done.stopped) process.exitCode = 1;
+}
+
+async function runShift(cfg, until, recheck) {
   try {
-    const done = await shift(cfg, { until });
+    const done = await shift(cfg, { until, recheck });
     console.log(summaryOf(done));
-    if (done.totals.failed > 0) process.exitCode = 1;
+    // 2, not 1: the shift did its work, but some cases ended with an error.
+    if (done.totals.failed > 0) process.exitCode = 2;
   } catch (error) {
     if (error.shift) console.log(summaryOf(error.shift));
     throw error;
@@ -84,28 +103,34 @@ async function main(rawArgs) {
     }
     case 'nightly': {
       const until = flags.find((a) => a === '--until' || a.startsWith('--until='));
-      if (until !== undefined) return runShift(cfg, until.slice('--until='.length));
+      const recheck = flags.includes('--recheck');
+      if (until !== undefined) return runShift(cfg, until.slice('--until='.length), recheck);
+      if (recheck) throw new Error('--recheck needs --until=HH:MM');
       console.log(JSON.stringify(await nightly(cfg), null, 2));
       return undefined;
     }
+    case 'shift':
+      return runSupervised(cfg, flags);
     case 'verify-log': {
-      const result = verifyLog(runPaths(cfg.root, isShiftId(rest[0]) ? rest[0] : assertRunId(rest[0])).log);
+      const isNightLog = isShiftId(rest[0]) || isSupervisorId(rest[0]);
+      const result = verifyLog(runPaths(cfg.root, isNightLog ? rest[0] : assertRunId(rest[0])).log);
       console.log(JSON.stringify(result));
       process.exitCode = result.ok ? 0 : 1;
       return undefined;
     }
     case 'seal':
-      sealProject(cfg.root, await newPassphrase());
-      return console.log('answers/ sealed into answers.sealed; answers/ and work/marked removed');
-    case 'unseal':
-      return console.log(`unsealed: ${unsealProject(cfg.root, await readPassphrase('Passphrase: ')).join(', ')}`);
+      return console.log(`answers/ sealed into ${sealProject(cfg.root, await newPassphrase())}; answers/ and work/marked removed`);
+    case 'unseal': {
+      const ask = (name) => readPassphrase(`Passphrase for ${name}: `);
+      return console.log(`unsealed: ${(await unsealProject(cfg.root, await readPassphrase('Passphrase: '), { ask })).join(', ')}`);
+    }
     case 'grade': {
       const grade = gradeRun(cfg, assertRunId(rest[0]));
       console.log(JSON.stringify(grade, null, 2));
       return console.log(`report updated: ${writeGrade(cfg, grade)}`);
     }
     default:
-      throw new Error('commands: prepare, run, nightly, verify-log, seal, unseal, grade (see the top of src/crew.js)');
+      throw new Error('commands: prepare, run, nightly, shift, verify-log, seal, unseal, grade (see the top of src/crew.js)');
   }
 }
 

@@ -56,7 +56,7 @@ describe('run logs in git', () => {
     assert.ok(!ignored('runs/case-001-20260101000000.jsonl'));
     assert.ok(ignored('runs/case-001-20260101000000/tirion/01-treat.json'));
     assert.ok(ignored('runs/case-001-20260101000000/checkpoints/latest.json'));
-    for (const path of ['answers/case-001.json', 'answers.sealed', 'work/marked/x.js', '.env']) assert.ok(ignored(path), path);
+    for (const path of ['answers/case-001.json', 'answers.sealed', 'answers-2.sealed', 'work/marked/x.js', '.env']) assert.ok(ignored(path), path);
   });
 });
 
