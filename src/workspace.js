@@ -22,6 +22,9 @@ export function createWorkspace({ repo, parent, dest }) {
   }
   mkdirSync(dest, { recursive: true });
   git(dest, ['init', '-q', '-b', 'main']);
+  // Tirion runs plain git here: keep its line endings the same as ours.
+  git(dest, ['config', 'core.autocrlf', 'false']);
+  git(dest, ['config', 'core.eol', 'lf']);
   git(dest, ['fetch', '-q', '--no-tags', resolve(repo), parent]);
   git(dest, ['checkout', '-q', '-B', 'main', 'FETCH_HEAD']);
   rmSync(join(dest, '.git', 'FETCH_HEAD'), { force: true });
