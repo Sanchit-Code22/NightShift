@@ -122,7 +122,21 @@ test('refuses path traversal and unknown routes', async () => {
   }
 });
 
-test('never serves answers, not even through a link', async () => {
+// Windows lets only some accounts create links to files. Without that right there is no link to test.
+function canLink() {
+  const dir = mkdtempSync(join(tmpdir(), 'link-'));
+  writeFileSync(join(dir, 'target'), '');
+  try {
+    symlinkSync(join(dir, 'target'), join(dir, 'link'));
+    return true;
+  } catch (error) {
+    if (error.code === 'EPERM') return false;
+    throw error;
+  }
+}
+const linksWork = canLink();
+
+test('never serves answers, not even through a link', { skip: !linksWork && 'this account cannot create links' }, async () => {
   symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'reports', 'case-002.md'));
   mkdirSync(join(root, 'cases', 'case-002'));
   symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'cases', 'case-002', 'case.json'));
@@ -148,7 +162,7 @@ test('is read-only, local only and hides errors', async (t) => {
 test('serves the crew figures and only the reply of a saved Tirion call', async () => {
   write(`runs/${RUN}/tirion/01-treat.json`, JSON.stringify({ role: 'treat', stdout: JSON.stringify({ final_text: 'I fixed it.' }), stderr: SECRET }));
   write(`runs/${RUN}/tirion/notes.json`, JSON.stringify({ stdout: SECRET }));
-  symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'runs', RUN, 'tirion', '02-treat.json'));
+  if (linksWork) symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'runs', RUN, 'tirion', '02-treat.json'));
   assert.deepEqual(await getJson(`/api/runs/${RUN}/tirion`), [{ run: 1, role: 'treat', reply: 'I fixed it.' }]);
   assert.equal((await get('/api/runs/case-001-20990101000000/tirion')).status, 404);
   assert.equal((await get('/api/runs/%2e%2e/tirion')).status, 400);

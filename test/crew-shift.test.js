@@ -144,7 +144,7 @@ describe('night shift', () => {
     const w = await makeWorld();
     const plan = w.plan([{ patch: w.patch }, HOLDS]);
     const later = new Date(Date.now() + 120 * MINUTE).toTimeString().slice(0, 5);
-    const flags = [`--root=${w.root}`, `--workspaces=${w.workspaceRoot}`, `--project=${w.projectFile}`, `--tirion=${FAKE_TIRION}`, '--tirion-arg=--plan', `--tirion-arg=${plan}`];
+    const flags = [`--root=${w.root}`, `--workspaces=${w.workspaceRoot}`, `--project=${w.projectFile}`, `--tirion=${process.execPath}`, `--tirion-arg=${FAKE_TIRION}`, '--tirion-arg=--plan', `--tirion-arg=${plan}`];
     const crew = (...args) => spawnSync(process.execPath, [CREW, ...args, ...flags], { encoding: 'utf8', timeout: 120_000 });
     const done = crew('nightly', '--until', later);
     assert.strictEqual(done.status, 0, done.stderr);

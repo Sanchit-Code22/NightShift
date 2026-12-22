@@ -98,7 +98,10 @@ async function showPage(route, isCurrent) {
     return;
   }
   if (route.name === 'run') {
-    const [detail, transcripts] = await Promise.all([getRun(route.runId), getJson(runUrl(route.runId, '/tirion'))]);
+    // Ask only for an id the server itself listed, never for the text in the address bar.
+    const known = runs.find((r) => r.runId === route.runId);
+    if (!known) throw new Error(`there is no run ${route.runId}`);
+    const [detail, transcripts] = await Promise.all([getRun(known.runId), getJson(runUrl(known.runId, '/tirion'))]);
     const data = { ...detail, transcripts };
     if (isCurrent()) draw(data, () => renderDetail(view, data));
     return;
