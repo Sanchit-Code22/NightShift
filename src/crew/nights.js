@@ -31,7 +31,7 @@ export function withoutLocalPaths(text, cfg) {
     if (!dir) continue;
     for (const form of new Set([dir, dir.replaceAll('\\', '/'), dir.replaceAll('\\', '\\\\')])) out = out.replaceAll(form, label);
   }
-  return out.replace(/(?:[A-Za-z]:)?[\\/]+(?:Users|home)[\\/]+[^\\/\s"'`]+/g, '~');
+  return out.replace(/(?:[A-Za-z]:)?[\\/]{1,4}(?:Users|home)[\\/]{1,4}[^\\/\s"'`]+/g, '~');
 }
 
 // The lines of a log. A line cut off by a crash is left out here; verifyLog reports it.
