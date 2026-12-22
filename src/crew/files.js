@@ -1,5 +1,5 @@
 // Small file helpers shared by the crew.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -17,11 +17,22 @@ export function renameWithRetry(from, to, { rename = renameSync, wait = pause, t
   }
 }
 
+// Write and wait until the text is really on the disk, so a power cut can not lose it. flag: 'w' or 'a'.
+export function writeSynced(path, text, flag) {
+  const fd = openSync(path, flag);
+  try {
+    writeFileSync(fd, text);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 // Write to a temp file, then rename: a kill in the middle leaves the old file intact.
 export function writeFileAtomic(path, text) {
   mkdirSync(dirname(path), { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, text);
+  writeSynced(tmp, text, 'w');
   renameWithRetry(tmp, path);
 }
 

@@ -147,6 +147,7 @@ describe('nightly saves the night', () => {
     const night = onlyNight(w.root);
     assert.strictEqual(night.summary.unsolved, 1);
     assert.match(night.wentWrong.join('\n'), /3 retries[\s\S]*model unavailable/);
+    assert.match(night.needsYou[0], /tries this bug again/);
   });
 
   it('goes on when the night can not be saved', async () => {

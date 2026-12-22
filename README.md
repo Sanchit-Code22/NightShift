@@ -56,7 +56,7 @@ npm run prepare-crew -- case-003      # once, before a run: npm ci --ignore-scri
 npm run seal                          # lock answers/ into answers.sealed, remove work/marked (passphrase, no echo)
 npm run crew -- run case-003          # run one case (--tirion=PATH picks the tirion binary)
 npm run crew -- run --resume <run-id> # continue a killed run from its last checkpoint
-npm run nightly                       # run every case that is not finished (resumes unfinished runs)
+npm run nightly                       # run every case that is not finished (resumes unfinished runs, retries after an outage)
 npm run nights                        # rebuild the saved nights in docs/data from runs/
 npm run verify-log -- <run-id>        # check the hash chain of runs/<run-id>.jsonl
 npm run unseal                        # morning: bring answers/ back
