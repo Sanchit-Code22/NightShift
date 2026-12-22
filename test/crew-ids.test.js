@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { assertCaseId, assertRunId, insideOrThrow, isInsideDir, workspacePath } from '../src/crew/ids.js';
 import { reproOnce, writeRepro } from '../src/crew/project.js';
 import { resolveExe } from '../src/exe.js';
@@ -45,7 +45,7 @@ describe('inside-workspace check', () => {
 
 describe('absolute executables', () => {
   it('resolves git to an absolute path and rejects unknown programs', () => {
-    assert.ok(resolveExe('git').startsWith('/'));
+    assert.ok(isAbsolute(resolveExe('git')));
     assert.strictEqual(resolveExe('node'), process.execPath);
     assert.throws(() => resolveExe('no-such-program-xyz'), /cannot find/);
   });
