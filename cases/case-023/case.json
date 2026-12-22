@@ -1,0 +1,16 @@
+{
+  "id": "case-023",
+  "project": "marked",
+  "version": "18.2.0",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "renderExact": true,
+    "silent": true
+  },
+  "comparison": "exact",
+  "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+  "input": "```\n\n```\n",
+  "expectedOutput": "<pre><code>\n</code></pre>\n",
+  "actualOutput": "<pre><code></code></pre>\n"
+}

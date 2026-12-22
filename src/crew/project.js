@@ -13,11 +13,17 @@ import { tail } from './files.js';
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TEST_COMMIT_SCRIPT = join(HERE, 'test-commit.js');
 
+// Scripts of the second opinion. They are removed so that they never affect a check.
+export function removeProbe(ws) {
+  rmSync(insideOrThrow(ws, join('.crew', 'probe')), { recursive: true, force: true });
+}
+
 // Put the repro test into <ws>/.crew and keep the folder out of git.
 export function writeRepro(ws, project, spec) {
   insideOrThrow(ws, project.libEntry);
   const dir = insideOrThrow(ws, '.crew');
   mkdirSync(dir, { recursive: true });
+  removeProbe(ws);
   copyFileSync(join(HERE, 'repro-template.mjs'), insideOrThrow(ws, join(dir, 'repro.mjs')));
   const data = { ...spec, libEntry: project.libEntry };
   writeFileSync(insideOrThrow(ws, join(dir, 'case.json')), JSON.stringify(data, null, 2));

@@ -1,0 +1,121 @@
+{
+  "runId": "case-003-20261221195956",
+  "caseId": "case-003",
+  "carriedMs": 181137,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-003-20261221195956",
+      "commit": "40cc9277d610d3905fb82b6787ddf00a06d9ef81",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug: the repro now passes, and your example input gives the expected HTML.\n\n**Cause:** the GFM autolink cleanup regex (`_backpedal` in `src/rules.ts`) only accepted parentheses as flat `(...)` pairs. Nested parentheses like `(time:(…))` lost the final `)`, and a lone `(` cut the link off. A trailing `)` could also stay in the link when it shouldn't, as in `a)b(c)`.\n\n**Fix:**\n- `_backpedal` now handles only trailing punctuation and entities, and treats parentheses as ordinary characters.\n- `Tokenizer.url` follows the GFM rule: it drops a trailing `)` only when the link has more `)` than `(`.\n- The counting is done once per link, by a new `countExcessClosingParens` helper in `src/helpers.ts`.\n\n**Checks:** spec tests (2229), unit tests (408), UMD, CJS, type and lint checks all pass; lint reports one warning in `src/Tokens.ts`, which I didn't edit. The ReDoS check on the changed regex reported no problems.\n\n**Performance:** a contrived URL ending in tens of thousands of repeated `.)` is slow both before and after, and my change makes it about 2x slower (40,000 repeats: about 1.5s before, 3.3s now). Long runs of plain `)` are now faster. I didn't run the general benchmark.\n\nI didn't add a spec test because you asked me not to change test files.\n\nI re-ran the whole check chain on the final code and it exited 0: build, spec tests, unit tests, lint, type checks, UMD, CJS and the repro. The earlier type-check failure happened because I had run only the quick build, which doesn't generate the type declarations. The full build fixes it, with no code change needed."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-003",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+    "expectedOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\n\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\n\n<p><a href=\"http://example.com/a(b\">http://example.com/a(b</a></p>\n\n<p><a href=\"http://www.example.com/a(b\">www.example.com/a(b</a> c</p>\n\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n\n<p><a href=\"http://example.com/a)b(c\">http://example.com/a)b(c</a>)</p>\n",
+    "actualOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\n<p><a href=\"http://example.com/a\">http://example.com/a</a>(b</p>\n<p><a href=\"http://www.example.com/a\">www.example.com/a</a>(b c</p>\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n<p><a href=\"http://example.com/a)b(c)\">http://example.com/a)b(c)</a></p>\n"
+  },
+  "baseCommit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "f3636156ea0d00fbefe326d5243a285dd86fb14e",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "766397206a9425251023cc44220a2c6ad880ca0f",
+        "code": 1
+      },
+      {
+        "commit": "cab85edbec5c8b038588f72b9d44bd786502d271",
+        "code": 1
+      },
+      {
+        "commit": "966cede1975a3df8fb2255894c5c7611b161cc9f",
+        "code": 1
+      },
+      {
+        "commit": "8df34d2e1f65f8f04db35453c9f516b2b0a8563e",
+        "code": 1
+      },
+      {
+        "commit": "533e323c2587e10cfe71f5a284c3fac42d54f7d0",
+        "code": 1
+      },
+      {
+        "commit": "48ed3994ca8f4ec34820a4447a44514920217b8e",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "7b1842b3682323a117f8a557749351f8b5bcf6ce",
+        "code": 1
+      },
+      {
+        "commit": "998ba99848a9bef2b2e2a6306dea86dbb5838d74",
+        "code": 125
+      },
+      {
+        "commit": "211b9f9a201df6846c3943a403064ab9d13ac146",
+        "code": 125
+      },
+      {
+        "commit": "f4b6ef4b10fe531b92a30b4ebd9c0c1e3869d9ab",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "fix": {
+    "commit": "40cc9277d610d3905fb82b6787ddf00a06d9ef81",
+    "branch": "crew/case-003-20261221195956",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/helpers.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "UNKNOWN",
+    "modified": false,
+    "summary": "nput_tokens\":27036,\"gate_input_tokens\":26285,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":27036,\"actual_context_utilization_millionths\":30721,\"estimated_usd_micros\":42921,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\",\"provider_tool_items_raw\":2,\"provider_tool_calls_effective\":2},{\"process_scope_id\":\"fecae874d8b190e6c0aece25ea47d4df\",\"sequence\":6,\"logical_request_sequence\":6,\"attempt\":1,\"lane\":\"memory_extraction\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-haiku-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"requested_service_tier\":\"standard\",\"dispatch_evidence\":\"transport_dispatch\",\"settlement\":\"settled\",\"usage_authority\":\"unavailable\",\"usage_unavailable_reason\":\"attempt_not_accepted\",\"estimated_input_tokens\":3530,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"user override\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":2048,\"estimated_context_utilization_millionths\":5578,\"cost_unavailable_reason\":\"pricing_unavailable\",\"service_tier\":\"standard\",\"service_tier_source\":\"requested\"}],\"unpriced_provider_cost_exposure_usd_micros\":1730,\"unpriced_provider_cost_exposure_attempts\":1}},\"provider\":\"claude_code\",\"configured_model\":\"claude-sonnet-5-5\",\"model_steps\":4,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request\"}"
+  },
+  "finished": true
+}

@@ -14,7 +14,7 @@ function attemptPoints(attempts) {
 
 function secondOpinionPoints(second) {
   if (second?.verdict === 'HOLDS' && !second.modified) return 15;
-  if (second?.verdict === 'BROKEN') return 0;
+  if (second?.verdict === 'BROKEN' || second?.verdict === 'COULD_NOT_CHECK') return 0;
   return second ? 5 : 0;
 }
 

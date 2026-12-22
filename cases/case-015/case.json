@@ -1,0 +1,16 @@
+{
+  "id": "case-015",
+  "project": "marked",
+  "version": "18.3.0",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "renderExact": true,
+    "silent": true
+  },
+  "comparison": "exact",
+  "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+  "input": "![<https://example.com/?a=1&amp;b=2>](u)\n\n![<https://example.com/?a=&#38;>](u)\n\n![<https://example.com/?a=&copy;&#x26;>](u)\n\n![<https://example.com/?q=\"a\"&amp;'b'>](u)\n\n![<mailto:a&amp;b@example.com>](u)\n\n![**a <https://example.com/?a=1&amp;b=2>**](u)\n\n![![<https://example.com/?a=1&amp;b=2>](i)](u)\n\n![<a&b@example.com>](u)\n\n![[&amp;](v)](u)\n",
+  "expectedOutput": "<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&amp;#38;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&amp;copy;&amp;#x26;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?q=&quot;a&quot;&amp;amp;&#39;b&#39;\"></p>\n<p><img src=\"u\" alt=\"mailto:a&amp;amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"a https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n",
+  "actualOutput": "<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&#38;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&copy;&#x26;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?q=&quot;a&quot;&amp;&#39;b&#39;\"></p>\n<p><img src=\"u\" alt=\"mailto:a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"a https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n"
+}

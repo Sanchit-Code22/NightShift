@@ -1,0 +1,16 @@
+{
+  "id": "case-046",
+  "project": "marked",
+  "version": "18.1.1",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "renderExact": true,
+    "silent": true
+  },
+  "comparison": "exact",
+  "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+  "input": ">\t\tfoo\n>\tbar\n",
+  "expectedOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n<p>  bar</p>\n</blockquote>\n",
+  "actualOutput": "<blockquote>\n<pre><code>foo\n</code></pre>\n<p>bar</p>\n</blockquote>\n"
+}

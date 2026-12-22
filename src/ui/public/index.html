@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Night Shift</title>
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="mark" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <path class="mark-moon" d="M10 1.5a8.75 8.75 0 1 0 8.5 12.25c-1.75 1-4 1.25-6 .5 2.5-.75 3.75-3 2.75-4.75s-3.5-2-5.25-.25C8.25 7 8 4 10 1.500Z"/>
+          <path class="mark-antennae" d="M11.750 8.250 11.500 5.500 10.750 4.750M14.500 9.500 16.500 7.500 17.750 7.500"/>
+        </svg>
+        <p class="nav-text"><span class="brand-name">Night Shift</span><span class="brand-sub">Bug Autopsy Crew</span></p>
+      </div>
+      <nav aria-label="Main">
+        <a href="#/live" data-nav="live" title="Live"><span class="nav-text">Live</span></a>
+        <a href="#/report" data-nav="report" title="Morning report"><span class="nav-text">Morning report</span></a>
+        <a href="#/runs" data-nav="runs" title="Runs"><span class="nav-text">Runs</span></a>
+        <a href="#/crew" data-nav="crew" title="Crew"><span class="nav-text">Crew</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <p class="foot-title">Crew status</p>
+        <div id="crew"></div>
+        <div id="integrity"></div>
+        <button type="button" class="ghost" id="theme"></button>
+        <button type="button" class="ghost" popovertarget="shortcuts" aria-label="Keyboard shortcuts"><kbd>?</kbd><span class="nav-text">Shortcuts</span></button>
+      </div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <nav aria-label="Breadcrumb"><ol id="breadcrumb" class="breadcrumb"></ol></nav>
+        <output id="connection" class="connection"></output>
+        <span class="shift muted">Shift <span class="mono">22:00–06:00</span></span>
+      </header>
+      <main id="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="shortcuts" popover>
+    <h2>Keyboard shortcuts</h2>
+    <dl>
+      <div><dt><kbd>g</kbd> <kbd>l</kbd></dt><dd>Live</dd></div>
+      <div><dt><kbd>g</kbd> <kbd>r</kbd></dt><dd>Morning report</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next or previous row</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Open the row</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Show or hide this list</dd></div>
+    </dl>
+  </div>
+  <noscript><p>This console needs JavaScript. Turn it on and reload.</p></noscript>
+</body>
+</html>

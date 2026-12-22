@@ -1,0 +1,16 @@
+{
+  "id": "case-014",
+  "project": "marked",
+  "version": "18.3.0",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "renderExact": true,
+    "silent": true
+  },
+  "comparison": "exact",
+  "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+  "input": "  ~~~\n  print(1)\n print(2)\n    print(3)\n  ~~~\n\n  ~~~\n literal\n  literal\n  x\tkept\n\tx\n  ~~~\n\n  ````\n  print(1)\n print(2)\n    print(3)\n  ````\n\n  ````\n literal\n  literal\n  x\tkept\n\tx\n  ````\n\n>   ```\n> \tx\n>   ```\n\n   ~~~~txt\n   unclosed\n  less\n",
+  "expectedOutput": "<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code> literal\n literal\nx\tkept\n  x\n</code></pre>\n<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code> literal\n literal\nx\tkept\n  x\n</code></pre>\n<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<pre><code class=\"language-txt\">unclosed\nless\n</code></pre>\n",
+  "actualOutput": "<pre><code>  print(1)\n print(2)\n    print(3)\n</code></pre>\n<pre><code> literal\n  literal\n  x\tkept\n\tx\n</code></pre>\n<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code>literal\nliteral\nx\tkept\nx\n</code></pre>\n<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<pre><code class=\"language-txt\">   unclosed\n  less\n</code></pre>\n"
+}

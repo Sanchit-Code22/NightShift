@@ -7,6 +7,7 @@ import { auditRun } from './audit.js';
 import { readJson, writeFileAtomic, writeJsonAtomic } from './files.js';
 import { workspacePath } from './ids.js';
 import { verifyLog } from './log.js';
+import { anyRequests, permissionLines } from './permissions.js';
 import { runPaths } from './workflow.js';
 
 const MARKER = '<!-- grade -->';
@@ -50,6 +51,7 @@ export function gradeRun(cfg, runId) {
 
 export function gradeSection(g) {
   const flags = g.audit.flatMap((s) => s.flags.map((f) => `- ${s.session}: ${f.kind}: ${f.detail}`));
+  const permissions = g.audit.filter((s) => s.permissions && anyRequests(s.permissions)).flatMap((s) => permissionLines(s.session, s.permissions));
   return [
     MARKER,
     '## Grade',
@@ -60,6 +62,8 @@ export function gradeSection(g) {
     '',
     '## Audit',
     flags.length > 0 ? `FLAGS (${flags.length}):\n${flags.join('\n')}` : 'No flags: no reads or commands outside the workspace, nothing blocked.',
+    '',
+    permissions.length > 0 ? `Permission requests:\n${permissions.join('\n')}` : 'Permission requests: none recorded.',
     '',
   ].join('\n');
 }

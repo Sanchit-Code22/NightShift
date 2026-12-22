@@ -15,6 +15,9 @@ function passedEnv(extraNames = []) {
 }
 
 // cfg.tirion = { command, args?, env?, passEnv? }. Returns { status, exitCode, timedOut, stdout, stderr, durationMs }.
+// Permission mode is fail-on-ask on purpose: in a real test, allow-and-record approved and ran a
+// shell write to a file outside the workspace, which is not safe for an unattended run. With
+// fail-on-ask anything that needs approval is denied and that Tirion call ends.
 export async function callTirion(cfg, { prompt, workspace, timeoutSecs }) {
   const { command, args = [], env = {}, passEnv = [] } = cfg.tirion;
   const profile = createShellSubagentProfile({

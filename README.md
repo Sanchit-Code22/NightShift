@@ -56,6 +56,8 @@ npm run prepare-crew -- case-003      # once, before a run: npm ci --ignore-scri
 npm run seal                          # lock answers/ into answers.sealed, remove work/marked (passphrase, no echo)
 npm run crew -- run case-003          # run one case (--tirion=PATH picks the tirion binary)
 npm run crew -- run --resume <run-id> # continue a killed run from its last checkpoint
+npm run nightly                       # run every case that is not finished (resumes unfinished runs)
+npm run shift                         # night shift: nightly, then one second try per unsolved case, until 06:00
 npm run nightly                       # run every case that is not finished (resumes unfinished runs, retries after an outage)
 npm run nights                        # rebuild the saved nights in docs/data from runs/
 npm run verify-log -- <run-id>        # check the hash chain of runs/<run-id>.jsonl
@@ -73,6 +75,24 @@ After every case the crew saves the night to `docs/data/nights/<date>.json` and 
 ### Design only: Sonar check (step 5b, not built)
 
 After verify passes, run the SonarQube scanner on the files the fix changed (offline server or `sonar-scanner` against a local instance, never during the Tirion runs). A new bug, vulnerability or code smell on the changed lines would count as a failed check and be sent back to Tirion like a test failure (inside the same retry budget). The result would be added to the report and to the confidence formula as a new part.
+
+## Night Shift Console (Part 3)
+
+A local, read-only web view of the crew: live during the night, a morning report afterwards.
+
+```
+npm run console       # then open http://127.0.0.1:4317
+```
+
+- **Shift sky:** a band on Live and the morning report whose x axis is the night (to 06:00): a mark for each finished case, the time now and the time left.
+- **Live:** the running case with its 7 steps and limits, a trace waterfall of the night (one row per case on the real clock), the case table and a plain-English activity feed (Server-Sent Events).
+- **Permissions and second opinion:** Tirion runs with `--access workspace --prompt-permission-mode fail-on-ask` and no network (a request that needs approval is denied and ends that call); every approval or denial is logged (`tirion.permissions`) and listed in the report and the audit. A second opinion whose call fails is `COULD_NOT_CHECK` (0 of 15 points).
+- **Morning report** (`#/report` or `#/morning`): a summary with four numbers, filters, search and a sortable results table; copy the summary or print it.
+- **Runs** (`#/runs`): every run with its log check.
+- **Run detail** (`#/run/<id>`): Overview, Timeline, Fix (unified diff) and Log tabs.
+- **Keys and theme:** `g l` and `g r` switch pages, `j`/`k` move in tables, `Enter` opens, `?` lists them. Light and dark follow the system; the sidebar has a toggle.
+
+It binds to 127.0.0.1 only, reads only `runs/`, `reports/` and `cases/`, and never writes or runs commands. A run with no event for 15 minutes is treated as interrupted (shown as Interrupted). Outcomes are counted once per case (a running run, else the newest finished one); time, Tirion runs and retries are summed over all runs.
 
 ## License
 

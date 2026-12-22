@@ -1,6 +1,7 @@
 // reports/<id>.md: evidence, time of death, cause, fix, second opinion and the confidence score.
 import { git } from '../util.js';
 import { confidence } from './confidence.js';
+import { anyRequests, permissionLines } from './permissions.js';
 
 function timeOfDeathText(tod) {
   if (!tod) return 'Not looked for (the case ended before this step).';
@@ -43,7 +44,18 @@ export function dedupeBlocks(text) {
 function secondOpinionText(second) {
   if (!second) return 'Not run.';
   const modified = second.modified ? '\n\nFLAG: the second opinion changed files; the changes were reverted.' : '';
-  return `Verdict: ${second.verdict}\n\n${second.summary}${modified}`;
+  const plain =
+    second.verdict === 'COULD_NOT_CHECK'
+      ? 'The second opinion could not check this fix, because the Tirion call failed. Nobody tried to break the fix with new inputs, so it gets 0 of 15 points for this part.\n\n'
+      : '';
+  return `Verdict: ${second.verdict}\n\n${plain}${second.summary}${modified}`;
+}
+
+function permissionsText(list) {
+  if (!list) return 'Not recorded.';
+  const asked = list.filter(anyRequests);
+  if (asked.length === 0) return 'Nothing needed approval.';
+  return asked.flatMap((p) => permissionLines(`${p.role} (run ${p.run})`, p)).join('\n');
 }
 
 export function buildReport(state, ws) {
@@ -73,6 +85,9 @@ export function buildReport(state, ws) {
     '',
     '## Second opinion',
     secondOpinionText(state.secondOpinion),
+    '',
+    '## Tirion permissions',
+    permissionsText(state.permissions),
     '',
     '## Limits',
     `Tirion runs: ${state.tirionRuns}. Active time: ${Math.round(state.carriedMs / 1000)} s.`,
