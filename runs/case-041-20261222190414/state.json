@@ -1,0 +1,133 @@
+{
+  "runId": "case-041-20261222190414",
+  "caseId": "case-041",
+  "carriedMs": 56074,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-041-20261222190414",
+      "commit": "a6193e485923a9a35e9d0b4566de547ffffd1228",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug was in `normalizeLabel` in `src/helpers.ts`, and I fixed it there. The repro now passes, and all 1963 unit tests pass. For the spec tests I only looked at the last 8 lines of output, so I can't confirm from the output that they all passed.\n\n**Cause:** `normalizeLabel` trimmed and case-folded a label but left runs of whitespace inside it alone. A reference like `[my  ref]` or `[my\\nref]` therefore didn't match the definition `[my ref]`. The definition code collapsed whitespace itself, but the lookups in the lexer did not. Because the lexer's reflink masking found no match, `*` was parsed as emphasis instead of being hidden inside the link.\n\n**Fix:** `normalizeLabel` now collapses `\\s+` to a single space before case-folding. Every call site, including `Lexer.linkInText` and `#maskSrc`, now agrees with how definitions are keyed.\n\nThe fix is verified. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` on its own, and it exited 0.\n\nThe earlier repro run also printed \"PASS: output is as expected\"."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-041",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*[foo*][my  ref]\n\n*[foo*][my\nref]\n\n*[my  ref*]\n\n*[my\nref*]\n\n[my ref]: /uri\n\n[my ref*]: /uri\n",
+    "expectedOutput": "<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">my  ref*</a></p>\n<p>*<a href=\"/uri\">my\nref*</a></p>\n",
+    "actualOutput": "<p><em>[foo</em>]<a href=\"/uri\">my  ref</a></p>\n<p><em>[foo</em>]<a href=\"/uri\">my\nref</a></p>\n<p><em>[my  ref</em>]</p>\n<p><em>[my\nref</em>]</p>\n"
+  },
+  "baseCommit": "c38704c2faa07f9d68b278133ec668039d58149b",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">my  ref*</a></p>\\n<p>*<a href=\\\"/uri\\\">my\\nref*</a></p>\\n\"\nactual:   \"<p><em>[foo</em>]<a href=\\\"/uri\\\">my  ref</a></p>\\n<p><em>[foo</em>]<a href=\\\"/uri\\\">my\\nref</a></p>\\n<p><em>[my  ref</em>]</p>\\n<p><em>[my\\nref</em>]</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 0551ab5968; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "a0098085f4ff80392cc5221ed803083d3b576904",
+        "code": 1
+      },
+      {
+        "commit": "0551ab596862f25a2631de1df5ac3b408ff76572",
+        "code": 1
+      },
+      {
+        "commit": "fb302605a58c9e6196a3fc42c2146d8faf9e30bb",
+        "code": 125
+      },
+      {
+        "commit": "edc857c628370a9eee5c5c161410f588d5dbe97f",
+        "code": 125
+      },
+      {
+        "commit": "a8730bf7b923bed5e5966d24163ac726a1e4f729",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a6193e485923a9a35e9d0b4566de547ffffd1228",
+    "branch": "crew/case-041-20261222190414",
+    "changedFiles": [
+      "src/helpers.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input, but a close variant still gives the wrong output.\n\nThe reported input now produces the expected HTML for all four paragraphs.\n\nVariants I tried that came out correct:\n- `*[foo*][ref]`\n- `*[foo*](/u)`\n- `*[foo*]` with `[foo*]` defined\n- `**[foo**][ref]`\n- `_[foo_][ref]`\n- `*![foo*][ref]`\n- `*a [foo*][ref] b*`\n- `[*foo*][ref]`\n- `*[foo][]*`\n- `[foo*][]`\n- the `*[a][b*]` case\n\n**Broken input:** `*[foo*][]` with `[foo*]: /u` defined.\n- It gives `<p><em>[foo</em>][]</p>`.\n- CommonMark expects `<p>*<a href=\"/u\">foo*</a></p>`.\n- The collapsed-reference form `[]` is not covered by the fix. The same link without the leading `*` (`[foo*][]`), and the shortcut form `*[foo*]`, both work.\n\nI didn't check whether this case was already wrong before the fix. The fix is committed in `a6193e48` and the worktree is clean, so there was no diff to compare. Whether this counts against the fix depends on whether the collapsed form is in scope.\n\nMy probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\nVERDICT: BROKEN — `*[foo*][]\\n\\n[foo*]: /u\\n`"
+  },
+  "finished": true
+}

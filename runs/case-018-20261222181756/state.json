@@ -1,0 +1,134 @@
+{
+  "runId": "case-018-20261222181756",
+  "caseId": "case-018",
+  "carriedMs": 125878,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-018-20261222181756",
+      "commit": "e395bb3f9dba0672f710bce36396edb272db7ef2",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug: your example now produces the expected output.\n\n**Cause:** inside a list item, a paragraph's first line is read on its own, so the indented lines after it are first matched as indented code. The indented code rule spans blank lines. Since indented code can't interrupt a paragraph, the lexer appended the whole match to the paragraph, including everything past the blank line. That swallowed `npm install` and `c`.\n\n**Fix:**\n- In `src/Lexer.ts`, when an indented code match follows a paragraph or text token, only the lines before the first blank line are now added to the paragraph. The rest is tokenized again, so it becomes a code block and the list is treated as loose.\n- I added the blank-line pattern (`doubleNewline`) to `src/rules.ts`.\n\n**Checks:**\n- After `npm run build:esbuild`, `node .crew/repro.mjs` passes.\n- All spec tests (2031) and unit tests (256) pass.\n- ESLint on `src` and `tsc --noEmit` are clean.\n\nI didn't run the rest of `npm test` (docs build, UMD, CJS and `attw` checks). I didn't add a spec test or change any test files."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-018",
+    "project": "marked",
+    "version": "18.2.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Run this\n      after wrapping\n\n      npm install\n\n- a\n      b\n\n      c\n\n  d\n",
+    "expectedOutput": "<ul>\n<li><p>Run this\nafter wrapping</p>\n<pre><code>npm install\n</code></pre>\n</li>\n<li><p>a\nb</p>\n<pre><code>c\n</code></pre>\n<p>d</p>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Run this\nafter wrapping\n\nnpm install\n</p>\n</li>\n<li><p>a\nb\n\nc</p>\n<p>d</p>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p>Run this\\nafter wrapping</p>\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n<li><p>a\\nb</p>\\n<pre><code>c\\n</code></pre>\\n<p>d</p>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Run this\\nafter wrapping\\n\\nnpm install\\n</p>\\n</li>\\n<li><p>a\\nb\\n\\nc</p>\\n<p>d</p>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is bced6159d3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "73d5116de4e183be2fc59ca45f567da0bfca41a3",
+        "code": 1
+      },
+      {
+        "commit": "b4eeb40b5473b932f518d99bf890ee7609d98eea",
+        "code": 1
+      },
+      {
+        "commit": "0287341c94befe6bbb74da2d4561f5adfddd72ac",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "bced6159d37753a6cff2b2d31d34a08d46e6c999",
+        "code": 1
+      },
+      {
+        "commit": "dfcbc604e6dd98d790c4e6a59762ee56c0ab647c",
+        "code": 125
+      },
+      {
+        "commit": "ea01b9ff17a6eb3657570d6d390cdc59a146523a",
+        "code": 125
+      },
+      {
+        "commit": "65febe408e54b496e952084a30d5e25d56af63c4",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "e395bb3f9dba0672f710bce36396edb272db7ef2",
+    "branch": "crew/case-018-20261222181756",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. All 2031 spec tests and 256 unit tests pass, and the reported case now gives the expected output.\n\n- **Fuzzing:** I ran 300,000 generated inputs with default options against both the pre-fix build and `commonmark`. The fix changed the output of 320 distinct-or-repeated runs.\n  - There were no exceptions and no case where the old output matched `commonmark` and the new one doesn't.\n  - Ignoring leading and trailing whitespace on text lines, 315 of the changed runs now match `commonmark`.\n  - The other 5 are also closer to it. Their remaining differences are in parts the old output got the same way, such as a `<p>` around text after a nested list.\n- **Hand-written cases:** I tried blank lines containing spaces or tabs, CRLF, ordered, nested and task lists, blockquotes, and reference links. I also ran them with `gfm: false`, `breaks` and `pedantic`. The blank-line cases now split into a paragraph and a code block as expected.\n\nTwo differences from `commonmark` remain, and neither comes from the fix:\n\n- `\"- a\\n\\tb\\n\\n\\tc\\n\"` keeps two leading spaces on `b` and `c`. Its output is the same as before the fix.\n- Trailing spaces before the blank line, as in `b  `, stay inside the `<p>`.\n\nMy scripts and the pre-fix build they use are under `.crew/probe/`. The build step also regenerated the git-ignored files in `lib/`, and `git status` shows no changes.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

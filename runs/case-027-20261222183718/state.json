@@ -1,0 +1,134 @@
+{
+  "runId": "case-027-20261222183718",
+  "caseId": "case-027",
+  "carriedMs": 122848,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-027-20261222183718",
+      "commit": "a643b451678e20730f9f8b2d99de363d38119b98",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug: \"not in the list\" now falls outside the list in all the failing cases, and `- - item` still joins its following line to the nested item.\n\n**Cause:** an unindented line after a list item can only continue it if the item ends in an open paragraph (a \"lazy continuation\"). The check in `Tokenizer.list` looked past nested list and blockquote markers, such as `- -` or `- >`, but missed three cases where no paragraph is open:\n- A bare marker at the end of the line (`- -`, `- 1.`) wasn't recognised as a marker.\n- Nothing left after the markers (`1. - `, `- > `) didn't end the item.\n- Indented code after a marker (`- -     code`) looked like ordinary text, because the pattern swallowed all the spaces.\n\n**Fix:**\n- **`src/rules.ts`:** `nestedContainerMarkers` now matches bare markers. It also leaves the spaces in place when more than 4 follow a marker, so the indented code is still visible.\n- **`src/Tokenizer.ts`:** the item now ends when what follows the markers is empty or indented code. One exception: a bare list marker in the middle of a paragraph is still treated as text, since an empty item can't interrupt a paragraph.\n\n**Checks:** after `build:esbuild`, `.crew/repro.mjs` passes, all 1999 spec tests and 243 unit tests pass, and lint and `tsc --noEmit` reported no errors. I also spot-checked a few nearby inputs with a temporary script, which I removed. I didn't change any test files or add new ones.\n\nThe full chain (`build:esbuild`, spec tests, unit tests, lint and `tsc --noEmit`), run on its own this time, exited 0, so the fix is verified."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-027",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- -\nnot in the list\n\n1. - \nnot in the list\n\n- 1.\nnot in the list\n\n- > \nnot in the list\n\n- - # heading\nnot in the list\n\n- - ```\nnot in the list\n\n- - ***\nnot in the list\n\n- -     code\nnot in the list\n\n- - item\nin the nested item\n",
+    "expectedOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ol>\n<li><ul>\n<li></li>\n</ul>\n</li>\n</ol>\n<p>not in the list</p>\n<ul>\n<li><ol>\n<li></li>\n</ol>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><blockquote>\n</blockquote>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code></code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><hr>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li>item\nin the nested item</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>not in the list</p>\n</li>\n</ul>\n<ol>\n<li><ul>\n<li></li>\n</ul>\n<p>not in the list</p>\n</li>\n</ol>\n<ul>\n<li><ol>\n<li></li>\n</ol>\n<p>not in the list</p>\n</li>\n<li><blockquote>\n</blockquote>\n<p>not in the list</p>\n</li>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code></code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><hr>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not in the list</p>\n</li>\n<li><ul>\n<li>item\nin the nested item</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+  "reproOutput": "ckquote>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code></code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><hr>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li>item\\nin the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n</ol>\\n<ul>\\n<li><ol>\\n<li></li>\\n</ol>\\n<p>not in the list</p>\\n</li>\\n<li><blockquote>\\n</blockquote>\\n<p>not in the list</p>\\n</li>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code></code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><hr>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n<li><ul>\\n<li>item\\nin the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 163c06298c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "e4ab77f6e46d478cfed8697c308dddc60b9ddf99",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+        "code": 1
+      },
+      {
+        "commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+        "code": 1
+      },
+      {
+        "commit": "8e858a4f8e7f53ffeae7392a4c9f455e693aa737",
+        "code": 1
+      },
+      {
+        "commit": "163c06298c4a630586d8ddeb4c8f763c84382c19",
+        "code": 1
+      },
+      {
+        "commit": "2ff0547e878ee82cd05913fc40fb2471d4a7a61d",
+        "code": 125
+      },
+      {
+        "commit": "d0e97fb26e2f4a2ef6c273a63f22eac4b8e6869c",
+        "code": 125
+      },
+      {
+        "commit": "fa31e3dd6d2df52a873bbc71618499cfef5bde0e",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a643b451678e20730f9f8b2d99de363d38119b98",
+    "branch": "crew/case-027-20261222183718",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input (`.crew/repro.mjs` passes, and the spec tests (1999) and unit tests (243) pass), but it introduces a regression.\n\n**Regression: an indented line in a quoted paragraph now ends the list**\n\nInput `- > a\\n  >     b\\nfoo\\n`:\n\n- **Before the fix:** `foo` stays inside the blockquote paragraph, as the `commonmark` reference parser does.\n- **After the fix:** `<ul><li><blockquote><p>a\\n    b</p></blockquote></li></ul><p>foo</p>`\n\nThe new `block.code.test(lastBlockLine)` check in `src/Tokenizer.ts` strips the `>` marker, sees 4 or more spaces, and treats the line as indented code. Indented code can't interrupt a paragraph, so `b` is still paragraph text and `foo` should continue it. A fix would apply that check only when no paragraph is already open inside the container.\n\nThe same happens with `1. > a\\n   >     b\\nfoo\\n` and `- > some text\\n  >     indented continuation\\nlazy line\\n`.\n\n**Still wrong, same as before the fix**\n\nThese are close to the reported bug: an empty bullet after content still pulls the next unindented line into the outer item. `commonmark` puts `foo` outside the list.\n\n- `- - a\\n  -\\nfoo\\n`\n- `- - a\\n  - \\nfoo\\n`\n- `- # h\\n  -\\nfoo\\n`\n\nThe new empty-marker check looks only at whether the previous line was blank after its markers, so it misses these.\n\nInputs such as `- a\\n  > -\\n  foo\\n` also crash inside `marked` (`Cannot read properties of undefined (reading 'raw')`, returned as an error message because of `silent`). The old build does this too, so the fix didn't cause it.\n\n**How I tested:** I compared the new build, a build of `HEAD~1` and `commonmark` on 4825 generated inputs. 1524 were newly correct and 29 went from correct to wrong; the regressions I inspected have the indented-quote shape above. My scripts are in `.crew/probe/`, along with the old build and results. `npm run build:esbuild` also rewrote the git-ignored files in `lib/`. I changed no source or test files.\n\nVERDICT: BROKEN `- > a\\n  >     b\\nfoo\\n`, `"
+  },
+  "finished": true
+}

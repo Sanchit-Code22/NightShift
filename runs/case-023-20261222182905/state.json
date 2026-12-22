@@ -1,0 +1,117 @@
+{
+  "runId": "case-023-20261222182905",
+  "caseId": "case-023",
+  "carriedMs": 85383,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-023-20261222182905",
+      "commit": "938934e2b03b28f0f83a5b9bd2df46de3ef0c310",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The fix is in `src/Tokenizer.ts`. The repro passes, the spec and unit tests show no failures, and lint and typecheck are clean, so I'm writing the summary now.\n\n**Cause:** Commit 23b1706a made `Renderer.code` skip the newline when `text` is empty. The tokenizer set `text` to `\"\"` both for a fence with no content and for a fence holding one blank line, so the renderer couldn't tell them apart and dropped the blank line.\n\n**Fix:** In `fences()`, when the content capture is `''` (one blank line), `text` is now `\"\\n\"`. When there is no capture at all, it stays `\"\"`. As a result:\n- The blank-line block renders as `<pre><code>\\n</code></pre>`.\n- A truly empty block still renders as `<pre><code></code></pre>`.\n- Code that reads tokens directly will now see `text: \"\\n\"` for a one-blank-line block.\n\n**Checks:**\n- After `npm run build:esbuild`, `node .crew/repro.mjs` passes.\n- Specs: 2017/2017 pass.\n- Unit tests: 244/244 pass.\n- ESLint on the changed file and `tsc --noEmit` are clean.\n\nI didn't run the rest of `npm test` (the UMD, CJS and docs checks). I added no tests, because you asked me not to change test files.\n\n**Noticed, not changed:** a fence with two blank lines still renders only one newline, though CommonMark would keep both. It's outside this bug."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-023",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\n\n```\n",
+    "expectedOutput": "<pre><code>\n</code></pre>\n",
+    "actualOutput": "<pre><code></code></pre>\n"
+  },
+  "baseCommit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>\\n</code></pre>\\n\"\nactual:   \"<pre><code></code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+    "subject": "fix: do not add a newline to an empty code block (#4073)",
+    "parent": "df575341940389880afde6372ae5aa19bd9eb205",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "95ccf6c186a38e092dfb666d68f70cfcd89c53a5",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "a426c4dd394b67249280a1f581bf10c64d184bf4",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "938934e2b03b28f0f83a5b9bd2df46de3ef0c310",
+    "branch": "crew/case-023-20261222182905",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The reported input now gives the correct output, but close variants are still wrong, so the fix only covers the case of exactly one blank line.\n\nI used the bundled `commonmark` parser as the reference for expected output. All calls used `{\"renderExact\":true,\"silent\":true}`.\n\n| Input | Actual `<code>` content | Expected |\n|---|---|---|\n| `\"```\\n\\n\\n```\"` (two blank lines) | `\"\\n\"` | `\"\\n\\n\"` |\n| `\"```\\n\\n\\n\\n```\"` (three blank lines) | `\"\\n\\n\"` | `\"\\n\\n\\n\"` |\n| `\"```\\na\\n\\n```\"` (trailing blank line) | `\"a\\n\"` | `\"a\\n\\n\"` |\n| `\"```\\na\\n\\n\\n```\"` | `\"a\\n\\n\"` | `\"a\\n\\n\\n\"` |\n| `\"```\\n\\n\\n\"` (unclosed) | `\"\\n\"` | `\"\\n\\n\"` |\n| `\"> ```\\n> \\n> \\n> ```\"` | `\"\\n\"` | `\"\\n\\n\"` |\n| `\"  ```\\n  \\n  ```\"` (indented fence, one blank line) | `\"\"` | `\"\\n\"` |\n\n- **Not regressions:** these rows give the same output when I recreate the pre-fix behaviour with a tokenizer override. I did not build the parent commit.\n- **Likely causes (from reading the code):**\n  - `Renderer.code` strips one trailing newline from `text` before adding one back, so one trailing blank line is lost.\n  - The indented-fence case has a non-empty capture (`\"  \"`). Indent compensation reduces it to `\"\"`, which skips the new `cap[3] === ''` check.\n- **What works:** the single blank line case with backtick or tilde fences, a language tag, CRLF, an unclosed fence, a blockquote and a list item. Truly empty blocks (` ```\\n``` `) still render as empty, which matches `commonmark`.\n- **Checks:** the build succeeded, `.crew/repro.mjs` passes, and the spec tests (2017) and unit tests (244) all pass.\n\nMy scripts are `.crew/probe/edge.mjs` and `.crew/probe/compare.mjs`. In `edge.mjs`, the \"no content\" `DIFF` line is a wrong expectation in my script, not a bug. The build also rewrote the git-ignored files in `lib/`.\n\nVERDICT: BROKEN. Wrong output for `\"```\\n\\n\\n```\"`, `\"```\\n\\n\\n\\n```\"`, `\"```\\na\\n\\n```\"`, `\"```\\na\\n\\n\\n```\"`, `\"```\\n\\n\\n\"`, `\"> ```\\n> \\n> \\n> ```\"` and `\"  ```\\n  \\n  ```\"`."
+  },
+  "finished": true
+}
