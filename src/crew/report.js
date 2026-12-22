@@ -10,14 +10,17 @@ function timeOfDeathText(tod) {
   return `Commit ${tod.commit} ("${tod.subject}"), ${check}.`;
 }
 
+export function fixDiff(ws, base, commit) {
+  try {
+    return git(ws, ['diff', base, commit, '--', '.', ':!.crew']).slice(0, 6000);
+  } catch {
+    return '(diff not available)';
+  }
+}
+
 function fixText(state, ws) {
   if (!state.fix) return 'No verified fix.';
-  let diff = '';
-  try {
-    diff = git(ws, ['diff', state.baseCommit, state.fix.commit, '--', '.', ':!.crew']).slice(0, 6000);
-  } catch {
-    diff = '(diff not available)';
-  }
+  const diff = state.fix.diff ?? fixDiff(ws, state.baseCommit, state.fix.commit);
   return [`Branch ${state.fix.branch}, commit ${state.fix.commit}.`, `Changed files: ${state.fix.changedFiles.join(', ') || 'none'}`, '```diff', diff, '```'].join('\n');
 }
 

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { auditRun } from './audit.js';
-import { readJson, writeFileAtomic } from './files.js';
+import { readJson, writeFileAtomic, writeJsonAtomic } from './files.js';
 import { workspacePath } from './ids.js';
 import { verifyLog } from './log.js';
 import { runPaths } from './workflow.js';
@@ -66,6 +66,9 @@ export function gradeSection(g) {
 
 // Put the grade at the end of the report; grading twice replaces the old grade.
 export function writeGrade(cfg, g) {
+  // Only pass or fail: this file stays readable during the next night, so nothing from the answers goes in.
+  const kept = { runId: g.runId, hiddenTestsPassed: g.hiddenTests.passed, auditFlags: g.audit.flatMap((s) => s.flags).length };
+  writeJsonAtomic(join(runPaths(cfg.root, g.runId).dir, 'grade.json'), kept);
   const path = join(cfg.root, 'reports', `${g.caseId}.md`);
   const old = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const at = old.indexOf(MARKER);

@@ -57,6 +57,7 @@ npm run seal                          # lock answers/ into answers.sealed, remov
 npm run crew -- run case-003          # run one case (--tirion=PATH picks the tirion binary)
 npm run crew -- run --resume <run-id> # continue a killed run from its last checkpoint
 npm run nightly                       # run every case that is not finished (resumes unfinished runs)
+npm run nights                        # rebuild the saved nights in docs/data from runs/
 npm run verify-log -- <run-id>        # check the hash chain of runs/<run-id>.jsonl
 npm run unseal                        # morning: bring answers/ back
 npm run grade -- <run-id>             # hidden tests, file overlap, time of death, audit -> reports/<id>.md
@@ -64,6 +65,10 @@ npm run e2e                           # case-003 end to end with a FAKE Tirion, 
 ```
 
 The run refuses to start while `answers/` or `work/marked` is readable. The crew never runs npm install/view/pack, curl or git fetch: dependencies are installed by `prepare` before the run. Limits per case: 30 minutes and 4 Tirion runs, checked before every Tirion call. The confidence score (0-100) comes from the fixed formula in `src/crew/confidence.js`. Tests use `test/helpers/fake-tirion.js`, so they cost nothing.
+
+### Saved nights
+
+After every case the crew saves the night to `docs/data/nights/<date>.json` and lists it in `docs/data/nights.json`: results, scores, evidence, what went wrong, what needs you and a timeline. The files are built from the event logs, so they survive a crash and `npm run nights` can build them again. A night runs from noon to noon in the computer's time zone (`NIGHT_TZ` changes it) and has the date of its evening. Folder paths and user names are taken out, because the files are published.
 
 ### Design only: Sonar check (step 5b, not built)
 
