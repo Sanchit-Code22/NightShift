@@ -94,6 +94,42 @@ export function reportDiff(text, runId) {
   return blocks.slice(fix + 1).find((b) => b.type === 'code' && b.lang === 'diff')?.text;
 }
 
+const HUNK = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
+
+// The files of a unified diff, each with its counts and its numbered lines.
+export function parseDiff(diff) {
+  const files = [];
+  let file;
+  let before = 0;
+  let after = 0;
+  let inHunk = false;
+  for (const text of diff.replace(/\n$/, '').split('\n')) {
+    const header = /^diff --git a\/(.+) b\/(.+)$/.exec(text);
+    if (header) {
+      file = { path: header[2], added: 0, removed: 0, lines: [] };
+      files.push(file);
+      inHunk = false;
+      continue;
+    }
+    if (!file) continue;
+    const hunk = HUNK.exec(text);
+    if (hunk) {
+      [before, after] = [Number(hunk[1]), Number(hunk[2])];
+      inHunk = true;
+      file.lines.push({ kind: 'hunk', text });
+    } else if (inHunk && text.startsWith('+')) {
+      file.added++;
+      file.lines.push({ kind: 'add', new: after++, text });
+    } else if (inHunk && text.startsWith('-')) {
+      file.removed++;
+      file.lines.push({ kind: 'del', old: before++, text });
+    } else if (inHunk && text.startsWith(' ')) {
+      file.lines.push({ kind: 'same', old: before++, new: after++, text });
+    }
+  }
+  return files;
+}
+
 // The kind of each diff line, for colouring.
 export function diffLineKind(line) {
   if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('diff ') || line.startsWith('index ')) return 'meta';

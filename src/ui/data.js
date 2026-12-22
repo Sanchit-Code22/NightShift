@@ -3,9 +3,10 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { confidence } from '../crew/confidence.js';
+import { DEFAULT_LIMITS } from '../crew/config.js';
 import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId } from '../crew/ids.js';
 import { verifyLog } from '../crew/log.js';
-import { currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
+import { attemptCount, currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
 
 // The real path of root/folder/...parts, or undefined when it is missing or leaves the folder.
 export function safePath(root, folder, ...parts) {
@@ -90,7 +91,10 @@ function summarizeRun(root, runId, now) {
     tirion: openTirionCall(events) ?? null,
     startedAt: events[0]?.ts ?? null,
     finishedAt: ended ? (events.at(-1)?.ts ?? null) : null,
+    updatedAt: events.at(-1)?.ts ?? null,
     activeMs: state?.carriedMs ?? 0,
+    attempts: attemptCount(state, events),
+    limits: { wallMs: DEFAULT_LIMITS.wallMs, tirionRuns: DEFAULT_LIMITS.tirionRuns },
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),
     resumed: resumedAfterCrash(events),

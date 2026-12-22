@@ -75,12 +75,14 @@ A local, read-only web view of the crew: live during the night, a morning report
 npm run console       # then open http://127.0.0.1:4317
 ```
 
-- **Live:** one strip of 7 steps per case, a status line and an event ticker (Server-Sent Events).
+- **Live:** the running case with its 7 steps and limits, a trace waterfall of the night (one row per case on the real clock), the case table and a plain-English activity feed (Server-Sent Events).
 - **Permissions and second opinion:** Tirion runs with `--access workspace --prompt-permission-mode fail-on-ask` and no network (a request that needs approval is denied and ends that call); every approval or denial is logged (`tirion.permissions`) and listed in the report and the audit. A second opinion whose call fails is `COULD_NOT_CHECK` (0 of 15 points).
-- **Morning report** (`#/report` or `#/morning`): night totals, the log chain check of every run, one case card per case with confidence, repro output, time of death, second opinion and fix diff, and filters.
-- **Case detail:** click a run id for all its events and the rendered report.
+- **Morning report** (`#/report` or `#/morning`): a summary with four numbers, filters, search and a sortable results table; copy the summary or print it.
+- **Runs** (`#/runs`): every run with its log check.
+- **Run detail** (`#/run/<id>`): Overview, Timeline, Fix (unified diff) and Log tabs.
+- **Keys and theme:** `g l` and `g r` switch pages, `j`/`k` move in tables, `Enter` opens, `?` lists them. Light and dark follow the system; the sidebar has a toggle.
 
-It binds to 127.0.0.1 only, reads only `runs/`, `reports/` and `cases/`, and never writes or runs commands. A run with no event for 15 minutes is shown as `interrupted`. Outcomes are counted once per case (a running run, else the newest finished one); time, Tirion runs and retries are summed over all runs.
+It binds to 127.0.0.1 only, reads only `runs/`, `reports/` and `cases/`, and never writes or runs commands. A run with no event for 15 minutes is treated as interrupted (shown as Interrupted). Outcomes are counted once per case (a running run, else the newest finished one); time, Tirion runs and retries are summed over all runs.
 
 ## License
 

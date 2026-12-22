@@ -1,113 +1,153 @@
-// Morning report: night totals and one case file per case.
-import { badge, codeBlock, diffBlock, el, gauge, logBadge, runLink, totals } from './dom.js';
-import { reportDiff } from './markdown.js';
-import { formatMs } from './model.js';
+// Morning report: the night in one paragraph, four numbers and a table. Also the list of all runs.
+import { badge, el, empty, logBadge, row, runLink, statusBadge, swap, table, td, time, verdictBadge } from './dom.js';
+import { filterGroup, formatMs, reportStats, shiftDay, sortDetails, summarySentence, summaryText, timeOfDeathLabel } from './model.js';
 
-const FILTERS = ['all', 'solved', 'unsolved', 'stopped'];
+const FILTERS = [
+  ['all', 'All'],
+  ['solved', 'Solved'],
+  ['unsolved', 'Unsolved'],
+  ['stopped', 'Stopped'],
+];
 
-const section = (title, ...children) => el('section', {}, el('h4', {}, title), ...children);
-const muted = (text) => el('p', { class: 'muted' }, text);
+// What the reader chose; it outlives redraws and page changes.
+const view = { filter: 'all', search: '', sort: {} };
 
-function breakdown(score) {
-  if (!score) return muted('The score is given when the run ends.');
+// A 60px bar of the five parts of the score.
+function scoreBar(confidence) {
+  if (!confidence) return undefined;
+  const title = confidence.parts.map((p) => `${p.name}: ${p.points}/${p.max}`).join('\n');
   return el(
-    'table',
-    {},
-    el('caption', {}, 'Confidence breakdown'),
-    el('thead', {}, el('tr', {}, ['Part', 'Points', 'Max'].map((h) => el('th', { scope: 'col' }, h)))),
-    el('tbody', {}, score.parts.map((p) => el('tr', {}, el('td', {}, p.name), el('td', {}, String(p.points)), el('td', {}, String(p.max))))),
+    'span',
+    { class: 'segments', title, 'aria-hidden': 'true' },
+    confidence.parts.map((p) => el('progress', { class: `w${p.max}`, max: p.max, value: p.points })),
   );
 }
 
-function symptom(state) {
-  const spec = state?.case;
-  if (!spec) return muted('Intake did not run.');
-  const field = (title, text) => el('details', {}, el('summary', {}, title), codeBlock(text ?? '', title));
-  return el('div', {}, el('p', {}, spec.summary ?? ''), field('Input', spec.input), field('Expected output', spec.expectedOutput), field('Actual output', spec.actualOutput));
-}
-
-function after(state, outcome) {
-  if (outcome === 'solved' && state.fix) {
-    return el('p', { class: 'pass' }, `PASS: the repro test and the existing tests passed on commit ${state.fix.commit.slice(0, 10)}.`);
-  }
-  if (state?.feedback) return codeBlock(state.feedback, 'Output after the last attempt');
-  return muted('No fix passed verification.');
-}
-
-function beforeAfter(state, outcome) {
-  const before = state?.reproOutput ? codeBlock(state.reproOutput, 'Repro output before the fix') : muted('The repro test did not run.');
-  return el('div', { class: 'compare' }, section('Before the fix', before), section('After the fix', after(state, outcome)));
-}
-
-function timeOfDeath(tod) {
-  if (!tod) return muted('Not looked for.');
-  if (tod.olderThanHistory) return el('p', {}, 'Older than the history: the oldest commit still fails the repro test.');
-  if (!tod.commit) return el('p', {}, `Inconclusive: ${tod.inconclusive}.`);
-  return el('p', {}, el('code', {}, tod.commit.slice(0, 10)), ` ${tod.subject} `, tod.verified ? badge('solved', 'verified') : badge('unsolved', 'not verified'));
-}
-
-function secondOpinion(second) {
-  if (!second) return muted('Not run.');
-  const kind = second.verdict === 'HOLDS' && !second.modified ? 'solved' : 'warn';
-  return el(
-    'div',
-    {},
-    el('p', {}, badge(kind, `verdict: ${second.verdict}`), second.modified ? ' It changed files; the changes were reverted.' : ''),
-    second.verdict === 'COULD_NOT_CHECK' ? el('p', {}, 'The second opinion could not check this fix, because the Tirion call failed.') : undefined,
-    el('details', {}, el('summary', {}, 'What it tried'), el('p', { class: 'wrap' }, second.summary)),
+function resultsRow({ run, state, confidence }) {
+  const found = state?.timeOfDeath?.commit;
+  return row(
+    run.runId,
+    run.caseId,
+    td(runLink(run.runId, run.caseId), 'mono'),
+    td(statusBadge(run.outcome)),
+    td(el('span', { class: 'score' }, el('span', { class: 'mono' }, run.confidence ?? '–'), scoreBar(confidence)), 'num'),
+    td(state?.timeOfDeath ? el('span', { class: found ? 'mono' : 'tone-warning' }, timeOfDeathLabel(state.timeOfDeath)) : el('span', { class: 'muted' }, '–')),
+    td(verdictBadge(state?.secondOpinion)),
+    td(run.attempts, 'num'),
+    td(formatMs(run.activeMs), 'num'),
+    td(run.log.ok ? badge('shield-check', 'success', el('span', { class: 'sr-only' }, 'Chain intact')) : badge('shield-check', 'danger', 'Broken')),
   );
 }
 
-function fix(detail) {
-  const { state, report, run } = detail;
-  if (!state?.fix) return muted('No verified fix.');
-  const diff = reportDiff(report, run.runId);
-  return el(
-    'div',
-    {},
-    el('ul', { class: 'files' }, state.fix.changedFiles.map((f) => el('li', {}, el('code', {}, f)))),
-    diff ? diffBlock(diff) : muted('No diff: the report file of this case belongs to another run, or holds none.'),
-  );
-}
-
-function card(detail) {
-  const { run, state, confidence } = detail;
-  return el(
-    'article',
-    { class: `case-file card ${run.outcome}` },
-    el(
-      'header',
-      {},
-      el('h3', { class: 'tag' }, run.caseId),
-      badge(run.outcome, run.outcome),
-      logBadge(run.log),
-      el('p', { class: 'muted' }, run.reason ?? '', ' · ', runLink(run.runId, 'open the full case'), ` · ${formatMs(run.activeMs)} · ${run.tirionRuns} Tirion runs`),
-    ),
-    el('div', { class: 'score-row' }, gauge(confidence?.score ?? null, run.outcome), breakdown(confidence)),
-    section('Symptom', symptom(state)),
-    beforeAfter(state, run.outcome),
-    section('Time of death', timeOfDeath(state?.timeOfDeath)),
-    section('Second opinion', secondOpinion(state?.secondOpinion)),
-    section('Changed files and fix', fix(detail)),
-  );
-}
-
-// details holds one run detail per case that has a run. filter is kept by the caller.
-export function renderReport({ summary, details, runs }, filter, onFilter) {
-  const shown = details.filter((d) => filter === 'all' || d.run.outcome === filter);
-  const buttons = FILTERS.map((name) => {
-    const button = el('button', { type: 'button', 'aria-pressed': String(name === filter), 'data-filter': name }, name);
-    button.addEventListener('click', () => onFilter(name));
-    return button;
+function sortHeader(key, label, redraw) {
+  const direction = view.sort.key === key ? view.sort.direction : undefined;
+  const button = el('button', { type: 'button', class: 'sort', 'data-key': `sort-${key}` }, label, el('span', { class: `caret ${direction ?? ''}`, 'aria-hidden': 'true' }));
+  button.addEventListener('click', () => {
+    view.sort = { key, direction: direction === 'descending' ? 'ascending' : 'descending' };
+    redraw();
   });
-  const chains = el('ul', { class: 'chains', 'aria-label': 'Log chain of each run' }, runs.map((r) => el('li', {}, runLink(r.runId), ' ', logBadge(r.log))));
-  return el(
-    'div',
-    { class: 'report' },
-    el('h2', {}, 'Morning report'),
-    totals(summary),
-    el('details', {}, el('summary', {}, `Log chains of all ${runs.length} runs: ${runs.filter((r) => r.log.ok).length} verified`), chains),
-    el('div', { class: 'filters', role: 'group', 'aria-label': 'Filter cases' }, buttons),
-    el('div', { class: 'cards' }, shown.length > 0 ? shown.map(card) : muted('No case matches this filter.')),
+  return el('th', { scope: 'col', class: 'num', 'aria-sort': direction ?? 'none' }, button);
+}
+
+function copyButton(text, disabled) {
+  const said = el('span', { class: 'muted', role: 'status' });
+  const button = el('button', { type: 'button', class: 'button primary', 'data-key': 'copy', disabled: disabled ? '' : undefined }, 'Copy summary');
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      said.textContent = 'Copied';
+    } catch {
+      said.textContent = 'Could not copy. Allow clipboard access for this page, or use Print.';
+    }
+  });
+  return [said, button];
+}
+
+export function renderReport(container, { summary, details, runs }) {
+  const stats = reportStats(details, summary.totalMs);
+  const latest = runs.map((r) => r.startedAt).filter(Boolean).sort((a, b) => a.localeCompare(b)).at(-1);
+  const shift = `Shift of ${shiftDay(latest ?? Date.now())}, 22:00–06:00`;
+  const results = el('div', {});
+  const tabs = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Filter by status' });
+  const search = el('input', { type: 'search', class: 'search', placeholder: 'Filter by case id', 'aria-label': 'Filter by case id', 'data-key': 'search' });
+  search.value = view.search;
+
+  function drawTabs() {
+    swap(
+      tabs,
+      FILTERS.map(([name, label]) => {
+        const count = name === 'all' ? details.length : details.filter((d) => filterGroup(d.run.outcome) === name).length;
+        const button = el('button', { type: 'button', 'aria-pressed': String(view.filter === name), 'data-key': `filter-${name}` }, label, el('span', { class: 'count mono' }, count));
+        button.addEventListener('click', () => {
+          view.filter = name;
+          drawTabs();
+          drawResults();
+        });
+        return button;
+      }),
+    );
+  }
+
+  function drawResults() {
+    const wanted = view.search.trim().toLowerCase();
+    const shown = details.filter((d) => (view.filter === 'all' || filterGroup(d.run.outcome) === view.filter) && d.run.caseId.includes(wanted));
+    if (details.length === 0) return swap(results, empty('No results yet. Start the crew with npm run nightly; each case appears here once it has run.'));
+    if (shown.length === 0) return swap(results, empty('No case matches. Choose All or clear the search.'));
+    const columns = ['Case', 'Status', sortHeader('confidence', 'Confidence', drawResults), 'Time of death', 'Second opinion', ['Attempts', 'num'], sortHeader('duration', 'Duration', drawResults), 'Log'];
+    return swap(results, table('Results', columns, sortDetails(shown, view.sort).map(resultsRow)));
+  }
+
+  search.addEventListener('input', () => {
+    view.search = search.value;
+    drawResults();
+  });
+  const print = el('button', { type: 'button', class: 'button', 'data-key': 'print' }, 'Print');
+  print.addEventListener('click', () => globalThis.print());
+  const metric = (label, value) => el('div', {}, el('dd', { class: 'mono' }, value), el('dt', {}, label));
+  drawTabs();
+  drawResults();
+  swap(
+    container,
+    el(
+      'div',
+      { class: 'page' },
+      el(
+        'header',
+        { class: 'page-head' },
+        el('div', {}, el('h1', {}, 'Morning report'), el('p', { class: 'subtitle' }, shift)),
+        el('div', { class: 'actions' }, copyButton(summaryText(`Night Shift morning report. ${shift}`, stats, details), details.length === 0), print),
+      ),
+      el('p', { class: 'summary' }, summarySentence(stats)),
+      el('dl', { class: 'metrics' }, metric('Solved', stats.solved), metric('Unsolved', stats.unsolved), metric('Stopped', stats.stopped), metric('Avg confidence', stats.average ?? '–')),
+      el('div', { class: 'filter-bar' }, tabs, search),
+      results,
+    ),
+  );
+}
+
+export function renderRuns(container, runs) {
+  const rows = runs.map((r) =>
+    row(
+      r.runId,
+      r.runId,
+      td(runLink(r.runId), 'mono'),
+      td(statusBadge(r.outcome)),
+      td(r.confidence ?? '–', 'num'),
+      td(r.startedAt ? shiftDay(r.startedAt) : '–'),
+      td(time(r.startedAt), 'num'),
+      td(formatMs(r.activeMs), 'num'),
+      td(logBadge(r.log)),
+    ),
+  );
+  swap(
+    container,
+    el(
+      'div',
+      { class: 'page' },
+      el('header', { class: 'page-head' }, el('div', {}, el('h1', {}, 'Runs'), el('p', { class: 'subtitle' }, 'Every run of every case'))),
+      runs.length > 0
+        ? table('Runs', ['Run', 'Status', ['Confidence', 'num'], 'Shift', ['Started', 'num'], ['Duration', 'num'], 'Log'], rows)
+        : empty('No runs yet. Start the crew with npm run nightly.'),
+    ),
   );
 }

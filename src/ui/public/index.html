@@ -3,27 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Night Shift Console</title>
+  <meta name="color-scheme" content="dark light">
+  <title>Night Shift</title>
+  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/app.css">
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
   <a class="skip" href="#view">Skip to content</a>
-  <header class="top">
-    <div class="brand">
-      <span class="lamp" aria-hidden="true"></span>
-      <div>
-        <h1>Night Shift Console</h1>
-        <p>Bug Autopsy Crew · forensic lab</p>
+  <div class="shell">
+    <aside class="sidebar">
+      <p class="brand" id="logo"><span class="nav-text">Night Shift</span></p>
+      <nav aria-label="Main">
+        <a href="#/live" data-nav="live" title="Live"><span class="nav-text">Live</span></a>
+        <a href="#/report" data-nav="report" title="Morning report"><span class="nav-text">Morning report</span></a>
+        <a href="#/runs" data-nav="runs" title="Runs"><span class="nav-text">Runs</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <p class="foot-title">Crew status</p>
+        <div id="crew"></div>
+        <div id="integrity"></div>
+        <button type="button" class="ghost" id="theme"></button>
+        <button type="button" class="ghost" popovertarget="shortcuts" aria-label="Keyboard shortcuts"><kbd>?</kbd><span class="nav-text">Shortcuts</span></button>
       </div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <nav aria-label="Breadcrumb"><ol id="breadcrumb" class="breadcrumb"></ol></nav>
+        <output id="connection" class="connection"></output>
+        <span class="shift muted">Shift <span class="mono">22:00–06:00</span></span>
+      </header>
+      <main id="view" tabindex="-1"></main>
     </div>
-    <nav aria-label="Screens">
-      <a href="#/live" data-nav="live">Live</a>
-      <a href="#/report" data-nav="report">Morning report</a>
-    </nav>
-    <output id="connection" class="connection">connecting</output>
-  </header>
-  <main id="view" tabindex="-1"></main>
-  <noscript><p>This console needs JavaScript.</p></noscript>
+  </div>
+  <div id="shortcuts" popover>
+    <h2>Keyboard shortcuts</h2>
+    <dl>
+      <div><dt><kbd>g</kbd> <kbd>l</kbd></dt><dd>Live</dd></div>
+      <div><dt><kbd>g</kbd> <kbd>r</kbd></dt><dd>Morning report</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next or previous row</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Open the row</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>Show or hide this list</dd></div>
+    </dl>
+  </div>
+  <noscript><p>This console needs JavaScript. Turn it on and reload.</p></noscript>
 </body>
 </html>

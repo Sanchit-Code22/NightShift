@@ -68,6 +68,9 @@ test('lists runs with outcome, steps, confidence and log check', async () => {
   assert.equal(run.tirionRuns, 2);
   assert.equal(run.confidence, 65);
   assert.equal(run.log.ok, true);
+  assert.equal(run.attempts, 1);
+  assert.equal(run.updatedAt, run.finishedAt);
+  assert.deepEqual(run.limits, { wallMs: 1_800_000, tirionRuns: 4 });
   assert.deepEqual(
     run.steps.map((s) => s.status),
     ['skipped', 'skipped', 'skipped', 'done', 'skipped', 'skipped', 'skipped'],
@@ -88,7 +91,7 @@ test('gives the detail, the cases and the night totals', async () => {
 });
 
 test('serves the page with fixed content types', async () => {
-  for (const [path, type] of [['/', /text\/html/], ['/app.css', /text\/css/], ['/js/main.js', /text\/javascript/]]) {
+  for (const [path, type] of [['/', /text\/html/], ['/app.css', /text\/css/], ['/js/main.js', /text\/javascript/], ['/js/theme.js', /text\/javascript/], ['/js/waterfall.js', /text\/javascript/]]) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.match(res.type, type);

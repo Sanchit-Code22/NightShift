@@ -1,8 +1,10 @@
 // The pure parts of the console's frontend: step strips, status and Markdown.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseMarkdown, reportDiff } from '../src/ui/public/js/markdown.js';
-import { formatMs, liveBoard, parseRoute, representativeRun, resumedAfterCrash, resumeNote, retryCounts, runStatus, statusLine, stepStrip } from '../src/ui/public/js/model.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { ICONS } from '../src/ui/public/js/icons.js';
+import { parseDiff, parseMarkdown, reportDiff } from '../src/ui/public/js/markdown.js';
+import { attemptCount, caseCounts, caseRows, causeText, eventIcon, eventLine, filterGroup, firstDifference, fitAxis, formatMs, idleLine, laneTrace, parseRoute, reportStats, representativeRun, resumedAfterCrash, resumeNote, retryCounts, runStatus, shiftDay, shortMs, sortDetails, statusLine, stepStrip, summarySentence, summaryText, timeAxis } from '../src/ui/public/js/model.js';
 
 const ev = (event, data = {}, ts = '2026-01-01T00:00:00.000Z') => ({ event, data, ts });
 
@@ -37,18 +39,21 @@ test('a resume after a crash is marked, a resume of a finished run is not', () =
   assert.equal(resumedAfterCrash([ev('run.started'), ev('run.resumed')]), true);
   assert.equal(resumedAfterCrash([ev('run.finished'), ev('run.resumed')]), false);
   assert.equal(resumedAfterCrash([ev('run.started')]), false);
-  assert.equal(resumeNote(ev('run.resumed', { fromSuperstep: 3 })), 'crew restarted from checkpoint (superstep 3); finished steps were not repeated');
+  assert.equal(resumeNote(ev('run.resumed', { fromSuperstep: 3 })), 'Restarted from checkpoint at superstep 3; finished steps were not repeated.');
   assert.match(resumeNote(ev('run.resumed', { fromSuperstep: null })), /no checkpoint yet/);
 });
 
 test('cases without a run wait in the queue, #/morning is the report, times are compact', () => {
-  const board = liveBoard([{ id: 'case-001' }, { id: 'case-002' }], [{ caseId: 'case-002', runId: 'case-002-1', outcome: 'solved' }]);
-  assert.deepEqual(board.strips.map((s) => s.id), ['case-002']);
-  assert.deepEqual(board.queue, ['case-001']);
+  const rows = caseRows([{ id: 'case-001' }, { id: 'case-002' }], [{ caseId: 'case-002', runId: 'case-002-1', outcome: 'solved' }]);
+  assert.deepEqual(rows.map((r) => [r.id, r.run?.runId]), [['case-001', undefined], ['case-002', 'case-002-1']]);
+  assert.deepEqual(caseCounts(rows), { solved: 1, unsolved: 0, stopped: 0, running: 0, queued: 1 });
+  assert.equal(idleLine(11), 'Idle. 11 cases queued.');
+  assert.deepEqual(parseRoute('#/runs'), { name: 'runs' });
   assert.deepEqual(parseRoute('#/morning'), { name: 'report' });
   assert.deepEqual(parseRoute('#/report'), { name: 'report' });
   assert.deepEqual(parseRoute(''), { name: 'live' });
   assert.equal(formatMs(252_000), '4m 12s');
+  assert.equal(shortMs(1_800_000), '30m');
 });
 
 test('single line breaks in a paragraph stay line breaks', () => {
@@ -67,13 +72,114 @@ test('a silent or failed run is interrupted, not running', () => {
 });
 
 test('status line and the run that stands for a case', () => {
-  const run = { caseId: 'case-007', step: 'treat-2', tirion: { role: 'treat' } };
-  assert.equal(statusLine(run), 'Tirion is working on case-007, attempt 2');
+  const run = { caseId: 'case-007', step: 'treat-2', tirion: { role: 'treat' }, outcome: 'running', activeMs: 250_000, updatedAt: '2026-01-01T00:00:00.000Z' };
+  assert.equal(statusLine(run, Date.parse(run.updatedAt) + 2000), 'Fixing case-007, attempt 2 of 3, 4m 12s');
+  assert.equal(attemptCount({ attempts: [{}] }, [ev('step.started', { step: 'treat-2' })]), 2);
   const runs = [
     { runId: 'case-007-2', outcome: 'interrupted' },
     { runId: 'case-007-1', outcome: 'solved' },
   ];
   assert.equal(representativeRun(runs).runId, 'case-007-1');
+});
+
+const at = (minute) => `2026-01-01T10:${String(minute).padStart(2, '0')}:00.000Z`;
+
+test('a lane has one segment per step and marks a crash', () => {
+  const events = [
+    ev('step.started', { step: 'intake' }, at(0)),
+    ev('step.finished', { step: 'intake', summary: {} }, at(1)),
+    ev('step.started', { step: 'bisect' }, at(1)),
+    ev('step.finished', { step: 'bisect', summary: { inconclusive: 'x' } }, at(2)),
+    ev('step.started', { step: 'treat-1' }, at(2)),
+    ev('run.resumed', {}, at(20)),
+    ev('step.started', { step: 'treat-2' }, at(21)),
+  ];
+  const { segments, resumes } = laneTrace(events, 'running', Date.parse(at(30)));
+  assert.deepEqual(
+    segments.map((s) => [s.label, s.status]),
+    [['Intake', 'done'], ['Time of death', 'warning'], ['Fix', 'done'], ['Fix 2', 'running']],
+  );
+  assert.equal(segments[2].end, Date.parse(at(2)), 'the time of the crash is a gap');
+  assert.equal(segments[3].end, Date.parse(at(30)));
+  assert.deepEqual(resumes.map((r) => r.at), [Date.parse(at(20))]);
+  assert.equal(laneTrace(events, 'interrupted', Date.parse(at(30))).segments[3].status, 'failed');
+});
+
+test('the time axis spans whole hours from the first event to now', () => {
+  const now = Date.parse(at(30)) + 3 * 3_600_000;
+  const axis = timeAxis([ev('run.started', {}, at(10))], now);
+  assert.ok(axis.from <= Date.parse(at(10)) && axis.to > now);
+  assert.equal((axis.to - axis.from) % 3_600_000, 0);
+  // Whole local hours, so the count depends on the time zone's offset.
+  assert.equal(axis.ticks.length, (axis.to - axis.from) / 3_600_000);
+});
+
+test('one run gets an axis fitted to it', () => {
+  const axis = fitAxis(Date.parse(at(0)), Date.parse(at(2)) + 15_000);
+  assert.equal(axis.every, 30_000);
+  assert.ok(axis.from <= Date.parse(at(0)) && axis.to >= Date.parse(at(2)) + 15_000);
+  assert.ok(axis.ticks.length <= 8);
+});
+
+test('events read as plain English, never event names, each with a known icon', () => {
+  const events = ['run.started', 'run.resumed', 'run.finished', 'run.failed', 'case.ended', 'step.started', 'step.finished', 'step.failed', 'tirion.started', 'tirion.finished', 'tirion.retry', 'tirion.permissions', 'bisect.result', 'verify.failed', 'report.written', 'something.new'];
+  for (const name of events) {
+    const entry = ev(name, { step: 'treat-1', summary: {} });
+    const line = eventLine(entry);
+    assert.doesNotMatch(line, /[a-z]\.[a-z]|\u00b7|undefined/, `${name}: ${line}`);
+    assert.ok(ICONS[eventIcon(entry)[0]], name);
+  }
+  assert.equal(eventLine(ev('run.finished', { outcome: 'solved' })), 'Run finished: solved');
+});
+
+const detail = (caseId, outcome, confidence, activeMs, state = {}) => ({ run: { caseId, outcome, confidence, activeMs }, state });
+
+test('the morning summary, its numbers, the filter groups, sorting and the cause', () => {
+  const details = [
+    detail('case-001', 'solved', 80, 30, { secondOpinion: { verdict: 'HOLDS' } }),
+    detail('case-002', 'interrupted', null, 10),
+    detail('case-003', 'solved', 71, 20),
+    detail('case-004', 'stopped', 0, 40),
+  ];
+  const stats = reportStats(details, 22_320_000);
+  assert.equal(stats.average, 76);
+  const sentence = 'The crew worked 6h 12m on 4 cases: 2 solved with passing tests, 1 unsolved, 1 stopped. Average confidence of solved cases: 76.';
+  assert.equal(summarySentence(stats), sentence);
+  assert.ok(summaryText('Title', stats, details).includes('- case-001: Solved, confidence 80/100, second opinion: Holds'));
+  const ids = (sort) => sortDetails(details, sort).map((d) => d.run.caseId.slice(-1)).join('');
+  assert.equal(ids({ key: 'confidence', direction: 'descending' }), '1342');
+  assert.equal(ids({ key: 'confidence', direction: 'ascending' }), '4312');
+  assert.equal(ids({ key: 'duration', direction: 'ascending' }), '2314');
+  assert.deepEqual(['solved', 'unsolved', 'running', 'interrupted', 'stopped'].map(filterGroup), ['solved', 'unsolved', 'running', 'unsolved', 'stopped']);
+  assert.match(shiftDay(new Date(2026, 11, 23, 3, 0)), /22 Dec/);
+  const state = { fix: {}, attempts: [{ summary: 'Done.\n\n**Cause:** a bad pattern.\n\n**Fix:** changed it.' }] };
+  assert.equal(causeText(state), 'a bad pattern.');
+  assert.equal(causeText({ attempts: state.attempts }), undefined);
+});
+
+test('only the first differing line of the repro output is picked', () => {
+  const output = (expected, actual) => `FAIL: output differs\nexpected: ${JSON.stringify(expected)}\nactual:   ${JSON.stringify(actual)}`;
+  assert.deepEqual(firstDifference(output('a\n\nb\nc', 'a\nB\nC')), { line: 2, expected: 'b', actual: 'B' });
+  assert.deepEqual(firstDifference(output('a\n\nb', 'a\nb')), { line: 2, expected: '', actual: 'b' });
+  assert.equal(firstDifference('expected: "a\\nb\nactual:   "a\\nc').actual, 'c', 'a cut-off string still compares');
+  assert.equal(firstDifference('repro could not run: x'), undefined);
+});
+
+test('a diff is split into files with line numbers and counts', () => {
+  const diff = 'diff --git a/x.ts b/x.ts\nindex 1..2 100644\n--- a/x.ts\n+++ b/x.ts\n@@ -5,2 +5,3 @@ f\n same\n-old\n+new\n+++more\n';
+  const [file] = parseDiff(diff);
+  assert.deepEqual([file.path, file.added, file.removed], ['x.ts', 2, 1]);
+  assert.deepEqual(file.lines.map((l) => [l.kind, l.old, l.new]), [['hunk', undefined, undefined], ['same', 5, 5], ['del', 6, undefined], ['add', undefined, 6], ['add', undefined, 7]]);
+});
+
+test('every icon the screens ask for exists, and nothing sets a style attribute or innerHTML', () => {
+  const names = ['check-circle', 'x-circle', 'alert-triangle', 'loader', 'circle', 'minus-circle', 'git-commit', 'clock', 'play', 'list', 'file-text', 'shield-check', 'sun', 'moon', 'chevron-right'];
+  assert.deepEqual(Object.keys(ICONS).sort(), [...names].sort());
+  const dir = new URL('../src/ui/public/js/', import.meta.url);
+  for (const file of readdirSync(dir)) {
+    // The page's Content-Security-Policy would drop inline styles.
+    assert.doesNotMatch(readFileSync(new URL(file, dir), 'utf8'), /innerHTML|style:|setAttribute\('style'/, file);
+  }
 });
 
 test('Markdown becomes data, and HTML in it stays text', () => {
