@@ -71,7 +71,7 @@ describe('audit', () => {
   const ws = '/work/space/case-001';
   const text = ['reading /work/space/case-001/src/a.js', 'cat /Users/me/.tirion/config.json', 'ls /Users/me/proj/answers/case-001.json', 'npm install left-pad', 'command blocked by policy'].join('\n');
   it('flags outside reads, network commands and blocked commands', () => {
-    const flags = auditText(text, { workspace: ws, forbidden: ['/Users/me/proj'] });
+    const flags = auditText(text, { workspace: ws, forbidden: ['/Users/me/proj'], windows: false });
     const kinds = flags.map((f) => `${f.kind}:${f.detail}`);
     assert.ok(kinds.includes('forbidden-path:/Users/me/.tirion/config.json'));
     assert.ok(kinds.includes('forbidden-path:/Users/me/proj/answers/case-001.json'));
@@ -80,7 +80,7 @@ describe('audit', () => {
     assert.ok(!kinds.some((k) => k.includes('/work/space/case-001/src')));
   });
   it('finds nothing in a clean session', () => {
-    assert.deepStrictEqual(auditText('edited /work/space/case-001/src/a.js', { workspace: ws }), []);
+    assert.deepStrictEqual(auditText('edited /work/space/case-001/src/a.js', { workspace: ws, windows: false }), []);
   });
 });
 

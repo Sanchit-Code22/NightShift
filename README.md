@@ -5,7 +5,7 @@ Part 1 of a Night Shift hackathon project. Later, agents will investigate bugs o
 ## Tools
 
 - **Tirion**: the main tool used to build this project.
-- **Claude Code**: used for planning and review.
+- **Claude Code**: used for planning, review and writing code, including Windows support and the page design drafts.
 
 ## What a case is
 
@@ -32,7 +32,9 @@ Workspaces are created outside this repo so an agent cannot reach `answers/` or 
 
 ## Usage
 
-Needs Node.js 22.18+ and git. There are no dependencies.
+Needs Node.js 22.18+ and git. Works on macOS, Linux and Windows (no WSL needed). Run `npm ci` once first.
+
+On Windows, install [Git for Windows](https://git-scm.com/download/win) and run the same commands in PowerShell. Tirion is found in its default install folder (`%LOCALAPPDATA%\Programs\tirion`); use `--tirion=PATH` or `TIRION_BIN` for another place.
 
 ```
 node src/build-cases.js [--workspaces=DIR] [--max=3]
