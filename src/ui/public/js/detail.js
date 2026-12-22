@@ -167,7 +167,10 @@ function logTab({ run, events }) {
 const BODIES = { overview, timeline, fix, log: logTab };
 
 function header({ run, confidence }) {
+  // "fixed on attempt 1" is shown in the meta row; any other reason gets its own line.
+  const fixed = /^fixed on attempt \d+$/.test(run.reason ?? '');
   const meta = [
+    ...(fixed ? [['Result', run.reason.replace('f', 'F'), 'sr-only']] : []),
     ['Duration', formatMs(run.activeMs)],
     ['Attempts', run.attempts],
     ['Tirion calls', run.tirionRuns],
@@ -186,8 +189,8 @@ function header({ run, confidence }) {
       run.resumed ? badge('alert-triangle', 'warning', 'Resumed after a crash') : undefined,
       logBadge(run.log),
     ),
-    el('dl', { class: 'meta' }, meta.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', { class: 'mono' }, value)))),
-    run.reason ? el('p', { class: 'muted' }, run.reason) : undefined,
+    el('dl', { class: 'meta' }, meta.map(([name, value, hidden]) => el('div', {}, el('dt', { class: hidden }, name), el('dd', { class: 'mono' }, value)))),
+    run.reason && !fixed ? el('p', { class: 'muted' }, run.reason) : undefined,
   );
 }
 

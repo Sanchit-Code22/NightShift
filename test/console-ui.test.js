@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ICONS } from '../src/ui/public/js/icons.js';
 import { parseDiff, parseMarkdown, reportDiff } from '../src/ui/public/js/markdown.js';
-import { attemptCount, caseCounts, caseRows, causeText, eventIcon, eventLine, filterGroup, firstDifference, fitAxis, formatMs, idleLine, laneTrace, parseRoute, reportStats, representativeRun, resumedAfterCrash, resumeNote, retryCounts, runStatus, shiftDay, shortMs, sortDetails, statusLine, stepStrip, summarySentence, summaryText, timeAxis } from '../src/ui/public/js/model.js';
+import { attemptCount, caseCounts, caseRows, causeText, eventIcon, eventLine, filterGroup, firstDifference, fitAxis, formatMs, idleLine, laneTrace, liveAxis, morningLine, parseRoute, reportStats, representativeRun, resumedAfterCrash, resumeNote, retryCounts, runStatus, shiftDay, shortMs, sortDetails, statusLine, stepStrip, summarySentence, summaryText, timeAxis } from '../src/ui/public/js/model.js';
+import { shiftOver, shiftWindow, skyModel, stars } from '../src/ui/public/js/sky.js';
 
 const ev = (event, data = {}, ts = '2026-01-01T00:00:00.000Z') => ({ event, data, ts });
 
@@ -47,7 +48,9 @@ test('cases without a run wait in the queue, #/morning is the report, times are 
   const rows = caseRows([{ id: 'case-001' }, { id: 'case-002' }], [{ caseId: 'case-002', runId: 'case-002-1', outcome: 'solved' }]);
   assert.deepEqual(rows.map((r) => [r.id, r.run?.runId]), [['case-001', undefined], ['case-002', 'case-002-1']]);
   assert.deepEqual(caseCounts(rows), { solved: 1, unsolved: 0, stopped: 0, running: 0, queued: 1 });
-  assert.equal(idleLine(11), 'Idle. 11 cases queued.');
+  assert.equal(idleLine(11), "Off duty. 11 cases waiting for tonight's shift.");
+  assert.equal(idleLine(1), "Off duty. 1 case waiting for tonight's shift.");
+  assert.equal(idleLine(1, true), 'Shift over at 06:00. See the morning report.');
   assert.deepEqual(parseRoute('#/runs'), { name: 'runs' });
   assert.deepEqual(parseRoute('#/morning'), { name: 'report' });
   assert.deepEqual(parseRoute('#/report'), { name: 'report' });
@@ -119,6 +122,67 @@ test('one run gets an axis fitted to it', () => {
   assert.equal(axis.every, 30_000);
   assert.ok(axis.from <= Date.parse(at(0)) && axis.to >= Date.parse(at(2)) + 15_000);
   assert.ok(axis.ticks.length <= 8);
+});
+
+test('the live timeline fits short activity with minute ticks, long activity with hours', () => {
+  const short = liveAxis([ev('run.started', {}, at(0))], Date.parse(at(2)));
+  assert.equal(short.every, 60_000);
+  assert.ok(short.to - short.from <= 3 * 60_000);
+  const long = liveAxis([ev('run.started', {}, at(0))], Date.parse(at(0)) + 5 * 3_600_000);
+  assert.equal(long.every, 3_600_000);
+});
+
+// Local times, as the shift is: day 22 is the evening, day 23 the morning after.
+const local = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+const logged = (event, ...time) => ev(event, {}, new Date(local(...time)).toISOString());
+
+test('the shift window runs from the first event of the night to 06:00, or later', () => {
+  const night = [[logged('run.started', 22, 23, 40), logged('run.finished', 23, 1, 42)]];
+  const window = shiftWindow(night, local(23, 2));
+  assert.deepEqual([window.from, window.to], [local(22, 23), local(23, 6)]);
+  assert.equal(shiftWindow([[logged('run.started', 23, 5), logged('run.finished', 23, 6, 20)]], local(23, 9)).to, local(23, 6, 20));
+  const resumed = [[logged('run.started', 22, 1), logged('run.resumed', 22, 18, 30)]];
+  assert.equal(shiftWindow(resumed, local(22, 19)).from, local(22, 18), 'a resume belongs to the night it happens in');
+  assert.deepEqual([shiftWindow([], local(22, 12)).from, shiftWindow([], local(22, 12)).to], [local(22, 22), local(23, 6)]);
+  assert.equal(shiftOver(night, local(23, 5, 59)), false);
+  assert.equal(shiftOver(night, local(23, 6)), true);
+  assert.equal(shiftOver(night, local(23, 22)), false);
+  assert.equal(shiftOver([], local(23, 7)), false);
+});
+
+test('the sky marks finished cases, shows now while running and keeps its stars', () => {
+  const lane = (caseId, outcome, minute, extra = {}) => ({
+    run: { runId: `${caseId}-1`, caseId, outcome, confidence: 82, finishedAt: outcome === 'running' ? null : new Date(local(23, 1, minute)).toISOString(), ...extra },
+    events: [logged('run.started', 22, 22, 5)],
+  });
+  const done = [lane('case-001', 'solved', 42), lane('case-002', 'unsolved', 43), lane('case-003', 'interrupted', 10)];
+  const running = lane('case-007', 'running', 0, { step: 'treat-2' });
+  const model = skyModel([...done, running], local(23, 1, 43));
+  assert.deepEqual(model.marks.map((m) => [m.caseId, m.level]), [['case-001', 0], ['case-002', 1]]);
+  assert.equal(model.marks[0].label, 'case-001 solved at 01:42, confidence 82');
+  assert.equal(model.line.label, 'now 01:43, fixing case-007');
+  assert.equal(model.remaining, '4h 17m until 06:00');
+  assert.equal(model.glyph.kind, 'moon');
+  assert.equal(model.ticks[0].label, '22:00');
+  assert.equal(model.ticks.at(-1).label, '06:00');
+  assert.deepEqual(model.stops.slice(-2).map((s) => s.tone), ['predawn', 'dawn']);
+  assert.match(model.summary, /^Shift from 22:00 to 06:00\. Finished: 1 solved, 1 unsolved, 0 stopped\./);
+
+  const morning = skyModel(done, local(23, 5, 30));
+  assert.deepEqual([morning.glyph.kind, morning.line], ['sun', undefined]);
+  assert.equal(skyModel(done, local(23, 7)).glyph, undefined);
+
+  const [from, to] = [local(22, 22), local(23, 6)];
+  const drawn = stars(from, from, to);
+  assert.deepEqual(drawn, stars(from, from, to));
+  assert.ok(drawn.length > 0 && drawn.length <= 40);
+  assert.ok(drawn.every((s) => s.opacity >= 0.3 && s.opacity <= 0.6 && from + s.x * (to - from) < local(23, 5)));
+});
+
+test('the morning headline', () => {
+  assert.equal(morningLine({ solved: 31, cases: 48 }, true), '31 of 48 bugs closed with passing tests by 06:00.');
+  assert.equal(morningLine({ solved: 1, cases: 1 }, false), '1 of 1 bug closed with passing tests so far.');
+  assert.equal(morningLine({ solved: 0, cases: 0 }, true), 'No bugs worked yet.');
 });
 
 test('events read as plain English, never event names, each with a known icon', () => {

@@ -1,6 +1,8 @@
 // Morning report: the night in one paragraph, four numbers and a table. Also the list of all runs.
 import { badge, el, empty, logBadge, row, runLink, statusBadge, swap, table, td, time, verdictBadge } from './dom.js';
-import { filterGroup, formatMs, reportStats, shiftDay, sortDetails, summarySentence, summaryText, timeOfDeathLabel } from './model.js';
+import { filterGroup, formatMs, morningLine, reportStats, shiftDay, sortDetails, summarySentence, summaryText, timeOfDeathLabel } from './model.js';
+import { createSky } from './shiftsky.js';
+import { shiftWindow } from './sky.js';
 
 const FILTERS = [
   ['all', 'All'],
@@ -63,6 +65,11 @@ function copyButton(text, disabled) {
   return [said, button];
 }
 
+let drawSky;
+
+// Moves the report's sky on with the clock.
+export const tickReport = () => drawSky?.(Date.now());
+
 export function renderReport(container, { summary, details, runs }) {
   const stats = reportStats(details, summary.totalMs);
   const latest = runs.map((r) => r.startedAt).filter(Boolean).sort((a, b) => a.localeCompare(b)).at(-1);
@@ -104,6 +111,15 @@ export function renderReport(container, { summary, details, runs }) {
   const print = el('button', { type: 'button', class: 'button', 'data-key': 'print' }, 'Print');
   print.addEventListener('click', () => globalThis.print());
   const metric = (label, value) => el('div', {}, el('dd', { class: 'mono' }, value), el('dt', {}, label));
+  const headline = el('p', { class: 'sky-title' });
+  const sky = createSky({ height: 160, headline, below: el('p', { class: 'sky-sub' }, shift) });
+  drawSky = (now) => {
+    sky.draw(details, now);
+    const { end } = shiftWindow(details.map((d) => d.events), now);
+    const text = morningLine(stats, now >= end && stats.running === 0);
+    if (headline.textContent !== text) headline.textContent = text;
+  };
+  drawSky(Date.now());
   drawTabs();
   drawResults();
   swap(
@@ -111,12 +127,9 @@ export function renderReport(container, { summary, details, runs }) {
     el(
       'div',
       { class: 'page' },
-      el(
-        'header',
-        { class: 'page-head' },
-        el('div', {}, el('h1', {}, 'Morning report'), el('p', { class: 'subtitle' }, shift)),
-        el('div', { class: 'actions' }, copyButton(summaryText(`Night Shift morning report. ${shift}`, stats, details), details.length === 0), print),
-      ),
+      el('h1', { class: 'sr-only' }, 'Morning report'),
+      sky.root,
+      el('div', { class: 'actions end' }, copyButton(summaryText(`Night Shift morning report. ${shift}`, stats, details), details.length === 0), print),
       el('p', { class: 'summary' }, summarySentence(stats)),
       el('dl', { class: 'metrics' }, metric('Solved', stats.solved), metric('Unsolved', stats.unsolved), metric('Stopped', stats.stopped), metric('Avg confidence', stats.average ?? '–')),
       el('div', { class: 'filter-bar' }, tabs, search),

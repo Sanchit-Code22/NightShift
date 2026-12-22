@@ -1,7 +1,9 @@
 // Live: what runs now, the night's timeline, the cases and the activity feed.
 import { clock, el, empty, panel, row, runLink, statusBadge, swap, table, td, time } from './dom.js';
 import { icon } from './icons.js';
-import { caseCounts, caseRows, elapsedMs, eventIcon, eventLine, formatMs, idleLine, laneTrace, MAX_ATTEMPTS, shortMs, statusLine, stepKey, STEPS, timeAxis } from './model.js';
+import { caseCounts, caseRows, doingLine, elapsedMs, eventIcon, eventLine, formatMs, idleLine, laneTrace, liveAxis, MAX_ATTEMPTS, shortMs, stepKey, STEPS } from './model.js';
+import { createSky } from './shiftsky.js';
+import { shiftOver } from './sky.js';
 import { waterfall } from './waterfall.js';
 
 const FEED_SIZE = 50;
@@ -102,8 +104,9 @@ export function createLive() {
   let drawn = '';
   let chart;
   const logged = new Set();
-  const status = el('p', { class: 'subtitle' });
+  const status = el('p', { class: 'sky-title' });
   const counts = el('ul', { class: 'counts' });
+  const sky = createSky({ height: 120, headline: status, below: counts });
   const current = el('div', {});
   const trace = el('div', {});
   const cases = el('div', {});
@@ -112,7 +115,8 @@ export function createLive() {
   const root = el(
     'div',
     { class: 'page' },
-    el('header', { class: 'page-head' }, el('div', {}, el('h1', {}, 'Live'), status), counts),
+    el('h1', { class: 'sr-only' }, 'Live'),
+    sky.root,
     current,
     panel('Timeline', trace),
     el('div', { class: 'columns' }, panel('Cases', cases), panel('Activity', feedEmpty, feed)),
@@ -134,8 +138,18 @@ export function createLive() {
       const lane = detail ? laneTrace(detail.events, run.outcome, now) : { segments: [], resumes: [] };
       return { id, label: id, href: run ? `#/run/${run.runId}` : undefined, ...lane };
     });
-    chart = waterfall(timeAxis(events, end), lanes);
+    chart = waterfall(liveAxis(events, end), lanes);
     swap(trace, chart.root);
+  }
+
+  // The sky and the sentence over it.
+  function drawSky(now) {
+    sky.draw(data.details, now);
+    const active = running();
+    const queued = caseCounts(caseRows(data.cases, data.details.map((d) => d.run))).queued;
+    const over = shiftOver(data.details.map((d) => d.events), now);
+    const text = active.length > 0 ? active.map(doingLine).join(' · ') : idleLine(queued, over);
+    if (status.textContent !== text) status.textContent = text;
   }
 
   // The parts that change as time passes.
@@ -144,7 +158,6 @@ export function createLive() {
     const rows = caseRows(data.cases, data.details.map((d) => d.run));
     const n = caseCounts(rows);
     const active = running();
-    status.textContent = active.length > 0 ? active.map((r) => statusLine(r, now)).join(' · ') : idleLine(n.queued);
     swap(
       counts,
       [
@@ -180,12 +193,15 @@ export function createLive() {
       if (signature === drawn) return;
       drawn = signature;
       data = next;
+      drawSky(Date.now());
       drawClock();
       drawTimeline(Date.now());
       writeFeed();
     },
     tick() {
-      if (!data || running().length === 0) return;
+      if (!data) return;
+      drawSky(Date.now());
+      if (running().length === 0) return;
       drawClock();
       if (chart && !chart.advance(Date.now())) drawTimeline(Date.now());
     },

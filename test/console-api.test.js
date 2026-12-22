@@ -91,7 +91,7 @@ test('gives the detail, the cases and the night totals', async () => {
 });
 
 test('serves the page with fixed content types', async () => {
-  for (const [path, type] of [['/', /text\/html/], ['/app.css', /text\/css/], ['/js/main.js', /text\/javascript/], ['/js/theme.js', /text\/javascript/], ['/js/waterfall.js', /text\/javascript/]]) {
+  for (const [path, type] of [['/', /text\/html/], ['/app.css', /text\/css/], ['/js/main.js', /text\/javascript/], ['/js/theme.js', /text\/javascript/], ['/js/waterfall.js', /text\/javascript/], ['/js/shiftsky.js', /text\/javascript/], ['/js/sky.js', /text\/javascript/]]) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.match(res.type, type);

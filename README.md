@@ -75,6 +75,7 @@ A local, read-only web view of the crew: live during the night, a morning report
 npm run console       # then open http://127.0.0.1:4317
 ```
 
+- **Shift sky:** a band on Live and the morning report whose x axis is the night (to 06:00): a mark for each finished case, the time now and the time left.
 - **Live:** the running case with its 7 steps and limits, a trace waterfall of the night (one row per case on the real clock), the case table and a plain-English activity feed (Server-Sent Events).
 - **Permissions and second opinion:** Tirion runs with `--access workspace --prompt-permission-mode fail-on-ask` and no network (a request that needs approval is denied and ends that call); every approval or denial is logged (`tirion.permissions`) and listed in the report and the audit. A second opinion whose call fails is `COULD_NOT_CHECK` (0 of 15 points).
 - **Morning report** (`#/report` or `#/morning`): a summary with four numbers, filters, search and a sortable results table; copy the summary or print it.

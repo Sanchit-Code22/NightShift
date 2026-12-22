@@ -185,17 +185,32 @@ const DOING = {
   report: 'Writing the report on',
 };
 
-// The status line of the live view, for one running run.
-export function statusLine(run, now) {
-  const { key, attempt } = stepKey(run.step);
-  const doing = run.tirion?.retrying ? 'Waiting to reach the model for' : (DOING[key] ?? 'Starting');
+const doingWords = (run) => (run.tirion?.retrying ? 'Waiting to reach the model for' : (DOING[stepKey(run.step).key] ?? 'Starting'));
+
+export const doingCase = (run) => `${doingWords(run)} ${run.caseId}`;
+
+// What one running run is doing: "Fixing case-007, attempt 2 of 3".
+export function doingLine(run) {
+  const { attempt } = stepKey(run.step);
   const which = attempt ? `, attempt ${attempt} of ${MAX_ATTEMPTS}` : '';
-  return `${doing} ${run.caseId}${which}, ${formatMs(elapsedMs(run, now))}`;
+  return `${doingCase(run)}${which}`;
 }
 
-// The status line when nothing runs.
-export function idleLine(queued) {
-  return `Idle. ${queued} ${queued === 1 ? 'case' : 'cases'} queued.`;
+// The status line of the live view, for one running run.
+export function statusLine(run, now) {
+  return `${doingLine(run)}, ${formatMs(elapsedMs(run, now))}`;
+}
+
+// The status line when nothing runs. over: last night's shift has ended and tonight's has not begun.
+export function idleLine(queued, over = false) {
+  if (over) return 'Shift over at 06:00. See the morning report.';
+  return `Off duty. ${queued} ${queued === 1 ? 'case' : 'cases'} waiting for tonight's shift.`;
+}
+
+// The morning report's headline.
+export function morningLine(stats, over) {
+  if (stats.cases === 0) return 'No bugs worked yet.';
+  return `${stats.solved} of ${stats.cases} ${stats.cases === 1 ? 'bug' : 'bugs'} closed with passing tests ${over ? 'by 06:00' : 'so far'}.`;
 }
 
 export const STATUS_WORDS = {
@@ -432,12 +447,27 @@ export function timeAxis(events, now) {
   return { from, to, ticks, every };
 }
 
+const MINUTE = 60 * 1000;
+
+// The live timeline: fitted to the activity, with minute ticks, when it all happened within
+// two hours; whole hours otherwise. The shift sky always shows the whole night.
+export function liveAxis(events, now) {
+  const times = events.map((e) => Date.parse(e.ts)).filter(Number.isFinite);
+  const start = times.reduce((a, b) => Math.min(a, b), now);
+  return now - start <= 2 * HOUR ? fitAxis(start, now, MINUTE) : timeAxis(events, now);
+}
+
 const NICE_SECONDS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14_400, 43_200, 86_400];
 
 // The time axis of one run, fitted to it so that short steps stay readable.
-export function fitAxis(start, end) {
+// minEvery: the smallest step between ticks.
+export function fitAxis(start, end, minEvery = 0) {
   const span = Math.max(end - start, 1000);
   const every = (NICE_SECONDS.find((s) => span / (s * 1000) <= 6) ?? Math.ceil(span / 6 / 86_400_000) * 86_400) * 1000;
+  return axisOf(start, span, Math.max(every, minEvery));
+}
+
+function axisOf(start, span, every) {
   const from = Math.floor(start / every) * every;
   const to = Math.ceil((start + span) / every) * every;
   const ticks = [];

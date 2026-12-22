@@ -4,7 +4,7 @@ import { el, swap } from './dom.js';
 import { icon } from './icons.js';
 import { createLive } from './live.js';
 import { parseRoute, representativeRun } from './model.js';
-import { renderReport, renderRuns } from './report.js';
+import { renderReport, renderRuns, tickReport } from './report.js';
 
 const $ = (selector) => document.querySelector(selector);
 const view = $('#view');
@@ -203,14 +203,17 @@ document.addEventListener('keydown', (event) => {
   else if (event.key === '?') $('#shortcuts').togglePopover();
 });
 
-for (const [selector, name] of [['#logo', 'moon'], ['[data-nav="live"]', 'play'], ['[data-nav="report"]', 'file-text'], ['[data-nav="runs"]', 'list']]) $(selector).prepend(icon(name));
+for (const [selector, name] of [['[data-nav="live"]', 'play'], ['[data-nav="report"]', 'file-text'], ['[data-nav="runs"]', 'list']]) $(selector).prepend(icon(name));
 // The skip link moves the focus without changing the screen in the address bar.
 $('.skip').addEventListener('click', (event) => {
   event.preventDefault();
   view.focus();
 });
 globalThis.addEventListener('hashchange', navigate);
-setInterval(() => live?.tick(), 1000);
+setInterval(() => {
+  live?.tick();
+  tickReport();
+}, 1000);
 // A crashed run sends no more events; look again now and then so it stops showing as running.
 setInterval(refreshSoon, 60_000);
 themeButton();
