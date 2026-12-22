@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { normalizeArgs } from '../src/crew.js';
@@ -9,7 +9,7 @@ import { probeIndexes } from '../src/crew/bisect.js';
 import { confidence } from '../src/crew/confidence.js';
 import { fileOverlap } from '../src/crew/grade.js';
 import { appendEvent, verifyLog } from '../src/crew/log.js';
-import { assertNothingReadable, sealBytes, sealProject, unsealBytes, unsealProject } from '../src/crew/seal.js';
+import { assertNothingReadable, sealBytes, sealProject, sealedFiles, unsealBytes, unsealProject } from '../src/crew/seal.js';
 import { replyText } from '../src/crew/steps.js';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'crew-unit-'));
@@ -42,7 +42,7 @@ describe('seal and unseal', () => {
     assert.throws(() => sealBytes(Buffer.from('x'), ''), /empty passphrase/);
   });
 
-  it('removes answers/ and work/marked, and the run guard follows', () => {
+  it('removes answers/ and work/marked, and the run guard follows', async () => {
     const root = tmp();
     mkdirSync(join(root, 'answers'));
     mkdirSync(join(root, 'work', 'marked'), { recursive: true });
@@ -52,8 +52,50 @@ describe('seal and unseal', () => {
     assert.ok(!existsSync(join(root, 'answers')) && !existsSync(join(root, 'work', 'marked')));
     assert.ok(!readFileSync(join(root, 'answers.sealed')).includes('secret'));
     assertNothingReadable(root);
-    assert.deepStrictEqual(unsealProject(root, 'pass'), ['case-001.json']);
+    assert.deepStrictEqual(await unsealProject(root, 'pass'), ['case-001.json']);
     assert.strictEqual(readFileSync(join(root, 'answers', 'case-001.json'), 'utf8'), '{"fix":"secret"}');
+  });
+
+  const sealOne = (root, name, passphrase) => {
+    mkdirSync(join(root, 'answers'), { recursive: true });
+    writeFileSync(join(root, 'answers', name), name);
+    return sealProject(root, passphrase);
+  };
+
+  it('writes each batch to the next free file and never touches an older one', async () => {
+    const root = tmp();
+    assert.strictEqual(sealOne(root, 'case-001.json', 'pass'), 'answers.sealed');
+    const first = readFileSync(join(root, 'answers.sealed'));
+    assert.strictEqual(sealOne(root, 'case-049.json', 'pass'), 'answers-2.sealed');
+    assert.strictEqual(sealOne(root, 'case-170.json', 'pass'), 'answers-3.sealed');
+    assert.ok(readFileSync(join(root, 'answers.sealed')).equals(first));
+    assert.deepStrictEqual(sealedFiles(root), ['answers.sealed', 'answers-2.sealed', 'answers-3.sealed']);
+    assert.deepStrictEqual(await unsealProject(root, 'pass'), ['case-001.json', 'case-049.json', 'case-170.json']);
+    assert.strictEqual(readFileSync(join(root, 'answers', 'case-049.json'), 'utf8'), 'case-049.json');
+  });
+
+  it('asks again only for the file the passphrase does not open, three times at most', async () => {
+    const root = tmp();
+    sealOne(root, 'case-001.json', 'one');
+    sealOne(root, 'case-049.json', 'two');
+    const asked = [];
+    const answers = ['no', 'two'];
+    await unsealProject(root, 'one', { ask: async (name) => (asked.push(name), answers.shift()) });
+    assert.deepStrictEqual(asked, ['answers-2.sealed', 'answers-2.sealed']);
+
+    rmSync(join(root, 'answers'), { recursive: true });
+    let tries = 0;
+    await assert.rejects(unsealProject(root, 'one', { ask: async () => `bad${++tries}` }), /cannot unseal answers-2\.sealed: wrong passphrase/);
+    assert.strictEqual(tries, 3);
+    assert.ok(!existsSync(join(root, 'answers')), 'nothing is written unless every file opens');
+  });
+
+  it('refuses two sealed files that hold the same answer file, and a project with none', async () => {
+    const root = tmp();
+    await assert.rejects(unsealProject(root, 'pass'), /no answers\.sealed/);
+    sealOne(root, 'case-001.json', 'pass');
+    sealOne(root, 'case-001.json', 'pass');
+    await assert.rejects(unsealProject(root, 'pass'), /case-001\.json is in both answers\.sealed and answers-2\.sealed/);
   });
 });
 

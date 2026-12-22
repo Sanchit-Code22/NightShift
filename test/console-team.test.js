@@ -82,6 +82,8 @@ test('shift events are the Coordinator speaking', () => {
   assert.equal(line('shift.round', { round: 2, cases: 7 }), 'Coordinator started round 2: 7 unsolved cases get a second try');
   assert.equal(line('shift.round', { round: 2, cases: 1 }), 'Coordinator started round 2: 1 unsolved case gets a second try');
   assert.equal(line('shift.round', { round: 1, cases: 48 }), 'Coordinator started round 1: 48 cases');
+  assert.equal(line('shift.round', { round: 'resume', cases: 1 }), 'Coordinator is resuming 1 case after a crash');
+  assert.equal(line('shift.round', { round: 'recheck', cases: 3 }), 'Coordinator started the re-check: 3 cases solved before, run again');
   assert.equal(line('shift.deadline', { minutesLeft: 35 }), 'Coordinator stopped starting new cases: 35 minutes left');
   assert.equal(line('shift.started', { cases: 48, untilLocal: '06:00' }), 'Coordinator started the night shift: 48 cases, until 06:00');
   assert.equal(line('shift.stopped', { reason: 'model unavailable' }), 'Coordinator stopped the shift: model unavailable');

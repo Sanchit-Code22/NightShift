@@ -79,7 +79,7 @@ export function stars(seed, from, to) {
   let state = 2166136261;
   for (const char of String(seed)) state = Math.imul(state ^ char.codePointAt(0), 16777619);
   const random = () => {
-    state = (state + 0x6d2b79f5) | 0;
+    state = (state + 0x6d2b79f5) >>> 0; // stays a 32-bit integer
     let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -109,6 +109,20 @@ function marksOf(details, from, to) {
   });
 }
 
+const DRILL_KINDS = { 'drill.kill': 'kill', 'drill.resumed': 'resumed' };
+
+// The kills and resumes of supervised shifts that fall in the window.
+function drillsOf(drills, from, to) {
+  return drills
+    .flatMap((d) => d.events)
+    .filter((e) => DRILL_KINDS[e.event] && Date.parse(e.ts) >= from && Date.parse(e.ts) <= to)
+    .map((e) => {
+      const kind = DRILL_KINDS[e.event];
+      const what = kind === 'kill' ? 'crew killed' : 'crew resumed';
+      return { kind, x: (Date.parse(e.ts) - from) / (to - from), label: `${what} at ${hhmm(e.ts)}` };
+    });
+}
+
 function hourTicks(from, to) {
   const every = Math.ceil((to - from) / HOUR / 12) * HOUR;
   const ticks = [];
@@ -123,8 +137,8 @@ function summaryOf(from, to, marks, line, remaining) {
   return `${parts.filter(Boolean).join('. ')}.`;
 }
 
-// Everything the band shows. details: one { run, events } for each case.
-export function skyModel(details, now) {
+// Everything the band shows. details: one { run, events } for each case. drills: supervisor logs.
+export function skyModel(details, now, drills = []) {
   const running = details.map((d) => d.run).filter((r) => r.outcome === 'running');
   const { from, to, end } = shiftWindow(details.map((d) => d.events), now, running.length > 0);
   const inside = now >= from && now <= to;
@@ -142,6 +156,7 @@ export function skyModel(details, now) {
     stars: stars(nightOf(from), from, to),
     ticks: hourTicks(from, to),
     marks,
+    drills: drillsOf(drills, from, to),
     line,
     glyph: inside ? { x, kind: h >= 5 && h < 18 ? 'sun' : 'moon' } : undefined,
     remaining,

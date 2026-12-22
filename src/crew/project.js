@@ -3,7 +3,7 @@
 //   install, build        commands as arrays (install is run by "prepare", never during a run)
 //   existingTests(ws)     list of commands (arrays) that must pass
 //   runHiddenTests(...)   used only by grade
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { insideOrThrow } from './ids.js';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,26 @@ export function runExisting(project, ws) {
     if (r.code !== 0) return { ok: false, failure: `${[cmd, ...args].join(' ')} failed:\n${tail(r.stdout + r.stderr, 1500)}` };
   }
   return { ok: true };
+}
+
+// git leaves *.lock files behind when it is killed, and every later git command then fails.
+// Only one crew works in a workspace, so at the start of a step any lock is a stale one.
+function removeStaleLocks(ws) {
+  const gitDir = insideOrThrow(ws, '.git');
+  const refs = join(gitDir, 'refs');
+  const inRefs = existsSync(refs) ? readdirSync(refs, { recursive: true }).map((name) => join('refs', name)) : [];
+  for (const name of ['index.lock', 'HEAD.lock', 'config.lock', 'packed-refs.lock', 'gc.pid', ...inRefs.filter((n) => n.endsWith('.lock'))]) {
+    rmSync(insideOrThrow(gitDir, name), { force: true });
+  }
+}
+
+// Bring a workspace that a killed step may have left behind into a usable state:
+// no stale lock, no half-made change, not in "git bisect" mode.
+export function recoverWorkspace(ws) {
+  if (!existsSync(join(ws, '.git'))) return;
+  removeStaleLocks(ws);
+  run('git', ['reset', '-q', '--hard'], { cwd: ws });
+  run('git', ['bisect', 'reset'], { cwd: ws }); // "We are not bisecting" is fine
 }
 
 // Make the workspace match a commit exactly (tracked files; ignored files such as node_modules stay).

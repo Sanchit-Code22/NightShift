@@ -70,6 +70,18 @@ function marks(model, height) {
   );
 }
 
+// A red cross where a drill killed the crew, a green arrow where the run was taken up again.
+function drillMarks(model, height) {
+  return model.drills.map((d) =>
+    svg(
+      'text',
+      { class: `sky-drill ${d.kind}`, x: pct(d.x), y: height - 40, 'text-anchor': 'middle' },
+      svg('title', {}, d.label),
+      d.kind === 'kill' ? '✕' : '↺',
+    ),
+  );
+}
+
 function textEquivalent(model) {
   const rows = model.marks.map((m) => el('tr', {}, [m.caseId, STATUS_WORDS[m.outcome], m.time, m.confidence ?? '–'].map((c) => el('td', {}, c))));
   return el('div', { class: 'sr-only' }, table('Finished cases of the shift', ['Case', 'Result', 'Finished', 'Confidence'], rows));
@@ -83,14 +95,16 @@ export function createSky({ height, headline, below }) {
   let drawn = '';
 
   // Redraws only when the picture changed, at most once a minute as time passes.
-  function draw(details, now) {
-    const model = skyModel(details, now - (now % 60_000));
+  function draw(details, now, drills) {
+    const model = skyModel(details, now - (now % 60_000), drills);
     const signature = JSON.stringify(model);
     if (signature === drawn) return;
     drawn = signature;
     remaining.textContent = model.remaining ?? '';
     remaining.hidden = !model.remaining;
-    swap(picture, scene(model, height), marks(model, height), textEquivalent(model));
+    const overlay = marks(model, height);
+    overlay.append(...drillMarks(model, height));
+    swap(picture, scene(model, height), overlay, textEquivalent(model));
   }
 
   return { root, draw };

@@ -193,6 +193,9 @@ main { padding: 24px 32px; max-width: 1280px; }
 .sky-rays { fill: none; stroke: var(--sky-now); stroke-width: 1.25; stroke-linecap: round; }
 .sky-mark { pointer-events: auto; cursor: pointer; }
 .sky-mark:focus-visible { outline: none; }
+.sky-drill { pointer-events: auto; font-size: 0.8rem; font-weight: 700; paint-order: stroke; stroke: var(--sky-deep); stroke-width: 3; }
+.sky-drill.kill { fill: var(--danger); }
+.sky-drill.resumed { fill: var(--success); }
 .sky-mark circle { fill: var(--neutral); stroke: var(--sky-deep); stroke-width: 1; }
 .sky-mark circle.success { fill: var(--success); }
 .sky-mark circle.danger { fill: var(--danger); }

@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { confidence } from '../crew/confidence.js';
 import { DEFAULT_LIMITS } from '../crew/config.js';
-import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId, isShiftId } from '../crew/ids.js';
+import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId, isShiftId, isSupervisorId } from '../crew/ids.js';
 import { verifyLog } from '../crew/log.js';
 import { crewStats } from './public/js/team.js';
 import { attemptCount, currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
@@ -98,7 +98,7 @@ function summarizeRun(root, runId, now) {
     updatedAt: events.at(-1)?.ts ?? null,
     activeMs: state?.carriedMs ?? 0,
     attempts: attemptCount(state, events),
-    round: state?.round === 2 ? 2 : 1,
+    round: [2, 'recheck'].includes(state?.round) ? state.round : 1,
     limits: { wallMs: DEFAULT_LIMITS.wallMs, tirionRuns: DEFAULT_LIMITS.tirionRuns },
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),
@@ -113,9 +113,29 @@ export function listRuns(root, now = Date.now()) {
   return runIds(root).map((runId) => summarizeRun(root, runId, now));
 }
 
-export function shiftIds(root) {
+// The logs in runs/ whose name passes the check, newest first.
+function nightLogIds(root, valid) {
   const names = listDir(root, 'runs').filter((name) => name.endsWith('.jsonl')).map((name) => name.slice(0, -'.jsonl'.length));
-  return names.filter(isShiftId).sort((a, b) => b.localeCompare(a));
+  return names.filter(valid).sort((a, b) => b.localeCompare(a));
+}
+
+export const shiftIds = (root) => nightLogIds(root, isShiftId);
+
+// The log of one supervised shift (crash drills), or undefined when there is no such log.
+export function drillDetail(root, id) {
+  if (!nightLogIds(root, isSupervisorId).includes(id)) return undefined;
+  return { drillId: id, events: parseEvents(readText(root, 'runs', `${id}.jsonl`)), log: checkLog(root, id) };
+}
+
+const DRILL_EVENTS = new Set(['drill.kill', 'drill.resumed', 'drill.resume-missing']);
+
+// The newest supervised shifts, with only their kills and resumes.
+export function listDrills(root) {
+  return nightLogIds(root, isSupervisorId)
+    .slice(0, 3)
+    .map((id) => drillDetail(root, id))
+    .filter(Boolean)
+    .map((d) => ({ ...d, events: d.events.filter((e) => DRILL_EVENTS.has(e.event)) }));
 }
 
 // The log of one shift, or undefined when there is no such shift.

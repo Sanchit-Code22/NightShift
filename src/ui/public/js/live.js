@@ -152,7 +152,7 @@ export function createLive() {
 
   // The sky and the sentence over it.
   function drawSky(now) {
-    sky.draw(data.details, now);
+    sky.draw(data.details, now, data.drills);
     const active = running();
     const queued = caseCounts(caseRows(data.cases, data.details.map((d) => d.run))).queued;
     const over = shiftOver(data.details.map((d) => d.events), now);

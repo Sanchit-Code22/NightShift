@@ -127,19 +127,27 @@ export function resumeNote({ data = {} }) {
 }
 
 // The screen an address stands for. #/morning is another name for #/report.
+export const RUN_ID = /^case-\d{3}-\d{14}$/;
+export const CASE_ID = /^case-\d{3}$/;
+
 export function parseRoute(hash) {
-  const run = /^#\/run\/(case-\d{3}-\d{14})$/.exec(hash);
-  if (run) return { name: 'run', runId: run[1] };
+  const text = String(hash);
+  const run = /^#\/run\/([^/]*)$/.exec(text);
+  if (run) return RUN_ID.test(run[1]) ? { name: 'run', runId: run[1] } : { name: 'notfound' };
+  const known = /^#\/case\/([^/]*)$/.exec(text);
+  if (known) return CASE_ID.test(known[1]) ? { name: 'case', caseId: known[1] } : { name: 'notfound' };
+  if (text.startsWith('#/run/') || text.startsWith('#/case/')) return { name: 'notfound' };
   if (hash === '#/runs') return { name: 'runs' };
   if (hash === '#/crew') return { name: 'crew' };
   return { name: hash === '#/report' || hash === '#/morning' ? 'report' : 'live' };
 }
 
 // The run that stands for a case: a running one, else the newest finished one, else the newest.
+// A finished re-check only measures consistency, so it does not replace the result.
 export function representativeRun(runs) {
   const newest = [...runs].sort((a, b) => b.runId.localeCompare(a.runId));
   const ended = new Set(['solved', 'unsolved', 'stopped']);
-  return newest.find((r) => r.outcome === 'running') ?? newest.find((r) => ended.has(r.outcome)) ?? newest[0];
+  return newest.find((r) => r.outcome === 'running') ?? newest.find((r) => ended.has(r.outcome) && r.round !== 'recheck') ?? newest[0];
 }
 
 // One row for each known case, with the run that stands for it (none while queued).

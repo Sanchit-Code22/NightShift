@@ -72,7 +72,7 @@ let drawSky;
 // Moves the report's sky on with the clock.
 export const tickReport = () => drawSky?.(Date.now());
 
-export function renderReport(container, { summary, details, runs }) {
+export function renderReport(container, { summary, details, runs, drills }) {
   const stats = reportStats(details, summary.totalMs);
   const latest = runs.map((r) => r.startedAt).filter(Boolean).sort((a, b) => a.localeCompare(b)).at(-1);
   const shift = `Shift of ${shiftDay(latest ?? Date.now())}, 22:00–06:00`;
@@ -116,7 +116,7 @@ export function renderReport(container, { summary, details, runs }) {
   const headline = el('p', { class: 'sky-title' });
   const sky = createSky({ height: 160, headline, below: el('p', { class: 'sky-sub' }, shift) });
   drawSky = (now) => {
-    sky.draw(details, now);
+    sky.draw(details, now, drills);
     const { end } = shiftWindow(details.map((d) => d.events), now);
     const text = morningLine(stats, now >= end && stats.running === 0);
     if (headline.textContent !== text) headline.textContent = text;

@@ -4,8 +4,8 @@ import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isRunId, isShiftId } from '../crew/ids.js';
-import { listCases, listRuns, listShifts, nightSummary, runDetail, runTranscripts, safePath, shiftDetail, teamStats } from './data.js';
+import { isRunId, isShiftId, isSupervisorId } from '../crew/ids.js';
+import { drillDetail, listCases, listDrills, listRuns, listShifts, nightSummary, runDetail, runTranscripts, safePath, shiftDetail, teamStats } from './data.js';
 import { createTail } from './stream.js';
 
 export const HOST = '127.0.0.1';
@@ -84,8 +84,12 @@ const LISTS = new Map([
   ['/api/cases', listCases],
   ['/api/summary', nightSummary],
   ['/api/crew', teamStats],
-  ['/api/shifts', listShifts],
+  ['/api/shifts', (root) => ({ shifts: listShifts(root), drills: listDrills(root) })],
 ]);
+
+// /api/shifts/<id> serves a shift log or the log of a supervised shift.
+const isNightLogId = (id) => isShiftId(id) || isSupervisorId(id);
+const nightLog = (root, id) => (isShiftId(id) ? shiftDetail(root, id) : drillDetail(root, id));
 
 function route(req, res, { root, tail, heartbeatMs }) {
   const path = req.url.split('?', 1)[0];
@@ -96,7 +100,7 @@ function route(req, res, { root, tail, heartbeatMs }) {
   else if (LISTS.has(path)) sendJson(res, 200, LISTS.get(path)(root));
   else if (path === '/api/stream') openStream(res, tail, heartbeatMs);
   else if (run) sendRun(res, root, run[1], run[2] ? runTranscripts : runDetail);
-  else if (shift) sendRun(res, root, shift[1], shiftDetail, [isShiftId, 'shift']);
+  else if (shift) sendRun(res, root, shift[1], nightLog, [isNightLogId, 'shift']);
   else sendStatic(res, path);
 }
 

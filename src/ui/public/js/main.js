@@ -4,12 +4,12 @@ import { renderDetail } from './detail.js';
 import { el, swap } from './dom.js';
 import { icon } from './icons.js';
 import { createLive } from './live.js';
-import { parseRoute, representativeRun } from './model.js';
+import { parseRoute, representativeRun, RUN_ID } from './model.js';
 import { renderReport, renderRuns, tickReport } from './report.js';
 
 const $ = (selector) => document.querySelector(selector);
 const view = $('#view');
-const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew' };
+const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew', notfound: 'Not found', case: 'Case' };
 let live;
 let shown = '';
 let generation = 0;
@@ -21,7 +21,12 @@ async function getJson(url) {
   return response.json();
 }
 
-const getRun = (runId) => getJson(`/api/runs/${encodeURIComponent(runId)}`);
+function runUrl(runId, suffix = '') {
+  if (typeof runId !== 'string' || !RUN_ID.test(runId)) throw new Error('Not a run id');
+  return `/api/runs/${encodeURIComponent(runId)}${suffix}`;
+}
+
+const getRun = (runId) => getJson(runUrl(runId));
 
 // A run's detail is fetched again only when its summary changed.
 const cache = new Map();
@@ -81,6 +86,10 @@ function draw(data, render) {
 }
 
 async function showPage(route, isCurrent) {
+  if (route.name === 'notfound' || route.name === 'case') {
+    view.replaceChildren(el('div', { class: 'callout danger', role: 'alert' }, icon('alert-triangle', 'danger'), 'Not found. Check the address, or open the Runs page.'));
+    return;
+  }
   const [runs, cases] = await Promise.all([getJson('/api/runs'), getJson('/api/cases')]);
   if (!isCurrent()) return;
   crewStatus(runs);
@@ -92,7 +101,7 @@ async function showPage(route, isCurrent) {
     // Ask only for an id the server itself listed, never for the text in the address bar.
     const known = runs.find((r) => r.runId === route.runId);
     if (!known) throw new Error(`there is no run ${route.runId}`);
-    const [detail, transcripts] = await Promise.all([getRun(known.runId), getJson(`/api/runs/${encodeURIComponent(known.runId)}/tirion`)]);
+    const [detail, transcripts] = await Promise.all([getRun(known.runId), getJson(runUrl(known.runId, '/tirion'))]);
     const data = { ...detail, transcripts };
     if (isCurrent()) draw(data, () => renderDetail(view, data));
     return;
@@ -104,22 +113,28 @@ async function showPage(route, isCurrent) {
   }
   const [details, summary] = await Promise.all([detailsOf(runs), getJson('/api/summary')]);
   if (!isCurrent()) return;
+  const { shifts, drills } = await getJson('/api/shifts');
+  if (!isCurrent()) return;
   if (route.name === 'report') {
-    draw({ details, summary }, () => renderReport(view, { summary, details, runs }));
+    draw({ details, summary, drills }, () => renderReport(view, { summary, details, runs, drills }));
     return;
   }
-  const shifts = await getJson('/api/shifts');
-  if (!isCurrent()) return;
   if (!live) {
     live = createLive();
     view.replaceChildren(live.root);
   }
-  live.update({ cases, details, shifts });
+  live.update({ cases, details, shifts, drills });
 }
 
 function failure(route, error) {
   const fix = route.name === 'run' ? 'Check that the run id exists on the Runs page.' : 'Check that the console is still running (npm run console), then reload.';
   return el('div', { class: 'callout danger', role: 'alert' }, icon('alert-triangle', 'danger'), `Could not load this page: ${error.message}. ${fix}`);
+}
+
+function showError(error) {
+  live = undefined;
+  shown = '';
+  view.replaceChildren(failure(parseRoute(location.hash), error));
 }
 
 async function refresh() {
@@ -139,7 +154,7 @@ async function refresh() {
 function refreshSoon() {
   pending ??= setTimeout(() => {
     pending = undefined;
-    refresh().catch(console.error);
+    refresh().catch(showError);
   }, 300);
 }
 
@@ -155,7 +170,7 @@ function navigate() {
   shown = '';
   live = undefined;
   view.replaceChildren(skeleton());
-  refresh().catch(console.error);
+  refresh().catch(showError);
 }
 
 function connection(text, tone) {

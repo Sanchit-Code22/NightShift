@@ -8,7 +8,7 @@ import { readJson, writeFileAtomic, writeJsonAtomic } from './files.js';
 import { workspacePath } from './ids.js';
 import { verifyLog } from './log.js';
 import { anyRequests, permissionLines } from './permissions.js';
-import { runPaths } from './workflow.js';
+import { reportName, runPaths } from './workflow.js';
 
 const MARKER = '<!-- grade -->';
 
@@ -40,6 +40,7 @@ export function gradeRun(cfg, runId) {
   return {
     runId,
     caseId: state.caseId,
+    round: state.round,
     outcome: state.outcome,
     hiddenTests: hidden,
     overlap: fileOverlap(state.fix?.changedFiles ?? [], answers.changedFiles),
@@ -73,7 +74,7 @@ export function writeGrade(cfg, g) {
   // Only pass or fail: this file stays readable during the next night, so nothing from the answers goes in.
   const kept = { runId: g.runId, hiddenTestsPassed: g.hiddenTests.passed, auditFlags: g.audit.flatMap((s) => s.flags).length };
   writeJsonAtomic(join(runPaths(cfg.root, g.runId).dir, 'grade.json'), kept);
-  const path = join(cfg.root, 'reports', `${g.caseId}.md`);
+  const path = join(cfg.root, 'reports', reportName(g));
   const old = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const at = old.indexOf(MARKER);
   const base = (at >= 0 ? old.slice(0, at) : old).trimEnd();

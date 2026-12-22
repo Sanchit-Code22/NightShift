@@ -55,6 +55,19 @@ test('cases without a run wait in the queue, #/morning is the report, times are 
   assert.deepEqual(parseRoute('#/morning'), { name: 'report' });
   assert.deepEqual(parseRoute('#/report'), { name: 'report' });
   assert.deepEqual(parseRoute(''), { name: 'live' });
+  assert.deepEqual(parseRoute('#/run/case-001-20260101120000'), { name: 'run', runId: 'case-001-20260101120000' });
+  assert.deepEqual(parseRoute('#/case/case-001'), { name: 'case', caseId: 'case-001' });
+  for (const bad of ['../x', '%2e%2e', 'case-1', 'case-001-123', '//evil', 'http://x']) {
+    assert.deepEqual(parseRoute(`#/run/${bad}`), { name: 'notfound' }, bad);
+    assert.deepEqual(parseRoute(`#/case/${bad}`), { name: 'notfound' }, bad);
+  }
+  assert.deepEqual(stars('abc', 0, 1e12).slice(0, 5), [
+    { x: 0.5166419988963753, y: 0.6596221292857081, opacity: 0.30056389791425314 },
+    { x: 0.9036288792267442, y: 0.6176504602190107, opacity: 0.5165402435464784 },
+    { x: 0.3777888724580407, y: 0.3158641420304775, opacity: 0.4564598395256325 },
+    { x: 0.8981193045619875, y: 0.44252359215170145, opacity: 0.39473066485952585 },
+    { x: 0.7780813311692327, y: 0.21016069618053734, opacity: 0.3994618496624753 },
+  ]);
   assert.equal(formatMs(252_000), '4m 12s');
   assert.equal(shortMs(1_800_000), '30m');
 });
@@ -177,6 +190,21 @@ test('the sky marks finished cases, shows now while running and keeps its stars'
   assert.deepEqual(drawn, stars(from, from, to));
   assert.ok(drawn.length > 0 && drawn.length <= 40);
   assert.ok(drawn.every((s) => s.opacity >= 0.3 && s.opacity <= 0.6 && from + s.x * (to - from) < local(23, 5)));
+});
+
+test('the sky shows the kills and resumes of the night', () => {
+  const at = (minute) => new Date(local(23, 1, minute)).toISOString();
+  const drills = [{ events: [{ event: 'drill.kill', ts: at(10) }, { event: 'drill.resumed', ts: at(11) }, { event: 'drill.kill', ts: new Date(local(20, 1)).toISOString() }] }];
+  const model = skyModel([{ run: { outcome: 'solved', caseId: 'case-001', finishedAt: at(42) }, events: [logged('run.started', 22, 22, 5)] }], local(23, 2), drills);
+  assert.deepEqual(model.drills.map((d) => [d.kind, d.label]), [['kill', 'crew killed at 01:10'], ['resumed', 'crew resumed at 01:11']]);
+  assert.deepEqual(skyModel([], local(23, 2)).drills, []);
+});
+
+test('a finished re-check does not replace the result of a case', () => {
+  const solved = { runId: 'case-001-1', outcome: 'solved' };
+  const again = { runId: 'case-001-2', outcome: 'unsolved', round: 'recheck' };
+  assert.equal(representativeRun([solved, again]), solved);
+  assert.equal(representativeRun([solved, { ...again, outcome: 'running' }]).runId, again.runId);
 });
 
 test('the morning headline', () => {

@@ -201,6 +201,8 @@ const SENTENCES = {
   'report.written': (d, c) => `wrote the report on ${c}`,
   'shift.started': (d) => `started the night shift: ${cases(d.cases)}, until ${d.untilLocal}`,
   'shift.round': (d) => {
+    if (d.round === 'resume') return `is resuming ${cases(d.cases)} after a crash`;
+    if (d.round === 'recheck') return `started the re-check: ${cases(d.cases)} solved before, run again`;
     if (d.round === 2) return `started round 2: ${d.cases} unsolved ${d.cases === 1 ? 'case gets' : 'cases get'} a second try`;
     return `started round ${d.round}: ${cases(d.cases)}`;
   },
