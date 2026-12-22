@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isRunId, isShiftId, isSupervisorId } from '../crew/ids.js';
-import { drillDetail, listCases, listDrills, listRuns, listShifts, nightSummary, runDetail, runTranscripts, safePath, shiftDetail, teamStats } from './data.js';
+import { checkEvidence, drillDetail, listCases, listDrills, listRuns, listShifts, nightSummary, runDetail, runTranscripts, safePath, shiftDetail, teamStats } from './data.js';
 import { createTail } from './stream.js';
 
 export const HOST = '127.0.0.1';
@@ -18,8 +18,9 @@ const CONTENT_TYPES = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
+  ['.svg', 'image/svg+xml'],
 ]);
-const STATIC_PATH = /^\/(?:[\w-]+\.(?:html|css)|js\/[\w-]+\.js)$/;
+const STATIC_PATH = /^\/(?:[\w-]+\.(?:html|css|svg)|js\/[\w-]+\.js)$/;
 
 const HEADERS = {
   'Content-Security-Policy': "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
@@ -84,6 +85,7 @@ const LISTS = new Map([
   ['/api/cases', listCases],
   ['/api/summary', nightSummary],
   ['/api/crew', teamStats],
+  ['/api/verify', checkEvidence],
   ['/api/shifts', (root) => ({ shifts: listShifts(root), drills: listDrills(root) })],
 ]);
 

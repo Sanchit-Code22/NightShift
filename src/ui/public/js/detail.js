@@ -4,7 +4,8 @@ import { memberById } from './crew.js';
 import { badge, clock, codeBlock, disclosure, el, empty, logBadge, logResult, markdown, panel, shiftTime, statusBadge, swap, table, td, verdictBadge } from './dom.js';
 import { icon } from './icons.js';
 import { parseDiff, parseMarkdown, reportDiff } from './markdown.js';
-import { causeText, eventLine, firstDifference, formatMs, laneTrace, resumeNote } from './model.js';
+import { causeText, eventLine, firstDifference, formatMs, resumeNote } from './model.js';
+import { resumedFrom } from './night.js';
 import { handoffs, liveAction } from './team.js';
 
 const TABS = [
@@ -144,12 +145,29 @@ function handoffRow(h, run, transcripts) {
   );
 }
 
+const crashRow = (c) =>
+  el(
+    'li',
+    { class: 'crash' },
+    icon('alert-triangle', 'danger'),
+    el(
+      'div',
+      { class: 'handoff-body' },
+      el('p', {}, el('strong', { class: 'tone-danger' }, 'Crew killed'), el('span', { class: 'muted' }, ` · ${shiftTime(c.stoppedAt)}`)),
+      el('p', {}, el('strong', { class: 'tone-success' }, resumedFrom(c.fromSuperstep)), el('span', { class: 'muted' }, ` · ${shiftTime(c.resumedAt)}`)),
+    ),
+    el('span', { class: 'mono muted', title: 'Time the crew was down' }, formatMs(Date.parse(c.resumedAt) - Date.parse(c.stoppedAt))),
+  );
+
 function handoffTab({ run, events, state, transcripts = [] }) {
   const now = Date.now();
   const list = handoffs(events, run.outcome, state, now);
   if (list.length === 0) return [panel('Hand-offs', empty('No step has started yet.'))];
-  const notes = laneTrace(events, run.outcome, now).resumes.map((r) => el('p', { class: 'callout' }, icon('alert-triangle', 'warning'), `${clock(r.at, true)}. ${r.note}`));
-  return [panel('Hand-offs', notes, el('ol', { class: 'handoffs' }, list.map((h) => handoffRow(h, run, transcripts))))];
+  // Each crash stands between the step it cut off and the step that was taken up again.
+  const rows = list.map((h) => ({ at: h.start, node: handoffRow(h, run, transcripts) }));
+  const crashes = run.crashes.map((c) => ({ at: Date.parse(c.resumedAt), node: crashRow(c) }));
+  const nodes = [...crashes, ...rows].sort((a, b) => a.at - b.at).map((r) => r.node);
+  return [panel('Hand-offs', el('ol', { class: 'handoffs' }, nodes))];
 }
 
 const counts = (file) => el('span', { class: 'change mono' }, el('span', { class: 'tone-success' }, `+${file.added}`), el('span', { class: 'tone-danger' }, `−${file.removed}`));
@@ -212,7 +230,7 @@ function header({ run, confidence }) {
       statusBadge(run.outcome),
       el('span', {}, confidence ? el('span', { class: 'mono' }, `${confidence.score} / 100`) : 'Not scored', el('span', { class: 'muted' }, ' confidence')),
       el('span', { class: 'spacer' }),
-      run.resumed ? badge('alert-triangle', 'warning', 'Resumed after a crash') : undefined,
+      run.crashes.length > 0 ? badge('alert-triangle', 'warning', 'Resumed after a crash') : undefined,
       logBadge(run.log),
     ),
     el('dl', { class: 'meta' }, meta.map(([name, value, hidden]) => el('div', {}, el('dt', { class: hidden }, name), el('dd', { class: 'mono' }, value)))),
@@ -220,9 +238,10 @@ function header({ run, confidence }) {
   );
 }
 
-export function renderDetail(container, detail) {
+// wanted: the tab the address asks for.
+export function renderDetail(container, detail, wanted) {
   const { runId } = detail.run;
-  if (chosen.runId !== runId) chosen = { runId, tab: 'overview' };
+  if (chosen.runId !== runId || chosen.wanted !== wanted) chosen = { runId, wanted, tab: wanted ?? 'overview' };
   const tablist = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Run sections' });
   const body = el('div', { class: 'tab-body', role: 'tabpanel', id: 'tab-body' });
 
