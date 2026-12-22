@@ -46,10 +46,18 @@ const startsTable = (lines, i) => isRow(lines[i]) && TABLE_RULE.test(lines[i + 1
 
 const startsBlock = (lines, i) => lines[i].startsWith('```') || HEADING.test(lines[i]) || BULLET.test(lines[i]) || startsTable(lines, i);
 
+// Each newline inside a part becomes its own "break" part.
+const keepLineBreaks = (parts) =>
+  parts.flatMap((part) =>
+    part.text
+      .split('\n')
+      .flatMap((text, i) => [...(i > 0 ? [{ type: 'break' }] : []), ...(text ? [{ type: part.type, text }] : [])]),
+  );
+
 function paragraph(lines, start) {
   let end = start + 1;
   while (end < lines.length && lines[end].trim() && !startsBlock(lines, end)) end++;
-  return { block: { type: 'paragraph', inline: parseInline(lines.slice(start, end).join('\n')) }, next: end };
+  return { block: { type: 'paragraph', inline: keepLineBreaks(parseInline(lines.slice(start, end).join('\n'))) }, next: end };
 }
 
 function blockAt(lines, i) {

@@ -16,6 +16,7 @@ function symptom(c) {
 const RULES = [
   'Rules:',
   '- Work only inside the current folder. Do not read or write anywhere else.',
+  '- Use only relative paths inside the current folder; any command that touches a path outside it will be refused and ends your session.',
   '- Do not run npm install, npm view, npm pack, curl, wget or git fetch. Do not use the network.',
   '- Do not change test files.',
 ].join('\n');
@@ -38,7 +39,9 @@ export function secondOpinionPrompt({ spec, project }) {
     'ROLE: second-opinion',
     'The project in the current folder has just been fixed for the bug below. Try to break the fix with NEW inputs (edge cases, similar inputs, inputs that used to work).',
     symptom(spec),
-    `Build with "${project.build.join(' ')}" and try inputs with small scripts. Report only. Do NOT change any file in this folder.`,
+    `Build with "${project.build.join(' ')}" and try inputs with small scripts.`,
+    'Write each test script as a file under .crew/probe/ and run it with "node .crew/probe/<name>.mjs". Do not use "node -e".',
+    'Report only. Apart from your scripts under .crew/probe/, do NOT change any file in this folder.',
     RULES,
     'End your reply with one line: "VERDICT: HOLDS" if you could not break the fix, or "VERDICT: BROKEN" followed by the inputs that give a wrong output.',
   ].join('\n\n');

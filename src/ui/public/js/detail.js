@@ -1,7 +1,19 @@
 // Case detail: every event of a run and the rendered report.
-import { badge, el, logBadge, markdown } from './dom.js';
+import { badge, el, logBadge, markdown, resumedBadge } from './dom.js';
 import { parseMarkdown } from './markdown.js';
-import { describeEvent } from './model.js';
+import { describeEvent, resumeNote } from './model.js';
+
+function eventRow(e) {
+  const resumed = e.event === 'run.resumed';
+  return el(
+    'tr',
+    { class: resumed ? 'resumed' : undefined },
+    el('td', {}, String(e.seq)),
+    el('td', {}, new Date(e.ts).toLocaleTimeString()),
+    el('td', {}, el('code', {}, e.event)),
+    el('td', {}, resumed ? resumeNote(e) : describeEvent(e)),
+  );
+}
 
 function eventTable(events) {
   return el(
@@ -11,13 +23,7 @@ function eventTable(events) {
       'table',
       {},
       el('thead', {}, el('tr', {}, ['#', 'Time', 'Event', 'Details'].map((h) => el('th', { scope: 'col' }, h)))),
-      el(
-        'tbody',
-        {},
-        events.map((e) =>
-          el('tr', {}, el('td', {}, String(e.seq)), el('td', {}, new Date(e.ts).toLocaleTimeString()), el('td', {}, el('code', {}, e.event)), el('td', {}, describeEvent(e))),
-        ),
-      ),
+      el('tbody', {}, events.map(eventRow)),
     ),
   );
 }
@@ -38,7 +44,7 @@ export function renderDetail({ run, events, report }) {
     'div',
     { class: 'detail' },
     el('h2', {}, el('span', { class: 'tag' }, run.caseId), ' ', el('code', {}, run.runId)),
-    el('p', {}, badge(run.outcome, run.outcome), ' ', logBadge(run.log), ' ', run.reason ?? ''),
+    el('p', {}, badge(run.outcome, run.outcome), ' ', logBadge(run.log), ' ', run.resumed ? resumedBadge() : undefined, ' ', run.reason ?? ''),
     el('section', { class: 'case-file' }, el('h3', {}, `Events (${events.length})`), eventTable(events)),
     el('section', { class: 'case-file' }, el('h3', {}, 'Report'), reportPanel(run, report)),
   );

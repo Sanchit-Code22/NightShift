@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { confidence } from '../crew/confidence.js';
 import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId } from '../crew/ids.js';
 import { verifyLog } from '../crew/log.js';
-import { currentStep, openTirionCall, representativeRun, retryCounts, runStatus, stepStrip } from './public/js/model.js';
+import { currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
 
 // The real path of root/folder/...parts, or undefined when it is missing or leaves the folder.
 export function safePath(root, folder, ...parts) {
@@ -93,6 +93,7 @@ function summarizeRun(root, runId, now) {
     activeMs: state?.carriedMs ?? 0,
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),
+    resumed: resumedAfterCrash(events),
     confidence: score?.score ?? null,
     log: checkLog(root, runId),
   };

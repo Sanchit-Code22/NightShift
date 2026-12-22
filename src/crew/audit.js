@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { isInside } from '../config.js';
+import { parsePermissions } from './permissions.js';
 
 const PATH_TOKEN = /(?:~|\/)[\w.@+-]*(?:\/[\w.@+-]+)+\/?/g;
 const NETWORK_COMMAND = /\b(npm\s+(install|i|ci|view|pack|update)|curl|wget|git\s+(fetch|pull|clone|remote)|pip\s+install)\b/i;
@@ -39,14 +40,18 @@ export function auditText(text, { workspace, forbidden = [] }) {
   return flags;
 }
 
+// Tirion's own "nothing was denied" words are not a blocked command.
+const NOT_BLOCKED = /"(?:denied|denials)":\s*0\b|instead of being denied/g;
+
 // Audit every saved Tirion transcript of a run (runs/<id>/tirion/*.json).
 export function auditRun({ tirionDir, workspace, forbidden }) {
   const sessions = [];
   if (!existsSync(tirionDir)) return sessions;
   for (const name of readdirSync(tirionDir).sort()) {
     const saved = JSON.parse(readFileSync(join(tirionDir, name), 'utf8'));
-    const text = [saved.stdout, saved.stderr].join('\n');
-    sessions.push({ session: name, flags: auditText(text, { workspace, forbidden }) });
+    const text = [saved.stdout, saved.stderr].join('\n').replace(NOT_BLOCKED, '');
+    const permissions = saved.permissions ?? parsePermissions(saved.stdout);
+    sessions.push({ session: name, flags: auditText(text, { workspace, forbidden }), permissions });
   }
   return sessions;
 }

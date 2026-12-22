@@ -1,9 +1,9 @@
 // Live view: a status line, one strip of 7 steps per case and the event ticker.
-import { el, badge, runLink } from './dom.js';
-import { describeEvent, formatMs, representativeRun, statusLine, STEPS } from './model.js';
+import { el, badge, resumedBadge, runLink, totals } from './dom.js';
+import { describeEvent, formatMs, liveBoard, statusLine } from './model.js';
 
 const TICKER_SIZE = 40;
-const SYMBOLS = { pending: '○', running: '◔', done: '✓', failed: '✗', skipped: '–' };
+const SYMBOLS = { pending: '○', running: '◔', done: '✓', warning: '!', failed: '✗', skipped: '–' };
 
 const elapsed = (since) => formatMs(Math.max(0, Date.now() - Date.parse(since)));
 
@@ -20,21 +20,18 @@ function stepCell(step) {
   );
 }
 
-function caseStrip(item, run) {
-  const outcome = run?.outcome ?? 'pending';
-  const steps = run?.steps ?? STEPS.map((s) => ({ ...s, status: 'pending' }));
+function caseStrip({ id, run }) {
   return el(
     'article',
-    { class: `case-file strip ${outcome}` },
-    el(
-      'header',
-      {},
-      el('h3', { class: 'tag' }, item.id),
-      badge(outcome, outcome === 'pending' ? 'not run' : outcome),
-      run ? runLink(run.runId) : undefined,
-    ),
-    el('ol', { class: 'steps' }, steps.map(stepCell)),
+    { class: `case-file strip ${run.outcome}` },
+    el('header', {}, el('h3', { class: 'tag' }, id), badge(run.outcome, run.outcome), run.resumed ? resumedBadge() : undefined, runLink(run.runId)),
+    el('ol', { class: 'steps' }, run.steps.map(stepCell)),
   );
+}
+
+function queueRow(ids) {
+  if (ids.length === 0) return undefined;
+  return el('section', { class: 'queue', 'aria-label': 'Queue' }, el('h3', {}, 'Queue'), el('ul', {}, ids.map((id) => el('li', { class: 'tag' }, id))));
 }
 
 function statusBanner(runs) {
@@ -58,29 +55,29 @@ export function tickerItem({ runId, entry }) {
 // screen reader hears new events and nothing else.
 export function createLive(recent) {
   let drawn = '';
+  const band = el('div', {});
   const status = el('div', { role: 'status' });
   const board = el('div', { class: 'board' });
   const ticker = el('ol', { class: 'ticker', role: 'log', 'aria-live': 'polite', 'aria-label': 'Event ticker', tabindex: 0 });
   ticker.append(...recent.map(tickerItem));
-  const root = el(
+  const columns = el(
     'div',
     { class: 'live' },
     el('section', { 'aria-label': 'Cases' }, status, board),
     el('aside', { class: 'case-file' }, el('h2', {}, 'Event ticker'), ticker),
   );
+  const root = el('div', {}, band, columns);
   return {
     root,
-    update({ runs, cases }) {
+    update({ runs, cases, summary }) {
       // Unchanged data is left alone, so the keyboard focus and the animations stay.
-      const signature = JSON.stringify({ runs, cases });
+      const signature = JSON.stringify({ runs, cases, summary });
       if (signature === drawn) return;
       drawn = signature;
+      band.replaceChildren(totals(summary));
       status.replaceChildren(statusBanner(runs));
-      const ids = [...new Set([...cases.map((c) => c.id), ...runs.map((r) => r.caseId)])];
-      // Cases with a run come first, so the action is at the top of the screen.
-      const rows = ids.map((id) => ({ id, run: representativeRun(runs.filter((r) => r.caseId === id)) }));
-      rows.sort((a, b) => Number(Boolean(b.run)) - Number(Boolean(a.run)) || a.id.localeCompare(b.id));
-      board.replaceChildren(...rows.map((row) => caseStrip(row, row.run)));
+      const { strips, queue } = liveBoard(cases, runs);
+      board.replaceChildren(...[...strips.map(caseStrip), queueRow(queue)].filter(Boolean));
     },
     push(message) {
       ticker.prepend(tickerItem(message));

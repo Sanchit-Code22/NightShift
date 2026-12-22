@@ -21,9 +21,12 @@ export function stepKey(name) {
   return match ? { key: match[1], attempt: Number(match[2]) } : { key: name, attempt: undefined };
 }
 
+const WARNING_VERDICTS = new Set(['UNKNOWN', 'COULD_NOT_CHECK', 'BROKEN']);
+
 function finishedStatus(summary) {
   const bad = summary?.verified === false || summary?.reproduced === false || Boolean(summary?.limit);
-  return bad ? 'failed' : 'done';
+  if (bad) return 'failed';
+  return summary?.inconclusive || WARNING_VERDICTS.has(summary?.verdict) ? 'warning' : 'done';
 }
 
 function noteOf(summary) {
@@ -59,7 +62,7 @@ function settle(step, status) {
   }
 }
 
-// The 7 steps of one run, each pending, running, done, failed or skipped.
+// The 7 steps of one run, each pending, running, done, warning, failed or skipped.
 export function stepStrip(events, status) {
   const steps = STEPS.map((s) => ({ ...s, status: 'pending', ms: undefined, attempt: undefined, since: undefined, note: undefined }));
   for (const entry of events) {
@@ -102,6 +105,32 @@ export function retryCounts(events) {
   return { fix: fix.size, connection: events.filter((e) => e.event === 'tirion.retry').length };
 }
 
+// A resume of a run that had not finished: the crew was cut off and started again.
+export function resumedAfterCrash(events) {
+  const resumed = events.findIndex((e) => e.event === 'run.resumed');
+  return resumed >= 0 && !events.slice(0, resumed).some((e) => e.event === 'run.finished');
+}
+
+// The note on a run.resumed row of the event table.
+export function resumeNote({ data = {} }) {
+  const from = Number.isInteger(data.fromSuperstep) ? `checkpoint (superstep ${data.fromSuperstep})` : 'the beginning (no checkpoint yet)';
+  return `crew restarted from ${from}; finished steps were not repeated`;
+}
+
+// The screen an address stands for. #/morning is another name for #/report.
+export function parseRoute(hash) {
+  const run = /^#\/run\/(case-\d{3}-\d{14})$/.exec(hash);
+  if (run) return { name: 'run', runId: run[1] };
+  return { name: hash === '#/report' || hash === '#/morning' ? 'report' : 'live' };
+}
+
+// The live board: a strip for each case that has a run, the other cases wait in the queue.
+export function liveBoard(cases, runs) {
+  const ids = [...new Set([...cases.map((c) => c.id), ...runs.map((r) => r.caseId)])].sort((a, b) => a.localeCompare(b));
+  const rows = ids.map((id) => ({ id, run: representativeRun(runs.filter((r) => r.caseId === id)) }));
+  return { strips: rows.filter((r) => r.run), queue: rows.filter((r) => !r.run).map((r) => r.id) };
+}
+
 // The status line of the live view, for the runs that are running now.
 export function statusLine(run) {
   const { key, attempt } = stepKey(run.step);
@@ -121,17 +150,18 @@ export function representativeRun(runs) {
 
 export function formatMs(ms) {
   if (ms === undefined || ms === null) return '';
-  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 1000) return `${Math.round(ms)}ms`;
   const secs = Math.round(ms / 1000);
-  if (secs < 60) return `${secs} s`;
+  if (secs < 60) return `${secs}s`;
   const mins = Math.floor(secs / 60);
-  return mins < 60 ? `${mins} m ${secs % 60} s` : `${Math.floor(mins / 60)} h ${mins % 60} m`;
+  return mins < 60 ? `${mins}m ${secs % 60}s` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
 }
 
 // One line of text for an event, for the ticker and the event list.
 export function describeEvent({ event, data = {} }) {
   const parts = [data.step, data.role, data.outcome, data.reason, data.error, data.failure];
   if (data.summary?.verdict) parts.push(`verdict ${data.summary.verdict}`);
+  if (event === 'tirion.permissions') parts.push(`${data.auto_approved} approved`, `${data.denied} denied`);
   if (event === 'step.finished') parts.push(formatMs(data.ms));
   if (event === 'bisect.result') parts.push(data.commit?.slice(0, 10) ?? data.inconclusive);
   const text = parts.filter(Boolean).join(' · ').replaceAll('\n', ' ');

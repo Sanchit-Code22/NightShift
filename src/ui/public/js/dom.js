@@ -1,5 +1,6 @@
 // DOM helpers. All text goes in through textContent or text nodes, never as HTML.
 import { diffLineKind } from './markdown.js';
+import { formatMs } from './model.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -21,6 +22,25 @@ export function logBadge(log) {
   if (log.ok) return badge('solved', `✓ log chain verified (${log.lines} events)`);
   const where = log.line ? ` at line ${log.line}` : '';
   return badge('unsolved', `✗ log chain NOT verified${where}: ${log.error}`);
+}
+
+export const resumedBadge = () => badge('warn', 'resumed after crash');
+
+// The band of night totals, at the top of the live view and of the morning report.
+export function totals(summary) {
+  const items = [
+    ['cases', summary.cases],
+    ['solved', summary.solved],
+    ['unsolved', summary.unsolved],
+    ['stopped', summary.stopped],
+    ['running', summary.running],
+    ['interrupted', summary.interrupted],
+    ['not run', summary.notRun],
+    ['total time', formatMs(summary.totalMs)],
+    ['Tirion runs', summary.tirionRuns],
+    ['retries', summary.retries],
+  ];
+  return el('dl', { class: 'totals' }, items.map(([label, value]) => el('div', { class: label }, el('dt', {}, label), el('dd', {}, String(value)))));
 }
 
 export const runLink = (runId, text = runId) => el('a', { href: `#/run/${runId}`, class: 'mono' }, text);
@@ -47,7 +67,12 @@ export function diffBlock(diff) {
 
 const TAGS = { bold: 'strong', code: 'code' };
 
-const inline = (parts) => parts.map((p) => (TAGS[p.type] ? el(TAGS[p.type], {}, p.text) : p.text));
+const inlinePart = (p) => {
+  if (p.type === 'break') return el('br');
+  return TAGS[p.type] ? el(TAGS[p.type], {}, p.text) : p.text;
+};
+
+const inline = (parts) => parts.map(inlinePart);
 
 const RENDER = {
   heading: (b) => el(`h${Math.min(b.level + 2, 6)}`, {}, inline(b.inline)),

@@ -80,6 +80,7 @@ h2 { margin: 0 0 16px; font-size: 18px; }
 .unsolved.badge { color: var(--red); }
 .running.badge, .interrupted.badge { color: var(--amber); }
 .stopped.badge, .pending.badge { color: var(--grey); }
+.warn.badge { color: var(--amber); }
 
 .live { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
 .status-line { margin-bottom: 18px; padding: 12px 18px; border: 1px solid var(--line); border-radius: 10px; font: 18px var(--mono); }
@@ -94,6 +95,8 @@ h2 { margin: 0 0 16px; font-size: 18px; }
 .step .state, .step .time { color: var(--muted); font: 11px var(--mono); min-height: 16px; }
 .step.done { border-top-color: var(--green); }
 .step.done .mark { color: var(--green); }
+.step.warning { border-top-color: var(--amber); }
+.step.warning .mark { color: var(--amber); font-weight: 700; }
 .step.failed { border-top-color: var(--red); }
 .step.failed .mark { color: var(--red); }
 .step.skipped { border-style: dashed; color: var(--muted); }
@@ -106,10 +109,15 @@ h2 { margin: 0 0 16px; font-size: 18px; }
 .tick span { flex-basis: 100%; color: var(--muted); overflow-wrap: anywhere; }
 .tick.fresh { animation: slide-in 0.35s ease-out; }
 
-.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 18px; }
 .totals div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
 .totals dt { color: var(--muted); font-size: 12px; text-transform: uppercase; }
-.totals dd { margin: 0; font: 26px var(--mono); }
+.totals dd { margin: 0; font: 26px var(--mono); white-space: nowrap; }
+.queue { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.queue h3 { margin: 0; font-size: 14px; color: var(--muted); text-transform: uppercase; }
+.queue ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.queue .tag { font-size: 12px; opacity: 0.75; }
+tr.resumed { background: #ffb54724; color: var(--amber); }
 .totals .solved dd { color: var(--green); }
 .totals .unsolved dd { color: var(--red); }
 .totals .running dd { color: var(--amber); }

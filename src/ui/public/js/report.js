@@ -1,5 +1,5 @@
 // Morning report: night totals and one case file per case.
-import { badge, codeBlock, diffBlock, el, gauge, logBadge, runLink } from './dom.js';
+import { badge, codeBlock, diffBlock, el, gauge, logBadge, runLink, totals } from './dom.js';
 import { reportDiff } from './markdown.js';
 import { formatMs } from './model.js';
 
@@ -7,22 +7,6 @@ const FILTERS = ['all', 'solved', 'unsolved', 'stopped'];
 
 const section = (title, ...children) => el('section', {}, el('h4', {}, title), ...children);
 const muted = (text) => el('p', { class: 'muted' }, text);
-
-function totals(summary) {
-  const items = [
-    ['cases', summary.cases],
-    ['solved', summary.solved],
-    ['unsolved', summary.unsolved],
-    ['stopped', summary.stopped],
-    ['running', summary.running],
-    ['interrupted', summary.interrupted],
-    ['not run', summary.notRun],
-    ['total time', formatMs(summary.totalMs)],
-    ['Tirion runs', summary.tirionRuns],
-    ['retries', summary.retries],
-  ];
-  return el('dl', { class: 'totals' }, items.map(([label, value]) => el('div', { class: label }, el('dt', {}, label), el('dd', {}, String(value)))));
-}
 
 function breakdown(score) {
   if (!score) return muted('The score is given when the run ends.');
@@ -64,11 +48,12 @@ function timeOfDeath(tod) {
 
 function secondOpinion(second) {
   if (!second) return muted('Not run.');
-  const kind = second.verdict === 'HOLDS' && !second.modified ? 'solved' : 'unsolved';
+  const kind = second.verdict === 'HOLDS' && !second.modified ? 'solved' : 'warn';
   return el(
     'div',
     {},
     el('p', {}, badge(kind, `verdict: ${second.verdict}`), second.modified ? ' It changed files; the changes were reverted.' : ''),
+    second.verdict === 'COULD_NOT_CHECK' ? el('p', {}, 'The second opinion could not check this fix, because the Tirion call failed.') : undefined,
     el('details', {}, el('summary', {}, 'What it tried'), el('p', { class: 'wrap' }, second.summary)),
   );
 }

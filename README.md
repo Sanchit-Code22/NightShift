@@ -76,7 +76,8 @@ npm run console       # then open http://127.0.0.1:4317
 ```
 
 - **Live:** one strip of 7 steps per case, a status line and an event ticker (Server-Sent Events).
-- **Morning report:** night totals, the log chain check of every run, one case card per case with confidence, repro output, time of death, second opinion and fix diff, and filters.
+- **Permissions and second opinion:** Tirion runs with `--access workspace --prompt-permission-mode fail-on-ask` and no network (a request that needs approval is denied and ends that call); every approval or denial is logged (`tirion.permissions`) and listed in the report and the audit. A second opinion whose call fails is `COULD_NOT_CHECK` (0 of 15 points).
+- **Morning report** (`#/report` or `#/morning`): night totals, the log chain check of every run, one case card per case with confidence, repro output, time of death, second opinion and fix diff, and filters.
 - **Case detail:** click a run id for all its events and the rendered report.
 
 It binds to 127.0.0.1 only, reads only `runs/`, `reports/` and `cases/`, and never writes or runs commands. A run with no event for 15 minutes is shown as `interrupted`. Outcomes are counted once per case (a running run, else the newest finished one); time, Tirion runs and retries are summed over all runs.

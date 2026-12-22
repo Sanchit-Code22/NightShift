@@ -2,12 +2,11 @@
 import { el } from './dom.js';
 import { renderDetail } from './detail.js';
 import { createLive } from './live.js';
-import { representativeRun } from './model.js';
+import { parseRoute, representativeRun } from './model.js';
 import { renderReport } from './report.js';
 
 const view = document.querySelector('#view');
 const connection = document.querySelector('#connection');
-const RUN_ROUTE = /^#\/run\/(case-\d{3}-\d{14})$/;
 const TICKER_SEED = 15;
 
 let live;
@@ -24,12 +23,6 @@ async function getJson(url) {
 
 const getRun = (runId) => getJson(`/api/runs/${encodeURIComponent(runId)}`);
 
-function currentRoute() {
-  const run = RUN_ROUTE.exec(location.hash);
-  if (run) return { name: 'run', runId: run[1] };
-  return { name: location.hash === '#/report' ? 'report' : 'live' };
-}
-
 async function recentEvents(runs) {
   const newest = [...runs].sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''))[0];
   if (!newest) return [];
@@ -38,14 +31,14 @@ async function recentEvents(runs) {
 }
 
 async function showLive(isCurrent) {
-  const [runs, cases] = await Promise.all([getJson('/api/runs'), getJson('/api/cases')]);
+  const [runs, cases, summary] = await Promise.all([getJson('/api/runs'), getJson('/api/cases'), getJson('/api/summary')]);
   const recent = live ? [] : await recentEvents(runs);
   if (!isCurrent()) return;
   if (!live) {
     live = createLive(recent);
     view.replaceChildren(live.root);
   }
-  live.update({ runs, cases });
+  live.update({ runs, cases, summary });
 }
 
 async function loadReport() {
@@ -84,7 +77,7 @@ async function showPage(route, isCurrent) {
 }
 
 async function refresh() {
-  const route = currentRoute();
+  const route = parseRoute(location.hash);
   const mine = ++generation;
   if (route.name !== 'live') live = undefined;
   for (const link of document.querySelectorAll('[data-nav]')) {

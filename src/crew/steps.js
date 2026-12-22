@@ -7,8 +7,9 @@ import { join } from 'node:path';
 import { git } from '../util.js';
 import { findTimeOfDeath } from './bisect.js';
 import { tail, writeFileAtomic } from './files.js';
+import { anyRequests, mergePermissions, parsePermissions } from './permissions.js';
 import { secondOpinionPrompt, treatPrompt } from './prompts.js';
-import { checkoutClean, cleanTree, reproOnce, runExisting, writeRepro } from './project.js';
+import { checkoutClean, cleanTree, removeProbe, reproOnce, runExisting, writeRepro } from './project.js';
 import { buildReport } from './report.js';
 import { callTirion } from './tirion.js';
 
@@ -54,14 +55,25 @@ export function connectionLost(result) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// One call; what Tirion approved or denied is logged and added to seen.
+async function callOnce(ctx, role, prompt, seen) {
+  const result = await callTirion(ctx.cfg, { prompt, workspace: ctx.ws, timeoutSecs: ctx.cfg.limits.tirionTimeoutSecs });
+  const permissions = parsePermissions(result.stdout);
+  if (permissions) {
+    seen.push(permissions);
+    if (anyRequests(permissions)) ctx.log('tirion.permissions', { role, run: ctx.state.tirionRuns, ...permissions });
+  }
+  return result;
+}
+
 // Call Tirion; after a lost connection wait and call again (these retries are not counted as Tirion runs).
-async function callWithRetries(ctx, role, prompt) {
+async function callWithRetries(ctx, role, prompt, seen) {
   const waits = ctx.cfg.limits.retryWaitsMs ?? [];
-  let result = await callTirion(ctx.cfg, { prompt, workspace: ctx.ws, timeoutSecs: ctx.cfg.limits.tirionTimeoutSecs });
+  let result = await callOnce(ctx, role, prompt, seen);
   for (let retry = 1; retry <= waits.length && connectionLost(result); retry++) {
     ctx.log('tirion.retry', { role, retry, waitMs: waits[retry - 1], exitCode: result.exitCode, error: tail(result.stderr || result.stdout, 200) });
     await sleep(waits[retry - 1]);
-    result = await callTirion(ctx.cfg, { prompt, workspace: ctx.ws, timeoutSecs: ctx.cfg.limits.tirionTimeoutSecs });
+    result = await callOnce(ctx, role, prompt, seen);
   }
   return result;
 }
@@ -74,12 +86,19 @@ async function askTirion(ctx, role, prompt) {
   state.tirionRuns += 1;
   ctx.save();
   ctx.log('tirion.started', { role, run: state.tirionRuns });
-  const result = await callWithRetries(ctx, role, prompt);
+  const seen = [];
+  const result = await callWithRetries(ctx, role, prompt, seen);
+  const permissions = mergePermissions(seen);
+  if (permissions) {
+    state.permissions ??= [];
+    state.permissions.push({ role, run: state.tirionRuns, ...permissions });
+    ctx.save();
+  }
   const name = `${String(state.tirionRuns).padStart(2, '0')}-${role}.json`;
   mkdirSync(ctx.paths.tirion, { recursive: true });
-  writeFileAtomic(join(ctx.paths.tirion, name), JSON.stringify({ role, ...result }, null, 2));
+  writeFileAtomic(join(ctx.paths.tirion, name), JSON.stringify({ role, ...result, permissions }, null, 2));
   ctx.log('tirion.finished', { role, run: state.tirionRuns, status: result.status, exitCode: result.exitCode, timedOut: result.timedOut });
-  if (connectionLost(result)) return { reason: MODEL_UNAVAILABLE };
+  if (connectionLost(result)) return { reason: MODEL_UNAVAILABLE, result };
   return { result };
 }
 
@@ -168,13 +187,21 @@ export function verify(ctx, attempt) {
 
 const VERDICT = /VERDICT:\s*(HOLDS|BROKEN)/i;
 
+// The last line Tirion printed about why it failed.
+function failureLine({ exitCode, timedOut, stderr, stdout }) {
+  const last = String(stderr || stdout).trim().split('\n').at(-1).slice(0, 300);
+  return `${timedOut ? 'timed out' : `exit ${exitCode}`}: ${last}`;
+}
+
 // Report only: if Tirion changed anything, the changes are thrown away and flagged.
+// A call that fails (also after all retries) keeps the verified fix: COULD_NOT_CHECK.
 export async function secondOpinion(ctx) {
   const { state, cfg } = ctx;
   checkoutClean(ctx.ws, state.fix.commit);
   writeRepro(ctx.ws, cfg.project, state.case);
   const asked = await askTirion(ctx, 'second-opinion', secondOpinionPrompt({ spec: state.case, project: cfg.project }));
-  if (asked.reason) {
+  removeProbe(ctx.ws);
+  if (!asked.result) {
     state.outcome = 'unsolved';
     state.reason = asked.reason;
     ctx.log('case.ended', { outcome: 'unsolved', reason: asked.reason, fixKept: true });
@@ -182,9 +209,10 @@ export async function secondOpinion(ctx) {
   }
   const dirty = git(ctx.ws, ['status', '--porcelain']).trim() !== '' || git(ctx.ws, ['rev-parse', 'HEAD']).trim() !== state.fix.commit;
   if (dirty) checkoutClean(ctx.ws, state.fix.commit);
-  const reply = replyText(asked.result.stdout);
-  const verdict = VERDICT.exec(fullReply(asked.result.stdout))?.[1]?.toUpperCase() ?? 'UNKNOWN';
-  state.secondOpinion = { verdict, modified: dirty, summary: reply };
+  const { result } = asked;
+  const failed = result.exitCode !== 0 || result.timedOut;
+  const verdict = failed ? 'COULD_NOT_CHECK' : (VERDICT.exec(fullReply(result.stdout))?.[1]?.toUpperCase() ?? 'UNKNOWN');
+  state.secondOpinion = { verdict, modified: dirty, summary: failed ? failureLine(result) : replyText(result.stdout) };
   return { verdict, modified: dirty };
 }
 

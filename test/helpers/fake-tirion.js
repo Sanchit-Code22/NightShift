@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // A fake Tirion for tests. It costs nothing and does what a plan file says.
 //   --plan FILE   { "countFile": PATH, "calls": [ { "patch": PATH, "text": "...", "marker": PATH, "sleepMs": N, "edit": "file",
-//     "replaces": [ { file, from, to } ], "writes": [ { file, text } ], "exit": N, "stderr": "..." } ] }
+//     "replaces": [ { file, from, to } ], "writes": [ { file, text } ], "exit": N, "stderr": "...",
+//     "permissions": {...} } ] }
 // Call number n (counted in countFile) uses calls[n], the last entry repeats.
 // It also takes the real Tirion flags (--prompt, --cd, --format ...), and answers in result-json.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -39,8 +40,10 @@ for (const { file, text } of call.writes ?? []) {
   mkdirSync(dirname(`${cd}/${file}`), { recursive: true });
   writeFileSync(`${cd}/${file}`, text);
 }
+const permissions = call.permissions ? { permissions: call.permissions } : {};
 if (call.exit) {
+  console.log(JSON.stringify({ schema_version: 1, exit_code: call.exit, ...permissions }));
   console.error(call.stderr ?? 'failed');
   process.exit(call.exit);
 }
-console.log(JSON.stringify({ schema_version: 1, session_id: 'sess_fake', outcome: { status: 'completed' }, exit_code: 0, exit_classification: 'success', final_text: call.text ?? 'done' }));
+console.log(JSON.stringify({ schema_version: 1, session_id: 'sess_fake', outcome: { status: 'completed' }, exit_code: 0, exit_classification: 'success', final_text: call.text ?? 'done', ...permissions }));
