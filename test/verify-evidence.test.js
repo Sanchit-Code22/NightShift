@@ -129,6 +129,13 @@ describe('verify', () => {
     assert.deepStrictEqual(p.check().resumes.map((r) => [r.crashed, r.fromSuperstep]), [[true, 2], [false, null]]);
   });
 
+  it('counts a supervised crash once, from the case log', () => {
+    const p = project();
+    p.log(RUN, [['2026-12-22T19:00:00Z', 'run.started', { fromSuperstep: null }], ['2026-12-22T19:05:00Z', 'run.resumed', { fromSuperstep: 3 }]]);
+    p.log('supervisor-20261222185000', [['2026-12-22T18:50:00Z', 'drill.armed', {}], ['2026-12-22T19:01:00Z', 'drill.kill', { runId: RUN }], ['2026-12-22T19:05:01Z', 'drill.resumed', { runId: RUN, fromSuperstep: 3 }]]);
+    assert.deepStrictEqual(p.check().resumes.map((r) => r.file), [`runs/${RUN}.jsonl`]);
+  });
+
   it('writes the list of hashes, changes no evidence, and exits non-zero when something is broken', () => {
     const p = project();
     const out = [];

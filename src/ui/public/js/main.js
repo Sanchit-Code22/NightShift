@@ -3,13 +3,16 @@ import { renderCrew } from './crew-page.js';
 import { renderDetail } from './detail.js';
 import { el, swap } from './dom.js';
 import { icon } from './icons.js';
+import { renderJudges } from './judges.js';
 import { createLive } from './live.js';
 import { parseRoute, representativeRun, RUN_ID } from './model.js';
+import { latestShift } from './night.js';
 import { renderReport, renderRuns, tickReport } from './report.js';
+import { hhmm } from './sky.js';
 
 const $ = (selector) => document.querySelector(selector);
 const view = $('#view');
-const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew', notfound: 'Not found', case: 'Case' };
+const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew', judges: 'For judges', notfound: 'Not found', case: 'Case' };
 let live;
 let shown = '';
 let generation = 0;
@@ -59,6 +62,12 @@ function crewStatus(runs) {
   );
 }
 
+// The top bar's shift times, from the shift log.
+function shiftHours(shifts) {
+  const shift = latestShift(shifts);
+  $('#shift-hours').textContent = shift ? `${hhmm(shift.startedAt)}–${hhmm(shift.until)}` : 'none logged yet';
+}
+
 function breadcrumb(route) {
   const run = route.name === 'run';
   const caseId = run ? route.runId.slice(0, 'case-000'.length) : undefined;
@@ -90,9 +99,10 @@ async function showPage(route, isCurrent) {
     view.replaceChildren(el('div', { class: 'callout danger', role: 'alert' }, icon('alert-triangle', 'danger'), 'Not found. Check the address, or open the Runs page.'));
     return;
   }
-  const [runs, cases] = await Promise.all([getJson('/api/runs'), getJson('/api/cases')]);
+  const [runs, cases, { shifts, drills }] = await Promise.all([getJson('/api/runs'), getJson('/api/cases'), getJson('/api/shifts')]);
   if (!isCurrent()) return;
   crewStatus(runs);
+  shiftHours(shifts);
   if (route.name === 'runs') {
     draw(runs, () => renderRuns(view, runs));
     return;
@@ -103,7 +113,7 @@ async function showPage(route, isCurrent) {
     if (!known) throw new Error(`there is no run ${route.runId}`);
     const [detail, transcripts] = await Promise.all([getRun(known.runId), getJson(runUrl(known.runId, '/tirion'))]);
     const data = { ...detail, transcripts };
-    if (isCurrent()) draw(data, () => renderDetail(view, data));
+    if (isCurrent()) draw(data, () => renderDetail(view, data, route.tab));
     return;
   }
   if (route.name === 'crew') {
@@ -111,19 +121,22 @@ async function showPage(route, isCurrent) {
     if (isCurrent()) draw(stats, () => renderCrew(view, stats));
     return;
   }
-  const [details, summary] = await Promise.all([detailsOf(runs), getJson('/api/summary')]);
+  const details = await detailsOf(runs);
   if (!isCurrent()) return;
-  const { shifts, drills } = await getJson('/api/shifts');
-  if (!isCurrent()) return;
+  if (route.name === 'judges') {
+    const verified = await getJson('/api/verify');
+    if (isCurrent()) draw({ details, verified }, () => renderJudges(view, { details, runs, verified }));
+    return;
+  }
   if (route.name === 'report') {
-    draw({ details, summary, drills }, () => renderReport(view, { summary, details, runs, drills }));
+    draw({ details, runs, shifts, drills }, () => renderReport(view, { details, runs, shifts, drills }));
     return;
   }
   if (!live) {
     live = createLive();
     view.replaceChildren(live.root);
   }
-  live.update({ cases, details, shifts, drills });
+  live.update({ cases, details, runs, shifts, drills });
 }
 
 function failure(route, error) {
@@ -217,20 +230,21 @@ function moveRow(step) {
   rows[at < 0 ? 0 : Math.min(Math.max(at + step, 0), rows.length - 1)].focus();
 }
 
+const JUMPS = { l: '#/live', r: '#/report', j: '#/judges' };
 let prefix = 0;
 
 document.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, textarea, select')) return;
   const after = Date.now() - prefix < 1000;
   prefix = 0;
-  if (after && (event.key === 'l' || event.key === 'r')) location.hash = event.key === 'l' ? '#/live' : '#/report';
+  if (after && Object.hasOwn(JUMPS, event.key)) location.hash = JUMPS[event.key];
   else if (event.key === 'g') prefix = Date.now();
   else if (event.key === 'j' || event.key === 'k') moveRow(event.key === 'j' ? 1 : -1);
   else if (event.key === 'Enter' && event.target.matches('[data-row]')) location.hash = event.target.dataset.href;
   else if (event.key === '?') $('#shortcuts').togglePopover();
 });
 
-for (const [selector, name] of [['[data-nav="live"]', 'play'], ['[data-nav="report"]', 'file-text'], ['[data-nav="runs"]', 'list'], ['[data-nav="crew"]', 'users']]) $(selector).prepend(icon(name));
+for (const [selector, name] of [['[data-nav="live"]', 'play'], ['[data-nav="report"]', 'file-text'], ['[data-nav="runs"]', 'list'], ['[data-nav="crew"]', 'users'], ['[data-nav="judges"]', 'shield-check']]) $(selector).prepend(icon(name));
 // The skip link moves the focus without changing the screen in the address bar.
 $('.skip').addEventListener('click', (event) => {
   event.preventDefault();

@@ -38,7 +38,8 @@ function readEvents(path) {
 const isEvent = (e) => typeof e?.event === 'string' && !Number.isNaN(Date.parse(e.ts)) && typeof e.data === 'object' && e.data !== null;
 
 // A resume is "run.resumed", or a start event that names the checkpoint it continues from.
-const isResume = (e) => e.event.endsWith('.resumed') || (e.event.endsWith('.started') && Number.isInteger(e.data.fromSuperstep));
+// The supervisor's "drill.resumed" is about a resume that the case log already has, so it does not count again.
+const isResume = (e) => (e.event.endsWith('.resumed') && !e.event.startsWith('drill.')) || (e.event.endsWith('.started') && Number.isInteger(e.data.fromSuperstep));
 
 // Every resume in a log. It was a crash when the line before it was not an end (finished or failed).
 export function findResumes(events, file) {
@@ -79,6 +80,7 @@ export function workingMs(caseLogs, start, end) {
 // 'found' or 'missing'; 'not checked' when there is no workspace here or git cannot run.
 function fixCommitStatus(workspaces, caseId, commit) {
   if (!COMMIT.test(commit ?? '')) return 'missing';
+  if (!workspaces) return 'not checked';
   const ws = workspacePath(workspaces, caseId);
   if (!existsSync(join(ws, '.git'))) return 'not checked';
   const result = run('git', ['cat-file', '-e', `${commit}^{commit}`], { cwd: ws });
@@ -168,7 +170,7 @@ export function evidenceList(root) {
     .map(({ full, path }) => `${createHash('sha256').update(readFileSync(full)).digest('hex')}  ${path}`);
 }
 
-// Everything the checks found, as data. Writes nothing, so the console can use it too.
+// Everything the checks found, as data. Without workspaces the fix commits are not checked. Writes nothing, so the console can use it too.
 export function verifyEvidence({ root, workspaces }) {
   const logs = readLogs(root);
   const cases = logs.filter((l) => isRunId(l.name)).map((l) => checkCase(root, workspaces, l));

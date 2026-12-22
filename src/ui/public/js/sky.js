@@ -1,6 +1,7 @@
 // Pure functions for the shift sky: which night, its time window and what is drawn on it.
 // Every position is a share (0 to 1) of the window.
 import { doingCase, shortMs } from './model.js';
+import { resumedFrom } from './night.js';
 
 const HOUR = 60 * 60 * 1000;
 const MAX_STARS = 40;
@@ -8,7 +9,7 @@ const MAX_STARS = 40;
 const MARK_GAP = 0.015;
 const RESULTS = new Set(['solved', 'unsolved', 'stopped']);
 
-const hhmm = (when) => new Date(when).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const hhmm = (when) => new Date(when).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const clockHour = (when) => new Date(when).getHours() + new Date(when).getMinutes() / 60;
 
 // The evening a moment belongs to: before 06:00 it is still the evening before.
@@ -28,10 +29,21 @@ function stamp(events) {
   });
 }
 
+// The window of a logged shift: from its start (whole hour) to the time it was told to stop, or later if work went on.
+function loggedWindow(shift, times, now, running) {
+  const from = new Date(shift.startedAt);
+  from.setMinutes(0, 0, 0);
+  const to = times.filter((t) => t >= shift.startedAt).reduce((a, b) => Math.max(a, b), running ? Math.max(shift.until, now) : shift.until);
+  return { from: from.getTime(), to, end: shift.until, worked: true };
+}
+
 // From the first event of the latest night (whole hour) to 06:00, or later if work went on.
 // runs: one event list for each run. end is that 06:00.
-export function shiftWindow(runs, now, running = false) {
+// shift: the latest logged shift. It sets the window, unless a run was started by hand after it.
+export function shiftWindow(runs, now, running = false, shift = undefined) {
   const stamped = runs.flatMap(stamp);
+  const latest = stamped.reduce((a, b) => Math.max(a, b.at), 0);
+  if (shift && latest <= Math.max(shift.until, shift.endedAt) + HOUR) return loggedWindow(shift, stamped.map((s) => s.at), now, running);
   const night = stamped.length > 0 ? stamped.reduce((a, b) => Math.max(a, b.night), 0) : nightOf(now);
   const times = stamped.filter((s) => s.night === night).map((s) => s.at);
   const start = new Date(times.length > 0 ? times.reduce((a, b) => Math.min(a, b)) : night);
@@ -46,8 +58,8 @@ export function shiftWindow(runs, now, running = false) {
 }
 
 // Last night's shift has ended and tonight's (22:00) has not begun.
-export function shiftOver(runs, now) {
-  const { end, worked } = shiftWindow(runs, now);
+export function shiftOver(runs, now, shift) {
+  const { end, worked } = shiftWindow(runs, now, false, shift);
   const tonight = new Date(end);
   tonight.setHours(22);
   return worked && now >= end && now < tonight.getTime();
@@ -118,9 +130,24 @@ function drillsOf(drills, from, to) {
     .filter((e) => DRILL_KINDS[e.event] && Date.parse(e.ts) >= from && Date.parse(e.ts) <= to)
     .map((e) => {
       const kind = DRILL_KINDS[e.event];
-      const what = kind === 'kill' ? 'crew killed' : 'crew resumed';
-      return { kind, x: (Date.parse(e.ts) - from) / (to - from), label: `${what} at ${hhmm(e.ts)}` };
+      return mark(kind, e.ts, e.data?.fromSuperstep, from, to);
     });
+}
+
+function mark(kind, ts, step, from, to) {
+  const how = Number.isInteger(step) ? `. ${resumedFrom(step)}` : '';
+  const label = kind === 'kill' ? `crew killed at ${hhmm(ts)}` : `crew resumed at ${hhmm(ts)}${how}`;
+  return { kind, x: (Date.parse(ts) - from) / (to - from), label };
+}
+
+// The crashes the case logs show, except those a supervised shift already has on record.
+function crashMarks(runs, drills, from, to) {
+  const drilled = new Set(drills.flatMap((d) => d.events).filter((e) => e.event === 'drill.kill').map((e) => e.data?.runId));
+  const crashes = runs.filter((run) => !drilled.has(run.runId)).flatMap((run) => run.crashes ?? []);
+  return crashes
+    .flatMap((c) => [['kill', c.stoppedAt], ['resumed', c.resumedAt, c.fromSuperstep]])
+    .filter(([, ts]) => Date.parse(ts) >= from && Date.parse(ts) <= to)
+    .map(([kind, ts, step]) => mark(kind, ts, step, from, to));
 }
 
 function hourTicks(from, to) {
@@ -130,17 +157,18 @@ function hourTicks(from, to) {
   return ticks;
 }
 
-function summaryOf(from, to, marks, line, remaining) {
+function summaryOf(from, to, marks, line, remaining, drills) {
   const count = (outcome) => marks.filter((m) => m.outcome === outcome).length;
   const results = `${count('solved')} solved, ${count('unsolved')} unsolved, ${count('stopped')} stopped`;
-  const parts = [`Shift from ${hhmm(from)} to ${hhmm(to)}`, `Finished: ${results}`, line?.label, remaining];
+  const parts = [`Shift from ${hhmm(from)} to ${hhmm(to)}`, `Finished: ${results}`, ...drills.map((d) => d.label), line?.label, remaining];
   return `${parts.filter(Boolean).join('. ')}.`;
 }
 
 // Everything the band shows. details: one { run, events } for each case. drills: supervisor logs.
-export function skyModel(details, now, drills = []) {
+// shift: the latest logged shift. runs: every run, because a crash can be in a run that does not stand for its case.
+export function skyModel(details, now, drills = [], shift = undefined, runs = details.map((d) => d.run)) {
   const running = details.map((d) => d.run).filter((r) => r.outcome === 'running');
-  const { from, to, end } = shiftWindow(details.map((d) => d.events), now, running.length > 0);
+  const { from, to, end } = shiftWindow(details.map((d) => d.events), now, running.length > 0, shift);
   const inside = now >= from && now <= to;
   const x = (now - from) / (to - from);
   const h = clockHour(now);
@@ -148,7 +176,8 @@ export function skyModel(details, now, drills = []) {
   const doing = running.map((r) => doingCase(r).replace(/^./, (first) => first.toLowerCase()));
   const line = inside && running.length > 0 ? { x, label: `now ${hhmm(now)}, ${doing.join(' and ')}` } : undefined;
   const left = end - now;
-  const remaining = inside && left > 0 ? `${shortMs(Math.ceil(left / 60_000) * 60_000)} until 06:00` : undefined;
+  const remaining = inside && left > 0 ? `${shortMs(Math.ceil(left / 60_000) * 60_000)} until ${hhmm(end)}` : undefined;
+  const killed = [...drillsOf(drills, from, to), ...crashMarks(runs, drills, from, to)];
   return {
     from,
     to,
@@ -156,10 +185,10 @@ export function skyModel(details, now, drills = []) {
     stars: stars(nightOf(from), from, to),
     ticks: hourTicks(from, to),
     marks,
-    drills: drillsOf(drills, from, to),
+    drills: killed,
     line,
     glyph: inside ? { x, kind: h >= 5 && h < 18 ? 'sun' : 'moon' } : undefined,
     remaining,
-    summary: summaryOf(from, to, marks, line, remaining),
+    summary: summaryOf(from, to, marks, line, remaining, killed),
   };
 }

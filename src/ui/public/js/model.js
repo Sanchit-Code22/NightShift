@@ -114,16 +114,21 @@ export function retryCounts(events) {
   return { fix: fix.size, connection: events.filter((e) => e.event === 'tirion.retry').length };
 }
 
-// A resume of a run that had not finished: the crew was cut off and started again.
-export function resumedAfterCrash(events) {
-  const resumed = events.findIndex((e) => e.event === 'run.resumed');
-  return resumed >= 0 && !events.slice(0, resumed).some((e) => e.event === 'run.finished');
+const ENDED_EVENTS = new Set(['run.finished', 'run.failed']);
+
+// The times the crew was cut off in this run and started again. After a run.finished or run.failed line
+// the crew had stopped by itself, so a resume after one of those is not a crash.
+export function crashesOf(events) {
+  return events.flatMap((e, i) => {
+    if (e.event !== 'run.resumed' || i === 0 || ENDED_EVENTS.has(events[i - 1].event)) return [];
+    return [{ stoppedAt: events[i - 1].ts, resumedAt: e.ts, fromSuperstep: e.data?.fromSuperstep ?? null }];
+  });
 }
 
 // The note on a run.resumed event.
 export function resumeNote({ data = {} }) {
-  const from = Number.isInteger(data.fromSuperstep) ? `from checkpoint at superstep ${data.fromSuperstep}` : 'from the beginning (no checkpoint yet)';
-  return `Restarted ${from}; finished steps were not repeated.`;
+  if (!Number.isInteger(data.fromSuperstep)) return 'Started again from the beginning (no checkpoint yet).';
+  return `Resumed from step ${data.fromSuperstep}, finished work not repeated.`;
 }
 
 // The screen an address stands for. #/morning is another name for #/report.
@@ -132,13 +137,14 @@ export const CASE_ID = /^case-\d{3}$/;
 
 export function parseRoute(hash) {
   const text = String(hash);
-  const run = /^#\/run\/([^/]*)$/.exec(text);
-  if (run) return RUN_ID.test(run[1]) ? { name: 'run', runId: run[1] } : { name: 'notfound' };
+  const run = /^#\/run\/([^/]*)(?:\/(handoffs|fix|log))?$/.exec(text);
+  if (run) return RUN_ID.test(run[1]) ? { name: 'run', runId: run[1], ...(run[2] && { tab: run[2] }) } : { name: 'notfound' };
   const known = /^#\/case\/([^/]*)$/.exec(text);
   if (known) return CASE_ID.test(known[1]) ? { name: 'case', caseId: known[1] } : { name: 'notfound' };
   if (text.startsWith('#/run/') || text.startsWith('#/case/')) return { name: 'notfound' };
   if (hash === '#/runs') return { name: 'runs' };
   if (hash === '#/crew') return { name: 'crew' };
+  if (hash === '#/judges') return { name: 'judges' };
   return { name: hash === '#/report' || hash === '#/morning' ? 'report' : 'live' };
 }
 
@@ -212,15 +218,15 @@ export function statusLine(run, now) {
 }
 
 // The status line when nothing runs. over: last night's shift has ended and tonight's has not begun.
-export function idleLine(queued, over = false) {
-  if (over) return 'Shift over at 06:00. See the morning report.';
-  return `Off duty. ${queued} ${queued === 1 ? 'case' : 'cases'} waiting for tonight's shift.`;
+export function idleLine(queued, over = false, end = '06:00') {
+  if (over) return `Shift over at ${end}. See the morning report.`;
+  return `Off duty. ${queued} ${queued === 1 ? 'case' : 'cases'} waiting for the next shift.`;
 }
 
 // The morning report's headline.
-export function morningLine(stats, over) {
+export function morningLine(stats, over, end = '06:00') {
   if (stats.cases === 0) return 'No bugs worked yet.';
-  return `${stats.solved} of ${stats.cases} ${stats.cases === 1 ? 'bug' : 'bugs'} closed with passing tests ${over ? 'by 06:00' : 'so far'}.`;
+  return `${stats.solved} of ${stats.cases} ${stats.cases === 1 ? 'bug' : 'bugs'} closed with passing tests ${over ? `by ${end}` : 'so far'}.`;
 }
 
 export const STATUS_WORDS = {
@@ -240,8 +246,8 @@ export function filterGroup(outcome) {
   return 'unsolved';
 }
 
-// The night in numbers, from the run that stands for each case. totalMs covers every run.
-export function reportStats(details, totalMs) {
+// The results in numbers, from the run that stands for each case.
+export function reportStats(details) {
   const runs = details.map((d) => d.run);
   const solved = runs.filter((r) => r.outcome === 'solved');
   const scored = solved.filter((r) => Number.isFinite(r.confidence));
@@ -253,15 +259,7 @@ export function reportStats(details, totalMs) {
     stopped: count('stopped'),
     running: count('running'),
     average: scored.length > 0 ? Math.round(scored.reduce((sum, r) => sum + r.confidence, 0) / scored.length) : null,
-    totalMs,
   };
-}
-
-export function summarySentence(s) {
-  const parts = [`${s.solved} solved with passing tests`, `${s.unsolved} unsolved`, `${s.stopped} stopped`];
-  if (s.running) parts.push(`${s.running} still running`);
-  const average = s.average === null ? '' : ` Average confidence of solved cases: ${s.average}.`;
-  return `The crew worked ${shortMs(s.totalMs) || 'no time'} on ${s.cases} ${s.cases === 1 ? 'case' : 'cases'}: ${parts.join(', ')}.${average}`;
 }
 
 export function timeOfDeathLabel(tod) {
@@ -269,13 +267,13 @@ export function timeOfDeathLabel(tod) {
 }
 
 // The plain-text summary that "Copy summary" puts on the clipboard.
-export function summaryText(title, stats, details) {
+export function summaryText(title, sentence, details) {
   const lines = details.map(({ run, state }) => {
     const score = Number.isFinite(run.confidence) ? `, confidence ${run.confidence}/100` : '';
     const verdict = VERDICT_WORDS[state?.secondOpinion?.verdict];
     return `- ${run.caseId}: ${STATUS_WORDS[run.outcome] ?? run.outcome}${score}${verdict ? `, second opinion: ${verdict}` : ''}`;
   });
-  return [title, summarySentence(stats), '', ...lines].join('\n');
+  return [title, sentence, '', ...lines].join('\n');
 }
 
 // Sort by confidence or duration; runs without a value go last either way.
@@ -413,6 +411,7 @@ export function eventIcon({ event, data = {} }) {
 export function laneTrace(events, status, now) {
   const segments = [];
   const resumes = [];
+  const crashes = crashesOf(events);
   let open;
   let last;
   const close = (end, result) => {
@@ -423,7 +422,8 @@ export function laneTrace(events, status, now) {
   for (const entry of events) {
     const at = Date.parse(entry.ts);
     if (entry.event === 'run.resumed') {
-      if (!events.slice(0, events.indexOf(entry)).some((e) => e.event === 'run.finished')) resumes.push({ at, note: resumeNote(entry) });
+      const crash = crashes.find((c) => c.resumedAt === entry.ts);
+      if (crash) resumes.push({ at, killedAt: Date.parse(crash.stoppedAt), note: resumeNote(entry) });
       close(last ?? at, 'done');
     } else if (entry.event === 'step.started') {
       close(at, 'done');

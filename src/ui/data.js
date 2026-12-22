@@ -6,8 +6,9 @@ import { confidence } from '../crew/confidence.js';
 import { DEFAULT_LIMITS } from '../crew/config.js';
 import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId, isShiftId, isSupervisorId } from '../crew/ids.js';
 import { verifyLog } from '../crew/log.js';
+import { verifyEvidence } from '../../scripts/verify.js';
 import { crewStats } from './public/js/team.js';
-import { attemptCount, currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
+import { attemptCount, crashesOf, currentStep, openTirionCall, representativeRun, retryCounts, runStatus, stepStrip } from './public/js/model.js';
 
 // The real path of root/folder/...parts, or undefined when it is missing or leaves the folder.
 export function safePath(root, folder, ...parts) {
@@ -72,8 +73,15 @@ function reportText(root, caseId) {
   return readText(root, 'reports', `${caseId}.md`);
 }
 
-// When the Coordinator last saved a checkpoint of this run.
-const checkpointAt = (root, runId) => parseEvents(readText(root, 'runs', runId, 'checkpoints', 'history.jsonl')).at(-1)?.ts ?? null;
+// The checkpoints the Coordinator saved in this run.
+const checkpointsOf = (root, runId) => parseEvents(readText(root, 'runs', runId, 'checkpoints', 'history.jsonl'));
+
+// What the morning's "grade" wrote, or null before that. It holds only pass or fail, never an answer.
+function gradeOf(root, runId) {
+  const grade = parseJson(readText(root, 'runs', runId, 'grade.json'));
+  if (typeof grade?.hiddenTestsPassed !== 'boolean') return null;
+  return { hiddenTestsPassed: grade.hiddenTestsPassed, auditFlags: Number(grade.auditFlags) || 0 };
+}
 
 function scoreOf(state, outcome) {
   if (!state || outcome === 'running' || outcome === 'interrupted') return null;
@@ -85,6 +93,7 @@ function summarizeRun(root, runId, now) {
   const outcome = runStatus({ state, events, now });
   const ended = outcome !== 'running';
   const score = scoreOf(state, outcome);
+  const saved = checkpointsOf(root, runId);
   return {
     runId,
     caseId: runId.slice(0, 'case-000'.length),
@@ -102,8 +111,11 @@ function summarizeRun(root, runId, now) {
     limits: { wallMs: DEFAULT_LIMITS.wallMs, tirionRuns: DEFAULT_LIMITS.tirionRuns },
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),
-    resumed: resumedAfterCrash(events),
-    checkpointAt: checkpointAt(root, runId),
+    crashes: crashesOf(events),
+    brokeOff: events.at(-1)?.event === 'run.failed',
+    checkpointAt: saved.at(-1)?.ts ?? null,
+    checkpoints: saved.length,
+    grade: gradeOf(root, runId),
     confidence: score?.score ?? null,
     log: checkLog(root, runId),
   };
@@ -119,12 +131,20 @@ function nightLogIds(root, valid) {
   return names.filter(valid).sort((a, b) => b.localeCompare(a));
 }
 
+// A crash starts a new log, so one night can have several.
+const MAX_NIGHT_LOGS = 50;
+
+const nightLog = (root, id) => {
+  const events = parseEvents(readText(root, 'runs', `${id}.jsonl`));
+  return { startedAt: events[0]?.ts ?? null, endedAt: events.at(-1)?.ts ?? null, events, log: checkLog(root, id) };
+};
+
 export const shiftIds = (root) => nightLogIds(root, isShiftId);
 
 // The log of one supervised shift (crash drills), or undefined when there is no such log.
 export function drillDetail(root, id) {
   if (!nightLogIds(root, isSupervisorId).includes(id)) return undefined;
-  return { drillId: id, events: parseEvents(readText(root, 'runs', `${id}.jsonl`)), log: checkLog(root, id) };
+  return { drillId: id, ...nightLog(root, id) };
 }
 
 const DRILL_EVENTS = new Set(['drill.kill', 'drill.resumed', 'drill.resume-missing']);
@@ -132,7 +152,7 @@ const DRILL_EVENTS = new Set(['drill.kill', 'drill.resumed', 'drill.resume-missi
 // The newest supervised shifts, with only their kills and resumes.
 export function listDrills(root) {
   return nightLogIds(root, isSupervisorId)
-    .slice(0, 3)
+    .slice(0, MAX_NIGHT_LOGS)
     .map((id) => drillDetail(root, id))
     .filter(Boolean)
     .map((d) => ({ ...d, events: d.events.filter((e) => DRILL_EVENTS.has(e.event)) }));
@@ -141,12 +161,12 @@ export function listDrills(root) {
 // The log of one shift, or undefined when there is no such shift.
 export function shiftDetail(root, shiftId) {
   if (!shiftIds(root).includes(shiftId)) return undefined;
-  return { shiftId, events: parseEvents(readText(root, 'runs', `${shiftId}.jsonl`)), log: checkLog(root, shiftId) };
+  return { shiftId, ...nightLog(root, shiftId) };
 }
 
 // The newest shifts, enough for the activity feed.
 export function listShifts(root) {
-  return shiftIds(root).slice(0, 3).map((id) => shiftDetail(root, id)).filter(Boolean);
+  return shiftIds(root).slice(0, MAX_NIGHT_LOGS).map((id) => shiftDetail(root, id)).filter(Boolean);
 }
 
 // Everything about one run, or undefined when there is no such run.
@@ -209,6 +229,9 @@ export function listCases(root) {
     })
     .filter(Boolean);
 }
+
+// The checks of "npm run verify", without the fix commits: those are in the workspaces, which are not opened here.
+export const checkEvidence = (root) => verifyEvidence({ root });
 
 const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
 

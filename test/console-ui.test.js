@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { ICONS } from '../src/ui/public/js/icons.js';
 import { parseDiff, parseMarkdown, reportDiff } from '../src/ui/public/js/markdown.js';
-import { attemptCount, caseCounts, caseRows, causeText, eventIcon, eventLine, filterGroup, firstDifference, fitAxis, formatMs, idleLine, laneTrace, liveAxis, morningLine, parseRoute, reportStats, representativeRun, resumedAfterCrash, resumeNote, retryCounts, runStatus, shiftDay, shortMs, sortDetails, statusLine, stepStrip, summarySentence, summaryText, timeAxis } from '../src/ui/public/js/model.js';
+import { attemptCount, caseCounts, caseRows, causeText, crashesOf, eventIcon, eventLine, filterGroup, firstDifference, fitAxis, formatMs, idleLine, laneTrace, liveAxis, morningLine, parseRoute, reportStats, representativeRun, resumeNote, retryCounts, runStatus, shiftDay, shortMs, sortDetails, statusLine, stepStrip, summaryText, timeAxis } from '../src/ui/public/js/model.js';
 import { shiftOver, shiftWindow, skyModel, stars } from '../src/ui/public/js/sky.js';
 
 const ev = (event, data = {}, ts = '2026-01-01T00:00:00.000Z') => ({ event, data, ts });
@@ -37,10 +37,11 @@ test('a step that finished with a warning is not shown as done', () => {
 });
 
 test('a resume after a crash is marked, a resume of a finished run is not', () => {
-  assert.equal(resumedAfterCrash([ev('run.started'), ev('run.resumed')]), true);
-  assert.equal(resumedAfterCrash([ev('run.finished'), ev('run.resumed')]), false);
-  assert.equal(resumedAfterCrash([ev('run.started')]), false);
-  assert.equal(resumeNote(ev('run.resumed', { fromSuperstep: 3 })), 'Restarted from checkpoint at superstep 3; finished steps were not repeated.');
+  assert.deepEqual(crashesOf([ev('run.started', {}, 'a'), ev('run.resumed', { fromSuperstep: 3 }, 'b')]), [{ stoppedAt: 'a', resumedAt: 'b', fromSuperstep: 3 }]);
+  assert.deepEqual(crashesOf([ev('run.finished'), ev('run.resumed')]), []);
+  assert.deepEqual(crashesOf([ev('run.failed'), ev('run.resumed')]), [], 'the crew stopped by itself');
+  assert.deepEqual(crashesOf([ev('run.started')]), []);
+  assert.equal(resumeNote(ev('run.resumed', { fromSuperstep: 3 })), 'Resumed from step 3, finished work not repeated.');
   assert.match(resumeNote(ev('run.resumed', { fromSuperstep: null })), /no checkpoint yet/);
 });
 
@@ -48,8 +49,8 @@ test('cases without a run wait in the queue, #/morning is the report, times are 
   const rows = caseRows([{ id: 'case-001' }, { id: 'case-002' }], [{ caseId: 'case-002', runId: 'case-002-1', outcome: 'solved' }]);
   assert.deepEqual(rows.map((r) => [r.id, r.run?.runId]), [['case-001', undefined], ['case-002', 'case-002-1']]);
   assert.deepEqual(caseCounts(rows), { solved: 1, unsolved: 0, stopped: 0, running: 0, queued: 1 });
-  assert.equal(idleLine(11), "Off duty. 11 cases waiting for tonight's shift.");
-  assert.equal(idleLine(1), "Off duty. 1 case waiting for tonight's shift.");
+  assert.equal(idleLine(11), 'Off duty. 11 cases waiting for the next shift.');
+  assert.equal(idleLine(1), 'Off duty. 1 case waiting for the next shift.');
   assert.equal(idleLine(1, true), 'Shift over at 06:00. See the morning report.');
   assert.deepEqual(parseRoute('#/runs'), { name: 'runs' });
   assert.deepEqual(parseRoute('#/morning'), { name: 'report' });
@@ -117,7 +118,7 @@ test('a lane has one segment per step and marks a crash', () => {
   );
   assert.equal(segments[2].end, Date.parse(at(2)), 'the time of the crash is a gap');
   assert.equal(segments[3].end, Date.parse(at(30)));
-  assert.deepEqual(resumes.map((r) => r.at), [Date.parse(at(20))]);
+  assert.deepEqual(resumes.map((r) => [r.killedAt, r.at]), [[Date.parse(at(2)), Date.parse(at(20))]]);
   assert.equal(laneTrace(events, 'interrupted', Date.parse(at(30))).segments[3].status, 'failed');
 });
 
@@ -233,11 +234,11 @@ test('the morning summary, its numbers, the filter groups, sorting and the cause
     detail('case-003', 'solved', 71, 20),
     detail('case-004', 'stopped', 0, 40),
   ];
-  const stats = reportStats(details, 22_320_000);
+  const stats = reportStats(details);
   assert.equal(stats.average, 76);
-  const sentence = 'The crew worked 6h 12m on 4 cases: 2 solved with passing tests, 1 unsolved, 1 stopped. Average confidence of solved cases: 76.';
-  assert.equal(summarySentence(stats), sentence);
-  assert.ok(summaryText('Title', stats, details).includes('- case-001: Solved, confidence 80/100, second opinion: Holds'));
+  const text = summaryText('Title', 'The sentence.', details);
+  assert.ok(text.startsWith('Title\nThe sentence.\n'));
+  assert.ok(text.includes('- case-001: Solved, confidence 80/100, second opinion: Holds'));
   const ids = (sort) => sortDetails(details, sort).map((d) => d.run.caseId.slice(-1)).join('');
   assert.equal(ids({ key: 'confidence', direction: 'descending' }), '1342');
   assert.equal(ids({ key: 'confidence', direction: 'ascending' }), '4312');
