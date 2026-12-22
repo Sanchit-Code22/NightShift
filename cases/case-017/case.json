@@ -1,0 +1,16 @@
+{
+  "id": "case-017",
+  "project": "marked",
+  "version": "18.2.1",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "renderExact": true,
+    "silent": true
+  },
+  "comparison": "exact",
+  "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+  "input": "![`&amp;`](u)\n\n![`&#38;`](u)\n\n![\\&amp;](u)\n\n![&amp;](u)\n\n![&#38;amp;](u)\n\n![**a `&amp;`**](u)\n\n![![`&amp;`](i)](u)\n",
+  "expectedOutput": "<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;#38;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"a &amp;amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n",
+  "actualOutput": "<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&#38;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"a &amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "case-036",
+  "project": "marked",
+  "version": "18.1.2",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "silent": true
+  },
+  "comparison": "html-equivalent",
+  "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+  "input": "[foo\n\nbar]: /url\n\n[foo\n\nbar]\n\n[baz\nqux]: /url\n\n[baz\nqux]\n",
+  "expectedOutput": "<p>[foo</p>\n\n<p>bar]: /url</p>\n\n<p>[foo</p>\n\n<p>bar]</p>\n\n<p><a href=\"/url\">baz\nqux</a></p>\n",
+  "actualOutput": "<p>[foo</p>\n<p>bar]</p>\n<p><a href=\"/url\">baz\nqux</a></p>\n"
+}
