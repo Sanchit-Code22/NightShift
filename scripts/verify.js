@@ -16,6 +16,7 @@ import { run } from '../src/util.js';
 
 export const GAP_MS = 10 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
+const FULL_SHIFT_HOURS = 6;
 const COMMIT = /^[0-9a-f]{7,64}$/;
 const ENDED = /\.(finished|failed)$/;
 const EVIDENCE_DIRS = ['runs', 'reports'];
@@ -55,6 +56,24 @@ export function findGaps(times) {
     const from = sorted[i - 1];
     return i > 0 && to - from > GAP_MS ? [{ from: new Date(from).toISOString(), to: new Date(to).toISOString(), ms: to - from }] : [];
   });
+}
+
+// Time from start to end in which at least one case was being worked on. The time between a crash and
+// its resume does not count, and neither does waiting between cases.
+export function workingMs(caseLogs, start, end) {
+  const spans = caseLogs.flatMap(({ events }) => events.flatMap((e, i) => {
+    if (i === 0 || isResume(e)) return [];
+    const from = Math.max(start, Date.parse(events[i - 1].ts));
+    const to = Math.min(end, Date.parse(e.ts));
+    return to > from ? [[from, to]] : [];
+  }));
+  let total = 0;
+  let covered = start;
+  for (const [from, to] of spans.sort((a, b) => a[0] - b[0])) {
+    total += Math.max(0, to - Math.max(from, covered));
+    covered = Math.max(covered, to);
+  }
+  return total;
 }
 
 // 'found' or 'missing'; 'not checked' when there is no workspace here or git cannot run.
@@ -108,12 +127,17 @@ function checkShift(shift, logs) {
   const start = Date.parse(shift.events[0].ts);
   const end = Date.parse(shift.events.at(-1).ts);
   const inShift = (ts) => Date.parse(ts) >= start && Date.parse(ts) <= end;
+  const caseLogs = logs.filter((l) => isRunId(l.name));
+  const finished = caseLogs.flatMap((l) => l.events).filter((e) => e.event === 'run.finished' && inShift(e.ts));
   const times = logs.flatMap((l) => l.events).filter((e) => inShift(e.ts)).map((e) => Date.parse(e.ts));
   return {
     file: shift.file,
     startedAt: shift.events[0].ts,
     endedAt: shift.events.at(-1).ts,
     hours: (end - start) / HOUR_MS,
+    workingHours: workingMs(caseLogs, start, end) / HOUR_MS,
+    casesFinished: finished.length,
+    casesSolved: finished.filter((e) => e.data.outcome === 'solved').length,
     lastEvent: shift.events.at(-1).event,
     gaps: findGaps(times),
     resumes: logs.flatMap((l) => l.resumes).filter((r) => inShift(r.resumedAt)),
@@ -123,7 +147,7 @@ function checkShift(shift, logs) {
 function readLogs(root) {
   const dir = join(root, 'runs');
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort().map((f) => {
+  return readdirSync(dir).filter((f) => f.endsWith('.jsonl')).sort((a, b) => a.localeCompare(b)).map((f) => {
     const events = readEvents(join(dir, f)).filter(isEvent);
     const file = `runs/${f}`;
     const chain = verifyLog(join(dir, f));
@@ -171,7 +195,9 @@ function shiftLines(s) {
   return [
     `${s.file}`,
     `  start ${s.startedAt}, end ${s.endedAt} (last event: ${s.lastEvent})`,
-    `  ${s.hours.toFixed(2)} hours, ${s.gaps.length} gap(s) over 10 minutes, ${s.resumes.filter((r) => r.crashed).length} crash(es)`,
+    `  at least ${FULL_SHIFT_HOURS} hours: ${s.hours >= FULL_SHIFT_HOURS ? 'yes' : 'NO'}. Working on a case for ${s.workingHours.toFixed(2)} of ${s.hours.toFixed(2)} hours`,
+    `  ${s.casesFinished} case run(s) finished, ${s.casesSolved} solved`,
+    `  ${s.gaps.length} gap(s) over 10 minutes, ${s.resumes.filter((r) => r.crashed).length} crash(es)`,
     ...s.gaps.map((g) => `  gap ${g.from} to ${g.to} (${Math.round(g.ms / 60_000)} min)`),
   ];
 }

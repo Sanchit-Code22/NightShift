@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { formatResult, main, verifyEvidence } from '../scripts/verify.js';
+import { formatResult, main, verifyEvidence, workingMs } from '../scripts/verify.js';
 import { appendEvent } from '../src/crew/log.js';
 import { git } from '../src/util.js';
 
@@ -109,7 +109,13 @@ describe('verify', () => {
     assert.deepStrictEqual([shift.startedAt, shift.endedAt, shift.hours, shift.lastEvent], ['2026-12-22T19:00:00.000Z', '2026-12-22T21:30:00.000Z', 2.5, 'shift.finished']);
     assert.deepStrictEqual(shift.gaps, [{ from: '2026-12-22T20:00:00.000Z', to: '2026-12-22T20:20:00.000Z', ms: 1_200_000 }]);
     assert.deepStrictEqual(shift.resumes, [{ file: `runs/${RUN}.jsonl`, crashed: true, stoppedAt: '2026-12-22T20:00:00.000Z', resumedAt: '2026-12-22T20:20:00.000Z', fromSuperstep: 3 }]);
-    assert.match(formatResult(p.check()), /2\.50 hours, 1 gap\(s\) over 10 minutes, 1 crash\(es\)/);
+    assert.match(formatResult(p.check()), /at least 6 hours: NO\. Working on a case for 1\.83 of 2\.50 hours\n.*0 case run\(s\) finished, 0 solved\n.*1 gap\(s\) over 10 minutes, 1 crash\(es\)/);
+  });
+
+  it('does not count idle time or the same time twice as work', () => {
+    const at = (min, event = 'step.started') => ({ ts: new Date(min * 60_000).toISOString(), event, data: {} });
+    const logs = [{ events: [at(0), at(20)] }, { events: [at(10), at(30)] }, { events: [at(50), at(55, 'run.resumed'), at(100)] }];
+    assert.strictEqual(workingMs(logs, 5 * 60_000, 60 * 60_000), 30 * 60_000);
   });
 
   it('knows both kinds of resume, and that a stop after a failure is not a crash', () => {
