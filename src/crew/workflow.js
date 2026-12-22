@@ -6,6 +6,7 @@ import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry, defi
 import { assertCaseId, assertRunId, isCaseId, workspacePath } from './ids.js';
 import { readJson, writeJsonAtomic } from './files.js';
 import { appendEvent } from './log.js';
+import { trySaveNights } from './nights.js';
 import { assertNothingReadable } from './seal.js';
 import * as steps from './steps.js';
 
@@ -135,6 +136,7 @@ export function runsOfCase(root, caseId) {
 }
 
 // Nightly: every case that is not finished yet. An unfinished run is resumed, else a new one starts.
+// The night's report is saved after every case, so a crash later in the night loses nothing.
 export async function nightly(cfg) {
   const casesDir = join(cfg.root, 'cases');
   const ids = readdirSync(casesDir).filter((id) => isCaseId(id) && existsSync(join(casesDir, id, 'case.json'))).sort();
@@ -146,6 +148,7 @@ export async function nightly(cfg) {
       continue;
     }
     const state = await runCase(cfg, { caseId, resume: runs[0]?.runId });
+    trySaveNights(cfg);
     results.push({ caseId, runId: state.runId, outcome: state.outcome, error: state.error });
     if (state.reason === steps.MODEL_UNAVAILABLE) {
       const error = new Error(`model unavailable (case ${caseId}, run ${state.runId}): the provider failed after all retries; stopping the nightly run with ${ids.length - results.length} case(s) not started. Check Tirion's provider/sign-in, then run nightly again.`);

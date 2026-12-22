@@ -37,6 +37,7 @@ export async function loadConfig(argv = [], env = process.env) {
     limits: { ...DEFAULT_LIMITS },
     tirion: { command: valueOf(argv, 'tirion') ?? env.TIRION_BIN ?? defaultTirion(), args: argv.filter((a) => a.startsWith('--tirion-arg=')).map((a) => a.slice('--tirion-arg='.length)) },
     now: Date.now,
+    timeZone: env.NIGHT_TZ || new Intl.DateTimeFormat().resolvedOptions().timeZone, // decides which night a run belongs to
     allowReadable: false,
   };
 }
