@@ -9,6 +9,7 @@ import { readJson, writeJsonAtomic } from './files.js';
 import { isRunId } from './ids.js';
 import { verifyLog } from './log.js';
 import { dedupeBlocks } from './report.js';
+import { MODEL_UNAVAILABLE } from './steps.js';
 
 const VERSION = 1;
 const HALF_DAY_MS = 12 * 60 * 60 * 1000;
@@ -214,6 +215,7 @@ function wentWrong(run) {
 function needsYou(bug) {
   const { caseId: id, evidence } = bug;
   if (bug.outcome === 'unfinished') return `${id}: not finished. The next nightly run continues it.`;
+  if (bug.reason === MODEL_UNAVAILABLE) return `${id}: the model was down. Check Tirion's sign-in; the next nightly run tries this bug again.`;
   if (bug.outcome !== 'solved') return `${id}: still broken. Decide if it is worth another night.`;
   const files = evidence?.fix?.changedFiles.length ?? 0;
   const doubt = evidence?.secondOpinion?.verdict === 'HOLDS' ? '' : ' The second opinion did not confirm it, so check it first.';

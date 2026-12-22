@@ -135,6 +135,9 @@ export function runsOfCase(root, caseId) {
     .sort((a, b) => b.runId.localeCompare(a.runId));
 }
 
+// A run that ended because the model was down says nothing about the bug: the case is still open.
+const isFinal = (run) => run.finished && run.reason !== steps.MODEL_UNAVAILABLE;
+
 // Nightly: every case that is not finished yet. An unfinished run is resumed, else a new one starts.
 // The night's report is saved after every case, so a crash later in the night loses nothing.
 export async function nightly(cfg) {
@@ -143,11 +146,11 @@ export async function nightly(cfg) {
   const results = [];
   for (const caseId of ids) {
     const runs = runsOfCase(cfg.root, caseId);
-    if (runs.some((r) => r.finished)) {
+    if (runs.some(isFinal)) {
       results.push({ caseId, skipped: 'already finished' });
       continue;
     }
-    const state = await runCase(cfg, { caseId, resume: runs[0]?.runId });
+    const state = await runCase(cfg, { caseId, resume: runs[0]?.finished ? undefined : runs[0]?.runId });
     trySaveNights(cfg);
     results.push({ caseId, runId: state.runId, outcome: state.outcome, error: state.error });
     if (state.reason === steps.MODEL_UNAVAILABLE) {
