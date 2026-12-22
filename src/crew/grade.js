@@ -41,6 +41,7 @@ export function gradeRun(cfg, runId) {
     runId,
     caseId: state.caseId,
     round: state.round,
+    pass: state.pass,
     outcome: state.outcome,
     hiddenTests: hidden,
     overlap: fileOverlap(state.fix?.changedFiles ?? [], answers.changedFiles),

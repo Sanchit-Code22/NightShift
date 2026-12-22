@@ -46,15 +46,19 @@ function interrupted(cfg, ids) {
   });
 }
 
-// A case is re-checked once. A re-check that was cut off is resumed.
-function recheckRound(cfg, ids) {
+// Pass p of the re-check: a fresh run of every case that an earlier normal run solved and that
+// has fewer than p finished re-checks. No notes: a re-check must not see an earlier run.
+// A re-check that was cut off is resumed by the 'resume' plan, not here.
+// A safety cap: 10 passes of 47 cases is far more than one night.
+export const MAX_RECHECK_PASSES = 10;
+
+export function recheckRound(cfg, ids, pass) {
   return ids.flatMap((caseId) => {
     const runs = runsOfCase(cfg.root, caseId);
-    const again = runs.find((r) => r.round === 'recheck');
-    if (again) return again.finished ? [] : [{ caseId, resume: again.runId }];
+    if (!runs.some((r) => r.round !== 'recheck' && r.finished && r.outcome === 'solved')) return [];
+    if (runs.filter((r) => r.round === 'recheck' && r.finished).length >= pass) return [];
     const previous = runs.find((r) => r.finished);
-    if (previous?.outcome !== 'solved') return [];
-    return [{ caseId, second: { previousRunId: previous.runId, round: 'recheck' } }];
+    return [{ caseId, second: { previousRunId: previous.runId, round: 'recheck', pass } }];
   });
 }
 
@@ -77,10 +81,24 @@ function secondRound(cfg, ids) {
   });
 }
 
+// Per pass and per case: how many re-checks ran and how many solved the case again.
+function recheckTotals(results) {
+  const done = results.filter((r) => r.round === 'recheck' && !r.error);
+  const tally = (list) => ({ runs: list.length, solved: list.filter((r) => r.outcome === 'solved').length });
+  const passes = [...new Set(done.map((r) => r.pass))].sort((a, b) => a - b);
+  const cases = [...new Set(done.map((r) => r.caseId))].sort();
+  return {
+    rechecks: passes.map((pass) => ({ pass, ...tally(done.filter((r) => r.pass === pass)) })),
+    consistency: { solved: tally(done).solved, total: done.length, cases: Object.fromEntries(cases.map((id) => [id, { solved: tally(done.filter((r) => r.caseId === id)).solved, total: done.filter((r) => r.caseId === id).length }])) },
+  };
+}
+
 function totalsOf(results, notStarted) {
   const latest = [...new Map(results.map((r) => [r.caseId, r])).values()];
   const count = (outcome) => latest.filter((r) => !r.error && r.outcome === outcome).length;
+  const rechecked = results.some((r) => r.round === 'recheck' && !r.error);
   return {
+    ...(rechecked && recheckTotals(results)),
     cases: latest.length,
     solved: count('solved'),
     unsolved: count('unsolved'),
@@ -121,7 +139,7 @@ export async function shift(cfg, { until, recheck = false }) {
   const work = async (round, { caseId, resume, second }) => {
     try {
       const state = await runCase(cfg, { caseId, resume, second });
-      results.push({ caseId, round, runId: state.runId, outcome: state.outcome, error: state.error });
+      results.push({ caseId, round, pass: state.pass, runId: state.runId, outcome: state.outcome, error: state.error });
       if (state.error) log('shift.case_failed', { caseId, runId: state.runId, error: state.error });
       return state;
     } catch (error) {
@@ -132,15 +150,14 @@ export async function shift(cfg, { until, recheck = false }) {
     }
   };
 
-  const rounds = recheck ? [['recheck', recheckRound]] : [[1, firstRound], [2, secondRound]];
-  for (const [round, plan] of [['resume', interrupted], ...rounds]) {
-    // A resumed run that failed again is not tried once more by the first round.
-    const queue = plan(cfg, ids).filter((q) => round !== 1 || !results.some((r) => r.caseId === q.caseId));
+  // Works through one queue; true when the shift must end (deadline or a stop).
+  const runQueue = async (round, queue, pass) => {
+    const label = pass === undefined ? {} : { pass };
     for (const [i, item] of queue.entries()) {
       const left = end - cfg.now();
       if (left < cfg.limits.wallMs + MARGIN_MS) {
         notStarted = queue.slice(i).map((q) => q.caseId);
-        log('shift.deadline', { round, minutesLeft: Math.max(0, Math.ceil(left / MINUTE)), notStarted });
+        log('shift.deadline', { round, ...label, minutesLeft: Math.max(0, Math.ceil(left / MINUTE)), notStarted });
         break;
       }
       // Not an error of one case: with readable answers no case may run.
@@ -150,14 +167,32 @@ export async function shift(cfg, { until, recheck = false }) {
         notStarted = queue.slice(i).map((q) => q.caseId);
         stop(error.message, error.message);
       }
-      if (i === 0) log('shift.round', { round, cases: queue.length, caseIds: queue.map((q) => q.caseId) });
+      if (i === 0) log('shift.round', { round, ...label, cases: queue.length, caseIds: queue.map((q) => q.caseId) });
       const state = await work(item.round ?? round, item);
       if (state?.reason === MODEL_UNAVAILABLE) {
         notStarted = queue.slice(i + 1).map((q) => q.caseId);
         stop(MODEL_UNAVAILABLE, `model unavailable (case ${item.caseId}, run ${state.runId}): the provider failed after all retries; stopping the shift with ${notStarted.length} case(s) of round ${round} not started. Check Tirion's provider/sign-in, then run the shift again.`);
       }
     }
-    if (notStarted.length > 0) break;
+    return notStarted.length > 0;
+  };
+
+  const rounds = recheck ? [] : [[1, firstRound], [2, secondRound]];
+  let ended = false;
+  for (const [round, plan] of [['resume', interrupted], ...rounds]) {
+    // A resumed run that failed again is not tried once more by the first round.
+    const queue = plan(cfg, ids).filter((q) => round !== 1 || !results.some((r) => r.caseId === q.caseId));
+    if ((ended = await runQueue(round, queue))) break;
+  }
+  // Pass after pass until the deadline, or until a pass has nothing left to run (at most MAX_RECHECK_PASSES).
+  // A pass in which every run failed with an error ends the shift too: it would only repeat.
+  for (let pass = 1; recheck && !ended && pass <= (cfg.limits.recheckPasses ?? MAX_RECHECK_PASSES); pass++) {
+    const queue = recheckRound(cfg, ids, pass);
+    if (queue.length === 0) break;
+    const before = results.length;
+    ended = await runQueue('recheck', queue, pass);
+    const ran = results.slice(before);
+    if (ran.length > 0 && ran.every((r) => r.error)) break;
   }
   const totals = totalsOf(results, notStarted);
   log('shift.finished', { totals });

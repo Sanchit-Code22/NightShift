@@ -140,6 +140,54 @@ describe('night shift', () => {
     assert.ok(!existsSync(join(w.root, 'runs')));
   });
 
+  it('re-checks in passes until the deadline, with fresh runs and consistency totals', async () => {
+    const w = await makeWorld();
+    addCase(w, 'case-002');
+    // Both cases are solved first; every later call changes nothing, so every re-check fails.
+    const plan = w.plan([{ patch: w.patch }, HOLDS, { patch: w.patch }, HOLDS, { text: 'nothing' }]);
+    const cfg = fakeClock(w.cfg(plan), plan, 5);
+    await shift(cfg, { until: '06:00' });
+    const report = readFileSync(join(w.root, 'reports', 'case-001.md'), 'utf8');
+
+    // 5 minutes per Tirion call, 3 calls per failed re-check: three passes of two cases fit before 00:15.
+    const done = await shift(cfg, { until: '00:15', recheck: true });
+    const log = shiftLog(w.root, done.shiftId);
+    assert.deepStrictEqual(dataOf(log, 'shift.round').map((d) => [d.round, d.pass, d.cases]), [['recheck', 1, 2], ['recheck', 2, 2], ['recheck', 3, 2]]);
+    assert.deepStrictEqual(dataOf(log, 'shift.round')[0].caseIds, ['case-001', 'case-002']);
+    const [deadline, ...more] = dataOf(log, 'shift.deadline');
+    assert.strictEqual(more.length, 0);
+    assert.deepStrictEqual([deadline.round, deadline.pass, deadline.notStarted], ['recheck', 4, ['case-001', 'case-002']]);
+
+    for (const caseId of ['case-001', 'case-002']) {
+      const rechecks = runsOfCase(w.root, caseId).filter((r) => r.round === 'recheck').sort((a, b) => a.pass - b.pass);
+      const first = runsOfCase(w.root, caseId).find((r) => r.round === undefined);
+      assert.deepStrictEqual(rechecks.map((r) => r.pass), [1, 2, 3]);
+      assert.deepStrictEqual(rechecks.map((r) => r.previousRunId), [first.runId, rechecks[0].runId, rechecks[1].runId]);
+      assert.ok(rechecks.every((r) => r.previousNotes === undefined && r.finished));
+      for (const pass of [1, 2, 3]) assert.ok(existsSync(join(w.root, 'reports', `${caseId}-recheck-${pass}.md`)));
+    }
+    assert.strictEqual(readFileSync(join(w.root, 'reports', 'case-001.md'), 'utf8'), report);
+    assert.ok(!lastPrompt(plan).includes(NOTES));
+    assert.ok(!lastPrompt(plan).includes('Last failed check'));
+
+    const [finished] = dataOf(log, 'shift.finished');
+    assert.deepStrictEqual(finished.totals.rechecks, [1, 2, 3].map((pass) => ({ pass, runs: 2, solved: 0 })));
+    assert.deepStrictEqual(finished.totals.consistency, { solved: 0, total: 6, cases: { 'case-001': { solved: 0, total: 3 }, 'case-002': { solved: 0, total: 3 } } });
+    assert.strictEqual(finished.totals.secondTries, 0);
+  });
+
+  it('counts re-checks that solve the case again', async () => {
+    const w = await makeWorld();
+    const plan = w.plan([{ patch: w.patch }, HOLDS, { patch: w.patch }, HOLDS, { text: 'nothing' }]);
+    const base = fakeClock(w.cfg(plan), plan);
+    const cfg = { ...base, limits: { ...base.limits, recheckPasses: 2 } };
+    await shift(cfg, { until: '06:00' });
+    const done = await shift(cfg, { until: '06:00', recheck: true });
+    // Pass 1 solves again, pass 2 fails; the pass cap ends the shift (the clock never moves here).
+    assert.deepStrictEqual(done.totals.rechecks.map((r) => [r.pass, r.runs]), [[1, 1], [2, 1]]);
+    assert.deepStrictEqual([done.totals.consistency.total, done.totals.consistency.solved], [2, done.totals.rechecks[0].solved]);
+  });
+
   it('runs from the command line', async () => {
     const w = await makeWorld();
     const plan = w.plan([{ patch: w.patch }, HOLDS]);
