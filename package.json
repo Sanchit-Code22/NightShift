@@ -13,6 +13,7 @@
     "crew": "node src/crew.js",
     "prepare-crew": "node src/crew.js prepare",
     "nightly": "node src/crew.js nightly",
+    "nights": "node src/crew.js nights",
     "verify-log": "node src/crew.js verify-log",
     "seal": "node src/crew.js seal",
     "unseal": "node src/crew.js unseal",
