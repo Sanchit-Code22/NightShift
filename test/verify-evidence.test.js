@@ -136,6 +136,28 @@ describe('verify', () => {
     assert.deepStrictEqual(p.check().resumes.map((r) => r.file), [`runs/${RUN}.jsonl`]);
   });
 
+  it('accepts a fix that was changed for SonarQube, and checks the gate result against the log', () => {
+    const p = project();
+    const [sha, fixed] = ['b'.repeat(40), 'c'.repeat(40)];
+    p.log(RUN, [
+      ['2026-12-22T19:00:00Z', 'run.started', { fromSuperstep: null }],
+      ['2026-12-22T19:01:00Z', 'step.finished', { step: 'treat-1', summary: { commit: COMMIT } }],
+      ['2026-12-22T19:02:00Z', 'step.finished', { step: 'gate-fix', summary: { commit: fixed } }],
+      ['2026-12-22T19:03:00Z', 'gate.result', { status: 'FAILED', sha }],
+      ['2026-12-22T19:04:00Z', 'run.finished', { outcome: 'solved' }],
+    ]);
+    const state = { outcome: 'solved', reproduced: true, attempts: [{}], fix: { commit: fixed }, gate: { status: 'FAILED', sha } };
+    p.state(RUN, state);
+    assert.deepStrictEqual([p.check().problems, p.check().cases[0].attempts], [[], 1]);
+    assert.match(formatResult(p.check()), /SonarQube gate FAILED/);
+    p.state(RUN, { ...state, gate: { status: 'PASSED', sha } });
+    assert.deepStrictEqual(p.check().problems, [`${RUN}: the gate result in state.json is not the one in the log`]);
+    p.log(`${RUN}-gate`, [['2026-12-23T08:00:00Z', 'gate.result', { status: 'PASSED', sha }]]);
+    p.state(RUN, state);
+    const later = p.check();
+    assert.deepStrictEqual([later.problems, later.shifts, later.cases[0].gate.status], [[], [], 'PASSED']);
+  });
+
   it('writes the list of hashes, changes no evidence, and exits non-zero when something is broken', () => {
     const p = project();
     const out = [];

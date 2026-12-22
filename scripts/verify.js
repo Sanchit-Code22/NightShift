@@ -10,7 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { PROJECT_ROOT, workspaceRoot } from '../src/config.js';
 import { confidence } from '../src/crew/confidence.js';
 import { readJson, writeFileAtomic } from '../src/crew/files.js';
-import { isRunId, workspacePath } from '../src/crew/ids.js';
+import { lastResult } from '../src/crew/gate-result.js';
+import { gateLogId, isGateLogId, isRunId, workspacePath } from '../src/crew/ids.js';
 import { verifyLog } from '../src/crew/log.js';
 import { run } from '../src/util.js';
 
@@ -102,11 +103,14 @@ function readState(path) {
 }
 
 // The outcome comes from the hash-chained log; state.json has no chain, so it must agree with the log.
-function checkCase(root, workspaces, { name, events }) {
+function checkCase(root, workspaces, { name, events }, laterGate) {
   const last = events.at(-1);
   const outcome = outcomeOf(last);
-  const treated = events.filter((e) => e.event === 'step.finished' && /^treat-\d+$/.test(e.data.step));
-  const row = { runId: name, caseId: name.slice(0, 'case-000'.length), outcome, attempts: treated.length, confidence: null, fixCommit: null, fixStatus: null, problems: [] };
+  const steps = (pattern) => events.filter((e) => e.event === 'step.finished' && pattern.test(e.data.step));
+  const treated = steps(/^treat-\d+$/);
+  const logged = lastResult(events);
+  const gate = laterGate ?? logged;
+  const row = { runId: name, caseId: name.slice(0, 'case-000'.length), outcome, attempts: treated.length, confidence: null, fixCommit: null, fixStatus: null, problems: [], ...(gate && { gate: { status: gate.status, prUrl: gate.prUrl ?? null } }) };
   if (last?.event !== 'run.finished') return row; // still open: its state may change at any moment
   const { state, damaged } = readState(join(root, 'runs', name, 'state.json'));
   if (!state) {
@@ -115,11 +119,12 @@ function checkCase(root, workspaces, { name, events }) {
   }
   row.confidence = confidence(state).score;
   if (state.outcome !== outcome) row.problems.push(`state.json says ${state.outcome}, the log says ${outcome}`);
+  if ((state.gate?.status ?? null) !== (logged?.status ?? null) || (state.gate?.sha ?? null) !== (logged?.sha ?? null)) row.problems.push('the gate result in state.json is not the one in the log');
   if (outcome !== 'solved') return row;
   row.fixCommit = state.fix?.commit ?? null;
   row.fixStatus = fixCommitStatus(workspaces, row.caseId, row.fixCommit);
   if (row.fixStatus === 'missing') row.problems.push('the fix commit does not exist');
-  if (!treated.some((e) => e.data.summary?.commit === row.fixCommit)) row.problems.push('the fix commit is not in the log');
+  if (![...treated, ...steps(/^gate-fix$/)].some((e) => e.data.summary?.commit === row.fixCommit)) row.problems.push('the fix commit is not in the log');
   return row;
 }
 
@@ -173,8 +178,9 @@ export function evidenceList(root) {
 // Everything the checks found, as data. Without workspaces the fix commits are not checked. Writes nothing, so the console can use it too.
 export function verifyEvidence({ root, workspaces }) {
   const logs = readLogs(root);
-  const cases = logs.filter((l) => isRunId(l.name)).map((l) => checkCase(root, workspaces, l));
-  const shifts = logs.filter((l) => !isRunId(l.name) && l.events.length > 0).map((l) => checkShift(l, logs));
+  const laterGates = new Map(logs.filter((l) => isGateLogId(l.name)).map((l) => [l.name, lastResult(l.events)]));
+  const cases = logs.filter((l) => isRunId(l.name)).map((l) => checkCase(root, workspaces, l, laterGates.get(gateLogId(l.name))));
+  const shifts = logs.filter((l) => !isRunId(l.name) && !isGateLogId(l.name) && l.events.length > 0).map((l) => checkShift(l, logs));
   const problems = [
     ...logs.filter((l) => !l.chain.ok).map((l) => `${l.file}: line ${l.chain.line}: ${l.chain.error}`),
     ...cases.flatMap((c) => c.problems.map((p) => `${c.runId}: ${p}`)),
@@ -190,7 +196,7 @@ const resumeText = (r) => {
 
 function caseText(c) {
   const fix = c.fixStatus ? `, fix ${c.fixCommit?.slice(0, 10) ?? 'none'}: ${c.fixStatus}` : '';
-  return `${c.runId}  ${c.outcome}, attempts ${c.attempts}, confidence ${c.confidence ?? 'none'}${fix}`;
+  return `${c.runId}  ${c.outcome}, attempts ${c.attempts}, confidence ${c.confidence ?? 'none'}${fix}${c.gate ? `, SonarQube gate ${c.gate.status} ${c.gate.prUrl ?? ''}` : ''}`.trimEnd();
 }
 
 function shiftLines(s) {

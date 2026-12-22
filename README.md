@@ -14,7 +14,9 @@ flowchart LR
   I[Intake] --> R[Reproducer] --> T[Time-of-death<br/>git bisect] --> S[Surgeon<br/>Tirion]
   S --> V[Verifier]
   V -- tests fail, up to 3 attempts --> S
-  V -- tests pass --> O[Second opinion<br/>Tirion]
+  V -- tests pass --> G{SonarQube gate<br/>optional}
+  G -- fails, once --> S
+  G -- pull request checked --> O[Second opinion<br/>Tirion]
   O --> P[Reporter]
 ```
 
@@ -26,6 +28,7 @@ flowchart LR
 | Time-of-death | Uses `git bisect` to find the first bad commit | the cause, or "inconclusive" |
 | Surgeon | Tirion writes the fix, in the workspace only and without network | a commit |
 | Verifier | Runs the repro test and all existing tests; refuses a fix that changes tests | pass, or the failure for the next attempt |
+| SonarQube gate (optional) | Opens a pull request with the fix on our fork of marked and waits for SonarQube's check of that commit. A failed check goes back to the Surgeon once | passed, failed or not checked |
 | Second opinion | A separate Tirion call tries to break the fix | holds, broken or could not check |
 | Reporter | Scores confidence with a fixed formula, never with a number from a model | the report |
 
@@ -39,9 +42,16 @@ Omega runs the workflow, using only the `@future-agi/omega-*` packages. Commands
 - **The tests can't be bent.** A fix that changes anything under `test/` is rejected.
 - **The grade comes from outside.** In the morning the answers are unlocked, and the real developers' own tests run on the crew's fix. The crew never sees those tests.
 
-## Results from the night
+## Results
 
-We don't type results into this file. Read them from the logs:
+| What | Result | Proof |
+|---|---|---|
+| A real case, start to end | case-003 solved with one fix attempt, confidence 80 of 100 | [log](runs/case-003-20261222131646.jsonl), [report](reports/case-003.md) |
+| A run killed in the middle | resumed from its checkpoint, and solved | [log](runs/case-003-20261221195956.jsonl) |
+| A full night shift | pending: its logs are not in this branch yet | |
+| A crew fix checked by SonarQube | pending: the gate is built and tested with fakes, and no real pull request has gone through it yet | [code](src/crew/sonar-gate.js), [tests](test/crew-gate-flow.test.js) |
+
+Don't take our word for it. Read them from the logs:
 
 ```
 npm run verify
@@ -50,6 +60,13 @@ npm run verify
 It checks the hash chain of every log, compares each result with its log, and lists hours, gaps, crashes and resumes. It needs no keys and no network. The hashes of all evidence files are in [docs/evidence-sha256.txt](docs/evidence-sha256.txt), and the saved nights are in [docs/data/nights](docs/data/nights).
 
 ## For judges
+
+**A tour in 2 minutes:**
+
+1. `npm ci`, then `npm run verify`: every log is checked again, with no keys and no network.
+2. `npm run console`, then open http://127.0.0.1:4317 and click **For judges**.
+3. Open the killed run there and look at its **Hand-offs** tab: killed, then resumed from step 3.
+4. Read one [case report](reports/case-003.md): the symptom, the first bad commit, the fix and the second opinion.
 
 The console has this table with live numbers: `npm run console`, then **For judges**.
 
@@ -75,13 +92,16 @@ We did this to a real run. It was killed while Tirion was writing the fix, start
 
 SonarQube Cloud checks every pull request. On [PR #2](https://github.com/Sanchit-Code22/NightShift/pull/2), which added the crew, its gate failed. It had found path traversal: case and run IDs from the command line went into file paths unchecked. For a tool that runs alone at night, that is a real risk. We fixed it in the code: IDs are validated, every path must stay inside its folder, and `git`, `npm` and `node` run by absolute path. Then the gate passed. We never marked an issue as safe to get past it.
 
+**The crew's own fixes** can go through SonarQube too. With the gate on, each fix that passes its tests becomes a pull request on our fork of marked, and SonarQube checks exactly that commit. When the check fails, Tirion gets the findings once, and its change must pass the same tests again. A check that doesn't answer counts as "not checked", never as passed. A person decides about every merge. How to turn it on: [docs/DETAILS.md](docs/DETAILS.md#the-sonarqube-gate).
+
 ## What went wrong, and the limits
 
 - **A model outage cost us a run.** In [the first run](runs/case-003-20261221192013.jsonl) Tirion's model plan was unavailable, all three attempts failed within seconds, and the case ended as unsolved. The crew now stops the shift when the model is unavailable.
 - **`git bisect` can't always name a commit.** Some old versions of marked don't build any more. The report then says "inconclusive".
 - **A second opinion is not proof.** It is another model trying to break the fix. When it can't finish, the report says so and the confidence score drops.
 - **A model may know an old bug.** marked is public, so a fix from before a model's training could be in its memory. The locks above can't rule that out.
-- **SonarQube checks our code, not the crew's fixes.** It is not a step of the crew yet.
+- **The SonarQube gate is new.** Its tests use a fake GitHub and SonarQube. A result from a real pull request is pending, and the runs in this repo were made without the gate.
+- **Code that Tirion wrote runs on this computer.** The crew builds and tests it as the same user. GitHub and SonarQube tokens are taken out of its environment, but it is not in a sandbox.
 - **The crew knows one project.** All cases come from marked.
 - **Some proof stays local.** Tirion's transcripts and the checkpoint files are not in this repo. The logs that list them are.
 
@@ -102,7 +122,7 @@ Before the first shift, build the workspaces and lock the answers: see [docs/DET
 ## AI tools used
 
 - **Tirion** is the main tool we built this project with. It is also the Surgeon and the Second opinion inside the crew.
-- **Claude Code** did planning and review, and it wrote code: Windows support, `npm run verify`, this README, and in the console the For judges page, the crash markers and the report export.
+- **Claude Code** did planning and review, and it wrote code: Windows support, `npm run verify`, the SonarQube gate, this README, and in the console the For judges page, the crash markers and the report export.
 
 ## The team
 

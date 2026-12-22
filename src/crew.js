@@ -11,18 +11,22 @@
 //                                               one more run of every solved case (consistency)
 //   node src/crew.js shift --until=HH:MM --kills=N [--seed=S]
 //                                               supervised night shift that kills its own crew N times
+//   node src/crew.js gate <run-id>             SonarQube gate for a solved run that has no result yet
+//   node src/crew.js gate restore              put the fork's main branch back to the newest base commit
 //   node src/crew.js nights                     rebuild docs/data/nights from runs/
 //   node src/crew.js verify-log <run-id>        check the hash chain of runs/<run-id>.jsonl
 //   node src/crew.js seal | unseal              lock / unlock answers/ (passphrase typed with no echo)
 //   node src/crew.js grade <run-id>             morning grade and audit (after unseal)
 //
 // Options: --root=DIR --workspaces=DIR --tirion=PATH --tirion-arg=ARG --project=FILE
+//          --gate-fork=OWNER/REPO --gate-project=KEY   (the SonarQube gate; off without them)
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run } from './util.js';
-import { assertCaseId, assertRunId, isCaseId, isShiftId, isSupervisorId, workspacePath } from './crew/ids.js';
+import { assertCaseId, assertRunId, isCaseId, isGateLogId, isShiftId, isSupervisorId, workspacePath } from './crew/ids.js';
 import { loadConfig } from './crew/config.js';
+import { gateRun, restoreMain } from './crew/gate-command.js';
 import { gradeRun, writeGrade } from './crew/grade.js';
 import { verifyLog } from './crew/log.js';
 import { saveNights, trySaveNights } from './crew/nights.js';
@@ -84,6 +88,15 @@ async function runShift(cfg, until, recheck) {
   }
 }
 
+async function runGate(cfg, target) {
+  if (target === 'restore') return console.log(JSON.stringify(await restoreMain(cfg)));
+  const gate = await gateRun(cfg, assertRunId(target));
+  trySaveNights(cfg);
+  console.log(JSON.stringify(gate, null, 2));
+  if (gate.status !== 'PASSED') process.exitCode = 1;
+  return undefined;
+}
+
 async function main(rawArgs) {
   const argv = normalizeArgs(rawArgs);
   const [command, ...rest] = argv.filter((a) => !a.startsWith('--') || a === '--resume');
@@ -114,10 +127,12 @@ async function main(rawArgs) {
     }
     case 'shift':
       return runSupervised(cfg, flags);
+    case 'gate':
+      return runGate(cfg, rest[0]);
     case 'nights':
       return console.log(JSON.stringify(saveNights(cfg), null, 2));
     case 'verify-log': {
-      const isNightLog = isShiftId(rest[0]) || isSupervisorId(rest[0]);
+      const isNightLog = isShiftId(rest[0]) || isSupervisorId(rest[0]) || isGateLogId(rest[0]);
       const result = verifyLog(runPaths(cfg.root, isNightLog ? rest[0] : assertRunId(rest[0])).log);
       console.log(JSON.stringify(result));
       process.exitCode = result.ok ? 0 : 1;
@@ -137,7 +152,7 @@ async function main(rawArgs) {
       return console.log(`report updated: ${path}`);
     }
     default:
-      throw new Error('commands: prepare, run, nightly, nights, shift, verify-log, seal, unseal, grade (see the top of src/crew.js)');
+      throw new Error('commands: prepare, run, nightly, gate, nights, shift, verify-log, seal, unseal, grade (see the top of src/crew.js)');
   }
 }
 

@@ -7,10 +7,12 @@ import { join } from 'node:path';
 import { git } from '../util.js';
 import { findTimeOfDeath } from './bisect.js';
 import { tail, writeFileAtomic } from './files.js';
+import { findingLines } from './gate-result.js';
 import { anyRequests, mergePermissions, parsePermissions } from './permissions.js';
-import { secondOpinionPrompt, treatPrompt } from './prompts.js';
+import { gateFixPrompt, secondOpinionPrompt, treatPrompt } from './prompts.js';
 import { checkoutClean, cleanTree, removeProbe, reproOnce, runExisting, writeRepro } from './project.js';
 import { buildReport, fixDiff } from './report.js';
+import { RESERVE_MS } from './sonar-gate.js';
 import { callTirion } from './tirion.js';
 import { reportName } from './workflow.js';
 
@@ -139,44 +141,60 @@ export function timeOfDeath(ctx) {
   return found;
 }
 
-// One attempt by Tirion on a branch. Each attempt is a commit; a repeat resets to the start of the attempt.
-export async function treat(ctx, attempt) {
+// Tirion works on the crew's branch, from the commit "start", and the result is a commit.
+// A repeat resets the branch to the start first. Returns { commit, branch, result } or { reason }.
+async function workOnBranch(ctx, { role, start, prompt, message }) {
   const { state, cfg } = ctx;
-  state.attempts ??= [];
-  const start = attempt === 1 ? state.baseCommit : state.attempts[attempt - 2].commit;
   const branch = `crew/${ctx.runId}`;
   git(ctx.ws, ['checkout', '-q', '-f', '-B', branch, start]);
   cleanTree(ctx.ws);
   writeRepro(ctx.ws, cfg.project, state.case);
-  const prompt = treatPrompt({ spec: state.case, project: cfg.project, timeOfDeath: state.timeOfDeath, feedback: state.feedback, notes: state.previousNotes });
-  const asked = await askTirion(ctx, 'treat', prompt);
-  if (asked.reason) {
-    end(ctx, 'unsolved', asked.reason);
-    return { limit: asked.reason };
-  }
+  const asked = await askTirion(ctx, role, prompt);
+  if (asked.reason) return { reason: asked.reason };
   git(ctx.ws, ['add', '-A']);
-  git(ctx.ws, ['-c', 'user.name=crew', '-c', 'user.email=crew@localhost', 'commit', '-q', '--allow-empty', '-m', `crew attempt ${attempt}`]);
-  const commit = git(ctx.ws, ['rev-parse', 'HEAD']).trim();
-  const { status, exitCode, stdout } = asked.result;
-  state.attempts[attempt - 1] = { attempt, branch, commit, status, exitCode, summary: replyText(stdout) };
-  const files = git(ctx.ws, ['diff', '--name-only', state.baseCommit, commit, '--', '.', ':!.crew']).split('\n').filter(Boolean).length;
-  return { attempt, commit, status, files };
+  git(ctx.ws, ['-c', 'user.name=crew', '-c', 'user.email=crew@localhost', 'commit', '-q', '--allow-empty', '-m', message]);
+  return { commit: git(ctx.ws, ['rev-parse', 'HEAD']).trim(), branch, result: asked.result };
 }
 
-export function verify(ctx, attempt) {
+const filesBetween = (ws, from, to) => git(ws, ['diff', '--name-only', from, to, '--', '.', ':!.crew']).split('\n').filter(Boolean);
+
+// Each attempt is a commit on top of the one before.
+export async function treat(ctx, attempt) {
   const { state, cfg } = ctx;
+  state.attempts ??= [];
+  const start = attempt === 1 ? state.baseCommit : state.attempts[attempt - 2].commit;
+  const prompt = treatPrompt({ spec: state.case, project: cfg.project, timeOfDeath: state.timeOfDeath, feedback: state.feedback, notes: state.previousNotes });
+  const made = await workOnBranch(ctx, { role: 'treat', start, prompt, message: `crew attempt ${attempt}` });
+  if (made.reason) {
+    end(ctx, 'unsolved', made.reason);
+    return { limit: made.reason };
+  }
+  const { commit, branch } = made;
+  const { status, exitCode, stdout } = made.result;
+  state.attempts[attempt - 1] = { attempt, branch, commit, status, exitCode, summary: replyText(stdout) };
+  return { attempt, commit, status, files: filesBetween(ctx.ws, state.baseCommit, commit).length };
+}
+
+// Does this commit really fix the bug? Returns { changedFiles, failure }: no failure means it does.
+function testCommit(ctx, commit) {
+  const { state, cfg } = ctx;
+  checkoutClean(ctx.ws, commit);
+  const changedFiles = git(ctx.ws, ['diff', '--name-only', state.baseCommit, commit]).split('\n').filter(Boolean);
+  if (changedFiles.some((f) => f.startsWith('test/'))) return { changedFiles, failure: 'do not change test files (nothing under test/ may be changed, added or deleted)' };
+  const repro = reproOnce(cfg.project, ctx.ws, state.case);
+  if (repro.code !== 0) return { changedFiles, failure: `repro test did not pass (exit ${repro.code}):\n${repro.output}` };
+  return { changedFiles, failure: runExisting(cfg.project, ctx.ws).failure };
+}
+
+const fixOf = (ctx, { commit, branch }, changedFiles) => ({ commit, branch, changedFiles, diff: fixDiff(ctx.ws, ctx.state.baseCommit, commit) });
+
+export function verify(ctx, attempt) {
+  const { state } = ctx;
   const made = state.attempts?.[attempt - 1];
   if (!made) return { skipped: 'no attempt to verify' };
-  checkoutClean(ctx.ws, made.commit);
-  const changedFiles = git(ctx.ws, ['diff', '--name-only', state.baseCommit, made.commit]).split('\n').filter(Boolean);
-  let failure = changedFiles.some((f) => f.startsWith('test/')) ? 'do not change test files (nothing under test/ may be changed, added or deleted)' : undefined;
+  const { changedFiles, failure } = testCommit(ctx, made.commit);
   if (!failure) {
-    const repro = reproOnce(cfg.project, ctx.ws, state.case);
-    if (repro.code !== 0) failure = `repro test did not pass (exit ${repro.code}):\n${repro.output}`;
-  }
-  if (!failure) failure = runExisting(cfg.project, ctx.ws).failure;
-  if (!failure) {
-    state.fix = { commit: made.commit, branch: made.branch, changedFiles, diff: fixDiff(ctx.ws, state.baseCommit, made.commit) };
+    state.fix = fixOf(ctx, made, changedFiles);
     state.feedback = undefined;
     end(ctx, 'solved', `fixed on attempt ${attempt}`);
     return { verified: true };
@@ -185,6 +203,42 @@ export function verify(ctx, attempt) {
   ctx.log('verify.failed', { attempt, failure: tail(failure, 400) });
   if (attempt >= MAX_ATTEMPTS) end(ctx, 'unsolved', `verification failed after ${MAX_ATTEMPTS - 1} retries`);
   return { verified: false, attempt };
+}
+
+// "NOSONAR" in a new line would make the gate pass without fixing anything.
+const hidesFinding = (ws, from, to) => /^\+.*NOSONAR/im.test(git(ws, ['diff', '--unified=0', from, to, '--', '.', ':!.crew']));
+
+function judgeGateFix(ctx, start, commit) {
+  if (filesBetween(ctx.ws, start, commit).length === 0) return { result: 'NO_CHANGE' };
+  if (hidesFinding(ctx.ws, start, commit)) return { result: 'HID_FINDING' };
+  const { changedFiles, failure } = testCommit(ctx, commit);
+  return failure ? { result: 'BROKE_TESTS', reason: tail(failure, 400) } : { result: 'APPLIED', changedFiles };
+}
+
+// Once, when SonarQube did not accept the fix: Tirion gets the findings. The tested fix stays the fix
+// unless the new code passes the same tests. The attempts are not touched, so the confidence stays the same.
+export async function gateFix(ctx) {
+  const { state, cfg } = ctx;
+  if (state.gate?.status !== 'FAILED') return { skipped: 'the gate did not fail' };
+  const findings = findingLines(state.gate);
+  if (findings.length === 0) return { skipped: 'SonarQube gave no findings to work on' };
+  const timeLeft = cfg.limits.wallMs - ctx.elapsedMs();
+  if (timeLeft < cfg.limits.tirionTimeoutSecs * 1000 + RESERVE_MS) {
+    state.gateFix = { result: 'NOT_DONE', reason: 'not enough time left in this case' };
+    return state.gateFix;
+  }
+  const { fix } = state;
+  ctx.log('gate.fix_requested', { prUrl: state.gate.prUrl, sha: state.gate.sha, findings: findings.length });
+  const made = await workOnBranch(ctx, { role: 'gate-fix', start: fix.commit, prompt: gateFixPrompt({ spec: state.case, project: cfg.project, findings }), message: 'crew gate fix' });
+  const { changedFiles, ...judged } = made.reason ? { result: 'NOT_DONE', reason: made.reason } : judgeGateFix(ctx, fix.commit, made.commit);
+  state.gateFix = { ...judged, commit: made.commit, previousCommit: fix.commit, summary: made.result && replyText(made.result.stdout) };
+  if (judged.result === 'APPLIED') {
+    state.fix = fixOf(ctx, made, changedFiles);
+  } else {
+    checkoutClean(ctx.ws, fix.commit);
+    git(ctx.ws, ['branch', '-q', '-f', fix.branch, fix.commit]);
+  }
+  return { ...judged, commit: made.commit };
 }
 
 const VERDICT = /VERDICT:\s*(HOLDS|BROKEN)/i;
