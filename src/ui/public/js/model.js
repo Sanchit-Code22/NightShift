@@ -127,9 +127,16 @@ export function resumeNote({ data = {} }) {
 }
 
 // The screen an address stands for. #/morning is another name for #/report.
+export const RUN_ID = /^case-\d{3}-\d{14}$/;
+export const CASE_ID = /^case-\d{3}$/;
+
 export function parseRoute(hash) {
-  const run = /^#\/run\/(case-\d{3}-\d{14})$/.exec(hash);
-  if (run) return { name: 'run', runId: run[1] };
+  const text = String(hash);
+  const run = /^#\/run\/([^/]*)$/.exec(text);
+  if (run) return RUN_ID.test(run[1]) ? { name: 'run', runId: run[1] } : { name: 'notfound' };
+  const known = /^#\/case\/([^/]*)$/.exec(text);
+  if (known) return CASE_ID.test(known[1]) ? { name: 'case', caseId: known[1] } : { name: 'notfound' };
+  if (text.startsWith('#/run/') || text.startsWith('#/case/')) return { name: 'notfound' };
   if (hash === '#/runs') return { name: 'runs' };
   if (hash === '#/crew') return { name: 'crew' };
   return { name: hash === '#/report' || hash === '#/morning' ? 'report' : 'live' };

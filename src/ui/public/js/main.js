@@ -4,12 +4,12 @@ import { renderDetail } from './detail.js';
 import { el, swap } from './dom.js';
 import { icon } from './icons.js';
 import { createLive } from './live.js';
-import { parseRoute, representativeRun } from './model.js';
+import { parseRoute, representativeRun, RUN_ID } from './model.js';
 import { renderReport, renderRuns, tickReport } from './report.js';
 
 const $ = (selector) => document.querySelector(selector);
 const view = $('#view');
-const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew' };
+const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew', notfound: 'Not found', case: 'Case' };
 let live;
 let shown = '';
 let generation = 0;
@@ -21,7 +21,12 @@ async function getJson(url) {
   return response.json();
 }
 
-const getRun = (runId) => getJson(`/api/runs/${encodeURIComponent(runId)}`);
+function runUrl(runId, suffix = '') {
+  if (typeof runId !== 'string' || !RUN_ID.test(runId)) throw new Error('Not a run id');
+  return `/api/runs/${encodeURIComponent(runId)}${suffix}`;
+}
+
+const getRun = (runId) => getJson(runUrl(runId));
 
 // A run's detail is fetched again only when its summary changed.
 const cache = new Map();
@@ -81,6 +86,10 @@ function draw(data, render) {
 }
 
 async function showPage(route, isCurrent) {
+  if (route.name === 'notfound' || route.name === 'case') {
+    view.replaceChildren(el('div', { class: 'callout danger', role: 'alert' }, icon('alert-triangle', 'danger'), 'Not found. Check the address, or open the Runs page.'));
+    return;
+  }
   const [runs, cases] = await Promise.all([getJson('/api/runs'), getJson('/api/cases')]);
   if (!isCurrent()) return;
   crewStatus(runs);
@@ -89,7 +98,7 @@ async function showPage(route, isCurrent) {
     return;
   }
   if (route.name === 'run') {
-    const [detail, transcripts] = await Promise.all([getRun(route.runId), getJson(`/api/runs/${encodeURIComponent(route.runId)}/tirion`)]);
+    const [detail, transcripts] = await Promise.all([getRun(route.runId), getJson(runUrl(route.runId, '/tirion'))]);
     const data = { ...detail, transcripts };
     if (isCurrent()) draw(data, () => renderDetail(view, data));
     return;
@@ -119,6 +128,12 @@ function failure(route, error) {
   return el('div', { class: 'callout danger', role: 'alert' }, icon('alert-triangle', 'danger'), `Could not load this page: ${error.message}. ${fix}`);
 }
 
+function showError(error) {
+  live = undefined;
+  shown = '';
+  view.replaceChildren(failure(parseRoute(location.hash), error));
+}
+
 async function refresh() {
   const route = parseRoute(location.hash);
   const mine = ++generation;
@@ -136,7 +151,7 @@ async function refresh() {
 function refreshSoon() {
   pending ??= setTimeout(() => {
     pending = undefined;
-    refresh();
+    refresh().catch(showError);
   }, 300);
 }
 
@@ -152,7 +167,7 @@ function navigate() {
   shown = '';
   live = undefined;
   view.replaceChildren(skeleton());
-  refresh();
+  refresh().catch(showError);
 }
 
 function connection(text, tone) {
