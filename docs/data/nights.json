@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "nights": [
+    {
+      "date": "2026-12-21",
+      "file": "nights/2026-12-21.json",
+      "startedAt": "2026-12-21T19:20:13.987Z",
+      "endedAt": "2026-12-21T19:23:42.267Z",
+      "solved": 1,
+      "unsolved": 0,
+      "unfinished": 0,
+      "failedRuns": 1,
+      "tirionRuns": 5,
+      "cutOffs": 0,
+      "activeMs": 71228
+    }
+  ]
+}

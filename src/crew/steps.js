@@ -10,7 +10,7 @@ import { tail, writeFileAtomic } from './files.js';
 import { anyRequests, mergePermissions, parsePermissions } from './permissions.js';
 import { secondOpinionPrompt, treatPrompt } from './prompts.js';
 import { checkoutClean, cleanTree, removeProbe, reproOnce, runExisting, writeRepro } from './project.js';
-import { buildReport } from './report.js';
+import { buildReport, fixDiff } from './report.js';
 import { callTirion } from './tirion.js';
 
 export const MAX_ATTEMPTS = 3; // the first fix and 2 retries
@@ -175,7 +175,7 @@ export function verify(ctx, attempt) {
   }
   if (!failure) failure = runExisting(cfg.project, ctx.ws).failure;
   if (!failure) {
-    state.fix = { commit: made.commit, branch: made.branch, changedFiles };
+    state.fix = { commit: made.commit, branch: made.branch, changedFiles, diff: fixDiff(ctx.ws, state.baseCommit, made.commit) };
     state.feedback = undefined;
     end(ctx, 'solved', `fixed on attempt ${attempt}`);
     return { verified: true };

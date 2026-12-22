@@ -14,6 +14,7 @@
     "prepare-crew": "node src/crew.js prepare",
     "nightly": "node src/crew.js nightly",
     "shift": "node src/crew.js nightly --until=06:00",
+    "nights": "node src/crew.js nights",
     "verify-log": "node src/crew.js verify-log",
     "seal": "node src/crew.js seal",
     "unseal": "node src/crew.js unseal",

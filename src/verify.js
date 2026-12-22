@@ -5,9 +5,9 @@
 //  3. add the fix's new spec tests: they must FAIL with an output mismatch
 //  4. build the FIX commit: the same tests must PASS
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { run } from './util.js';
+import { git, run } from './util.js';
 
 const HARNESS = join(dirname(fileURLToPath(import.meta.url)), 'spec-harness.js');
 
@@ -21,10 +21,17 @@ function tail(text, n = 400) {
   return text.trim().slice(-n);
 }
 
-// Export a commit (or only one path of it) into dest.
-function extractTree(repo, sha, dest, path = '.') {
+// Export a commit (or only one path of it) into dest, with git alone (no sh or tar).
+export function extractTree(repo, sha, dest, path = '.') {
   mkdirSync(dest, { recursive: true });
-  return run('sh', ['-c', 'git -C "$1" archive "$2" -- "$4" | tar -x -C "$3"', 'sh', repo, sha, dest, path]);
+  const gitDir = git(repo, ['rev-parse', '--absolute-git-dir']).trim();
+  // A separate index file: the index of the source repo is never touched.
+  const index = `${resolve(dest)}.index`;
+  try {
+    return run('git', [`--git-dir=${gitDir}`, `--work-tree=${resolve(dest)}`, 'checkout', '-q', '-f', sha, '--', path], { cwd: dest, env: { GIT_INDEX_FILE: index } });
+  } finally {
+    rmSync(index, { force: true });
+  }
 }
 
 // npm ci without install scripts, then marked's fast build.
