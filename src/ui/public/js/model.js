@@ -389,6 +389,8 @@ const EVENT_ICONS = {
   'bisect.result': ['git-commit', 'neutral'],
   'verify.failed': ['x-circle', 'danger'],
   'report.written': ['file-text', 'neutral'],
+  'shift.case_failed': ['x-circle', 'danger'],
+  'shift.stopped': ['x-circle', 'danger'],
 };
 
 // [icon name, colour token] of an event.

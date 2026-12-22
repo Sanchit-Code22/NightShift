@@ -158,6 +158,18 @@ test('serves the crew figures and only the reply of a saved Tirion call', async 
   assert.equal(stats.find((s) => s.id === 'surgeon').cases, 1);
 });
 
+test('serves shift logs and checks their ids like run ids', async () => {
+  const shiftId = 'shift-20260101000000';
+  appendEvent(join(root, 'runs', `${shiftId}.jsonl`), 'shift.started', { cases: 1 });
+  const [shift] = await getJson('/api/shifts');
+  assert.deepEqual([shift.shiftId, shift.events[0].event, shift.log.ok], [shiftId, 'shift.started', true]);
+  assert.equal((await getJson(`/api/shifts/${shiftId}`)).shiftId, shiftId);
+  assert.equal((await get('/api/shifts/shift-20990101000000')).status, 404);
+  for (const bad of ['%2e%2e', 'shift-1', RUN, `${shiftId}%2f..`]) assert.equal((await get(`/api/shifts/${bad}`)).status, 400, bad);
+  assert.equal((await get(`/api/runs/${shiftId}`)).status, 400);
+  assert.equal((await getJson('/api/runs')).some((r) => r.runId === shiftId), false);
+});
+
 test('/api/stream sends an appended event and heartbeats', async () => {
   const controller = new AbortController();
   const response = await fetch(`http://${HOST}:${port}/api/stream`, { signal: controller.signal });

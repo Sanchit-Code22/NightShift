@@ -38,6 +38,9 @@ export const badge = (iconName, tone, text) => el('span', { class: 'badge' }, ic
 
 export const statusBadge = (status) => badge(...(STATUS_STYLE[status] ?? STATUS_STYLE.queued), STATUS_WORDS[status] ?? status);
 
+// Marks a run of the shift's second round.
+export const tryBadge = (run) => (run?.round === 2 ? el('span', { class: 'tag' }, '2nd try') : undefined);
+
 export function verdictBadge(second) {
   if (!second) return el('span', { class: 'muted' }, 'Not asked');
   const word = VERDICT_WORDS[second.verdict] ?? second.verdict;

@@ -1,7 +1,7 @@
 // Live: the crew on shift, what runs now, the night's timeline, the cases and the activity feed.
 import { avatar, who } from './avatar.js';
 import { WORKERS } from './crew.js';
-import { clock, el, empty, panel, row, runLink, statusBadge, swap, table, td, time } from './dom.js';
+import { clock, el, empty, panel, row, runLink, statusBadge, swap, table, td, time, tryBadge } from './dom.js';
 import { icon } from './icons.js';
 import { caseCounts, caseRows, doingLine, elapsedMs, eventIcon, formatMs, idleLine, laneTrace, liveAxis, MAX_ATTEMPTS, shortMs, stepKey, STEPS } from './model.js';
 import { createSky } from './shiftsky.js';
@@ -74,7 +74,7 @@ function casesTable(rows, now) {
       row(
         run?.runId,
         id,
-        td(run ? runLink(run.runId, id) : id, 'mono'),
+        td(run ? [runLink(run.runId, id), tryBadge(run)] : id, 'mono'),
         td(statusBadge(run?.outcome ?? 'queued')),
         td(run ? stepLabel(run.step) : '–'),
         td(run?.attempts ?? '–', 'num'),
@@ -94,7 +94,7 @@ function feedItem({ runId, caseId, entry, reopened }) {
     {},
     avatar(line.member, 16),
     el('span', { class: tone === 'danger' ? 'tone-danger' : undefined }, el('strong', {}, line.name), ` ${line.text}`),
-    el('a', { class: 'mono', href: `#/run/${runId}` }, caseId),
+    caseId ? el('a', { class: 'mono', href: `#/run/${runId}` }, caseId) : el('span', { class: 'mono muted' }, 'shift'),
     el('time', { datetime: entry.ts, class: 'mono muted' }, clock(entry.ts, true)),
   );
 }
@@ -187,6 +187,7 @@ export function createLive() {
       const finishedAt = events.findIndex((e) => e.event === 'run.finished');
       return events.map((entry, i) => ({ runId: run.runId, caseId: run.caseId, entry, reopened: finishedAt >= 0 && i > finishedAt }));
     });
+    for (const { shiftId, events } of data.shifts ?? []) entries.push(...events.map((entry) => ({ runId: shiftId, entry })));
     entries.sort((a, b) => a.entry.ts.localeCompare(b.entry.ts) || a.entry.seq - b.entry.seq);
     for (const item of entries.slice(-FEED_SIZE)) {
       const id = `${item.runId}:${item.entry.seq}`;

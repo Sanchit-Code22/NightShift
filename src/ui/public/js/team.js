@@ -199,7 +199,18 @@ const SENTENCES = {
   },
   'verify.failed': (d) => `rejected attempt ${d.attempt ?? 1}: ${rejection(d.failure)}`,
   'report.written': (d, c) => `wrote the report on ${c}`,
+  'shift.started': (d) => `started the night shift: ${cases(d.cases)}, until ${d.untilLocal}`,
+  'shift.round': (d) => {
+    if (d.round === 2) return `started round 2: ${d.cases} unsolved ${d.cases === 1 ? 'case gets' : 'cases get'} a second try`;
+    return `started round ${d.round}: ${cases(d.cases)}`;
+  },
+  'shift.deadline': (d) => `stopped starting new cases: ${d.minutesLeft} ${d.minutesLeft === 1 ? 'minute' : 'minutes'} left`,
+  'shift.case_failed': (d) => `could not run ${d.caseId}: ${short(d.error)}`,
+  'shift.stopped': (d) => `stopped the shift: ${short(d.reason)}`,
+  'shift.finished': ({ totals }) => `finished the shift: ${totals?.solved ?? 0} solved, ${totals?.unsolved ?? 0} unsolved, ${totals?.stopped ?? 0} stopped`,
 };
+
+const cases = (n) => `${n} ${n === 1 ? 'case' : 'cases'}`;
 
 // One activity line: who did it and what. reopened: the run had finished before this resume.
 export function teamLine(entry, caseId, reopened = false) {

@@ -55,6 +55,7 @@ npm run seal                          # lock answers/ into answers.sealed, remov
 npm run crew -- run case-003          # run one case (--tirion=PATH picks the tirion binary)
 npm run crew -- run --resume <run-id> # continue a killed run from its last checkpoint
 npm run nightly                       # run every case that is not finished (resumes unfinished runs)
+npm run shift                         # night shift: nightly, then one second try per unsolved case, until 06:00
 npm run verify-log -- <run-id>        # check the hash chain of runs/<run-id>.jsonl
 npm run unseal                        # morning: bring answers/ back
 npm run grade -- <run-id>             # hidden tests, file overlap, time of death, audit -> reports/<id>.md

@@ -4,8 +4,8 @@ import { createReadStream } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isRunId } from '../crew/ids.js';
-import { listCases, listRuns, nightSummary, runDetail, runTranscripts, safePath, teamStats } from './data.js';
+import { isRunId, isShiftId } from '../crew/ids.js';
+import { listCases, listRuns, listShifts, nightSummary, runDetail, runTranscripts, safePath, shiftDetail, teamStats } from './data.js';
 import { createTail } from './stream.js';
 
 export const HOST = '127.0.0.1';
@@ -46,18 +46,18 @@ function sendStatic(res, path) {
   createReadStream(file).pipe(res);
 }
 
-function sendRun(res, root, segment, read) {
-  let runId;
+function sendRun(res, root, segment, read, [valid, name] = [isRunId, 'run']) {
+  let id;
   try {
-    runId = decodeURIComponent(segment);
+    id = decodeURIComponent(segment);
   } catch {
-    runId = undefined;
+    id = undefined;
   }
-  if (!isRunId(runId)) {
-    sendJson(res, 400, { error: 'invalid run id' });
+  if (!valid(id)) {
+    sendJson(res, 400, { error: `invalid ${name} id` });
     return;
   }
-  const detail = read(root, runId);
+  const detail = read(root, id);
   if (detail) sendJson(res, 200, detail);
   else notFound(res);
 }
@@ -84,16 +84,19 @@ const LISTS = new Map([
   ['/api/cases', listCases],
   ['/api/summary', nightSummary],
   ['/api/crew', teamStats],
+  ['/api/shifts', listShifts],
 ]);
 
 function route(req, res, { root, tail, heartbeatMs }) {
   const path = req.url.split('?', 1)[0];
   const run = /^\/api\/runs\/([^/]+)(\/tirion)?$/.exec(path);
+  const shift = /^\/api\/shifts\/([^/]+)$/.exec(path);
   if (!isLocalHost(req)) sendJson(res, 403, { error: 'forbidden host' });
   else if (req.method !== 'GET') sendJson(res, 405, { error: 'read-only: only GET is allowed' });
   else if (LISTS.has(path)) sendJson(res, 200, LISTS.get(path)(root));
   else if (path === '/api/stream') openStream(res, tail, heartbeatMs);
   else if (run) sendRun(res, root, run[1], run[2] ? runTranscripts : runDetail);
+  else if (shift) sendRun(res, root, shift[1], shiftDetail, [isShiftId, 'shift']);
   else sendStatic(res, path);
 }
 

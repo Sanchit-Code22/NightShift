@@ -1,6 +1,6 @@
 // Morning report: the night in one paragraph, four numbers and a table. Also the list of all runs.
 import { performance } from './crew-page.js';
-import { badge, el, empty, logBadge, row, runLink, statusBadge, swap, table, td, time, verdictBadge } from './dom.js';
+import { badge, el, empty, logBadge, row, runLink, statusBadge, swap, table, td, time, tryBadge, verdictBadge } from './dom.js';
 import { filterGroup, formatMs, morningLine, reportStats, shiftDay, sortDetails, summarySentence, summaryText, timeOfDeathLabel } from './model.js';
 import { createSky } from './shiftsky.js';
 import { shiftWindow } from './sky.js';
@@ -32,12 +32,12 @@ function resultsRow({ run, state, confidence }) {
   return row(
     run.runId,
     run.caseId,
-    td(runLink(run.runId, run.caseId), 'mono'),
+    td([runLink(run.runId, run.caseId), tryBadge(run)], 'mono'),
     td(statusBadge(run.outcome)),
     td(el('span', { class: 'score' }, el('span', { class: 'mono' }, run.confidence ?? '–'), scoreBar(confidence)), 'num'),
     td(state?.timeOfDeath ? el('span', { class: found ? 'mono' : 'tone-warning' }, timeOfDeathLabel(state.timeOfDeath)) : el('span', { class: 'muted' }, '–')),
     td(verdictBadge(state?.secondOpinion)),
-    td(run.attempts, 'num'),
+    td(run.attempts ?? state?.attempts?.length ?? '–', 'num'),
     td(formatMs(run.activeMs), 'num'),
     td(run.log.ok ? badge('shield-check', 'success', el('span', { class: 'sr-only' }, 'Chain intact')) : badge('shield-check', 'danger', 'Broken')),
   );
@@ -146,7 +146,7 @@ export function renderRuns(container, runs) {
     row(
       r.runId,
       r.runId,
-      td(runLink(r.runId), 'mono'),
+      td([runLink(r.runId), tryBadge(r)], 'mono'),
       td(statusBadge(r.outcome)),
       td(r.confidence ?? '–', 'num'),
       td(r.startedAt ? shiftDay(r.startedAt) : '–'),

@@ -74,6 +74,19 @@ test('feed lines name the member', () => {
   assert.equal(line(ev('run.resumed', { fromSuperstep: 3 }), true), 'Coordinator opened case-007 again');
 });
 
+test('shift events are the Coordinator speaking', () => {
+  const line = (event, data) => {
+    const l = teamLine(ev(event, data));
+    return `${l.name} ${l.text}`;
+  };
+  assert.equal(line('shift.round', { round: 2, cases: 7 }), 'Coordinator started round 2: 7 unsolved cases get a second try');
+  assert.equal(line('shift.round', { round: 2, cases: 1 }), 'Coordinator started round 2: 1 unsolved case gets a second try');
+  assert.equal(line('shift.round', { round: 1, cases: 48 }), 'Coordinator started round 1: 48 cases');
+  assert.equal(line('shift.deadline', { minutesLeft: 35 }), 'Coordinator stopped starting new cases: 35 minutes left');
+  assert.equal(line('shift.started', { cases: 48, untilLocal: '06:00' }), 'Coordinator started the night shift: 48 cases, until 06:00');
+  assert.equal(line('shift.stopped', { reason: 'model unavailable' }), 'Coordinator stopped the shift: model unavailable');
+});
+
 test('figures are counted from the runs', () => {
   const stats = new Map(crewStats([{ run, state, events }]).map((s) => [s.id, s]));
   assert.equal(stats.get('surgeon').figure, 'Fixes accepted on first attempt 0/1');

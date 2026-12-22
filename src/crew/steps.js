@@ -147,7 +147,7 @@ export async function treat(ctx, attempt) {
   git(ctx.ws, ['checkout', '-q', '-f', '-B', branch, start]);
   cleanTree(ctx.ws);
   writeRepro(ctx.ws, cfg.project, state.case);
-  const prompt = treatPrompt({ spec: state.case, project: cfg.project, timeOfDeath: state.timeOfDeath, feedback: state.feedback });
+  const prompt = treatPrompt({ spec: state.case, project: cfg.project, timeOfDeath: state.timeOfDeath, feedback: state.feedback, notes: state.previousNotes });
   const asked = await askTirion(ctx, 'treat', prompt);
   if (asked.reason) {
     end(ctx, 'unsolved', asked.reason);

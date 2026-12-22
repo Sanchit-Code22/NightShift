@@ -21,7 +21,7 @@ const RULES = [
   '- Do not change test files.',
 ].join('\n');
 
-export function treatPrompt({ spec, project, timeOfDeath, feedback }) {
+export function treatPrompt({ spec, project, timeOfDeath, feedback, notes }) {
   const parts = [
     'ROLE: treat',
     'There is a bug in the project in the current folder (a git checkout). Fix it in the source code.',
@@ -29,6 +29,7 @@ export function treatPrompt({ spec, project, timeOfDeath, feedback }) {
     `A repro test is in .crew/repro.mjs. Build with "${project.build.join(' ')}", then run "node .crew/repro.mjs". It must exit 0 when the bug is fixed. All existing tests must keep passing.`,
   ];
   if (timeOfDeath?.commit) parts.push(`The bug first appeared in commit ${timeOfDeath.commit} ("${timeOfDeath.subject}").`);
+  if (notes) parts.push(`Notes from the previous attempt (an earlier run that did not solve this; its changes are not in this folder):\n${fence(notes)}`);
   if (feedback) parts.push(`Your previous fix was checked and failed:\n${fence(feedback)}\nImprove it.`);
   parts.push(RULES, 'When done, reply with a short description of the cause and your fix.');
   return parts.join('\n\n');

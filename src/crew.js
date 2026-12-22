@@ -5,6 +5,8 @@
 //   node src/crew.js run <case-id>              run one case
 //   node src/crew.js run --resume <run-id>      continue a killed run from its last checkpoint
 //   node src/crew.js nightly                    run every case that is not finished
+//   node src/crew.js nightly --until=HH:MM      night shift: the same, then a second try for unsolved
+//                                               cases, until the next HH:MM (local time)
 //   node src/crew.js verify-log <run-id>        check the hash chain of runs/<run-id>.jsonl
 //   node src/crew.js seal | unseal              lock / unlock answers/ (passphrase typed with no echo)
 //   node src/crew.js grade <run-id>             morning grade and audit (after unseal)
@@ -14,18 +16,19 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { run } from './util.js';
-import { assertCaseId, assertRunId, isCaseId, workspacePath } from './crew/ids.js';
+import { assertCaseId, assertRunId, isCaseId, isShiftId, workspacePath } from './crew/ids.js';
 import { loadConfig } from './crew/config.js';
 import { gradeRun, writeGrade } from './crew/grade.js';
 import { verifyLog } from './crew/log.js';
 import { readPassphrase, sealProject, unsealProject } from './crew/seal.js';
+import { shift, summaryOf } from './crew/shift.js';
 import { nightly, runCase, runPaths } from './crew/workflow.js';
 
-// "--resume ID" is the same as "--resume=ID".
+// "--resume ID" is the same as "--resume=ID", and "--until HH:MM" as "--until=HH:MM".
 export function normalizeArgs(argv) {
   const out = [];
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--resume' && argv[i + 1] && !argv[i + 1].startsWith('--')) out.push(`--resume=${argv[++i]}`);
+    if (['--resume', '--until'].includes(argv[i]) && argv[i + 1] && !argv[i + 1].startsWith('--')) out.push(`${argv[i]}=${argv[++i]}`);
     else out.push(argv[i]);
   }
   return out;
@@ -49,6 +52,17 @@ async function newPassphrase() {
   return first;
 }
 
+async function runShift(cfg, until) {
+  try {
+    const done = await shift(cfg, { until });
+    console.log(summaryOf(done));
+    if (done.totals.failed > 0) process.exitCode = 1;
+  } catch (error) {
+    if (error.shift) console.log(summaryOf(error.shift));
+    throw error;
+  }
+}
+
 async function main(rawArgs) {
   const argv = normalizeArgs(rawArgs);
   const [command, ...rest] = argv.filter((a) => !a.startsWith('--') || a === '--resume');
@@ -68,11 +82,14 @@ async function main(rawArgs) {
       process.exitCode = state.error ? 1 : 0;
       return undefined;
     }
-    case 'nightly':
+    case 'nightly': {
+      const until = flags.find((a) => a === '--until' || a.startsWith('--until='));
+      if (until !== undefined) return runShift(cfg, until.slice('--until='.length));
       console.log(JSON.stringify(await nightly(cfg), null, 2));
       return undefined;
+    }
     case 'verify-log': {
-      const result = verifyLog(runPaths(cfg.root, assertRunId(rest[0])).log);
+      const result = verifyLog(runPaths(cfg.root, isShiftId(rest[0]) ? rest[0] : assertRunId(rest[0])).log);
       console.log(JSON.stringify(result));
       process.exitCode = result.ok ? 0 : 1;
       return undefined;

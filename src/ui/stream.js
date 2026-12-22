@@ -1,7 +1,7 @@
-// Follows runs/*.jsonl and hands every newly appended line to the listeners.
+// Follows runs/*.jsonl (runs and shifts) and hands every newly appended line to the listeners.
 // fs.watch gives speed; polling covers the file systems where it misses changes.
 import { closeSync, existsSync, openSync, readSync, readdirSync, statSync, watch } from 'node:fs';
-import { insideOrThrow, isRunId } from '../crew/ids.js';
+import { insideOrThrow, isRunId, isShiftId } from '../crew/ids.js';
 import { parseEvents, safePath } from './data.js';
 
 const EXT = '.jsonl';
@@ -26,7 +26,7 @@ export function createTail(root, { pollMs = 1000 } = {}) {
   function logs() {
     if (!existsSync(runsDir)) return [];
     return readdirSync(runsDir)
-      .filter((name) => name.endsWith(EXT) && isRunId(name.slice(0, -EXT.length)))
+      .filter((name) => name.endsWith(EXT) && [isRunId, isShiftId].some((valid) => valid(name.slice(0, -EXT.length))))
       .map((name) => ({ runId: name.slice(0, -EXT.length), path: safePath(root, 'runs', name) }))
       .filter((log) => log.path);
   }

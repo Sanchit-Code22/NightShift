@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { confidence } from '../crew/confidence.js';
 import { DEFAULT_LIMITS } from '../crew/config.js';
-import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId } from '../crew/ids.js';
+import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId, isShiftId } from '../crew/ids.js';
 import { verifyLog } from '../crew/log.js';
 import { crewStats } from './public/js/team.js';
 import { attemptCount, currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
@@ -98,6 +98,7 @@ function summarizeRun(root, runId, now) {
     updatedAt: events.at(-1)?.ts ?? null,
     activeMs: state?.carriedMs ?? 0,
     attempts: attemptCount(state, events),
+    round: state?.round === 2 ? 2 : 1,
     limits: { wallMs: DEFAULT_LIMITS.wallMs, tirionRuns: DEFAULT_LIMITS.tirionRuns },
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),
@@ -110,6 +111,22 @@ function summarizeRun(root, runId, now) {
 
 export function listRuns(root, now = Date.now()) {
   return runIds(root).map((runId) => summarizeRun(root, runId, now));
+}
+
+export function shiftIds(root) {
+  const names = listDir(root, 'runs').filter((name) => name.endsWith('.jsonl')).map((name) => name.slice(0, -'.jsonl'.length));
+  return names.filter(isShiftId).sort((a, b) => b.localeCompare(a));
+}
+
+// The log of one shift, or undefined when there is no such shift.
+export function shiftDetail(root, shiftId) {
+  if (!shiftIds(root).includes(shiftId)) return undefined;
+  return { shiftId, events: parseEvents(readText(root, 'runs', `${shiftId}.jsonl`)), log: checkLog(root, shiftId) };
+}
+
+// The newest shifts, enough for the activity feed.
+export function listShifts(root) {
+  return shiftIds(root).slice(0, 3).map((id) => shiftDetail(root, id)).filter(Boolean);
 }
 
 // Everything about one run, or undefined when there is no such run.

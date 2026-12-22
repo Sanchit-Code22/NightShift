@@ -105,11 +105,13 @@ async function showPage(route, isCurrent) {
     draw({ details, summary }, () => renderReport(view, { summary, details, runs }));
     return;
   }
+  const shifts = await getJson('/api/shifts');
+  if (!isCurrent()) return;
   if (!live) {
     live = createLive();
     view.replaceChildren(live.root);
   }
-  live.update({ cases, details });
+  live.update({ cases, details, shifts });
 }
 
 function failure(route, error) {
