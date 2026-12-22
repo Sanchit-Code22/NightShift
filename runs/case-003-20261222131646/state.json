@@ -1,0 +1,138 @@
+{
+  "runId": "case-003-20261222131646",
+  "caseId": "case-003",
+  "carriedMs": 135048,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-003-20261222131646",
+      "commit": "4fa8094f015f82a60c30a71856a5564853d26958",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed: the repro passes, the 2229 spec tests and 408 unit tests pass, and `tsc` is clean. ESLint shows one warning in `src/Tokens.ts`, which I didn't edit.\n\n**Cause:** the pattern that trims the end of bare URLs (`_backpedal` in `src/rules.ts`) only accepted parentheses as simple, non-nested `(...)` pairs.\n- A nested `)` was left outside the link.\n- An unmatched `(` cut the link off before it.\n- An extra trailing `)` stayed in the link when it followed a matched pair or an earlier stray `)`.\n\n**Fix:**\n- **`src/rules.ts`:** the pattern now treats parentheses as ordinary characters and only trims trailing punctuation.\n- **`src/Tokenizer.ts`:** `url()` counts the parentheses in the whole match. It removes a trailing `)` only while there are more `)` than `(`, which is the GitHub Flavored Markdown rule.\n\nI also ran the backtracking check (`recheck`) on the changed pattern. It exited successfully but printed no verdict, so I don't count it as proof of safety. I didn't run the full `npm test` or benchmarks, and I added no tests because you asked me not to change test files."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-003",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+    "expectedOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\n\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\n\n<p><a href=\"http://example.com/a(b\">http://example.com/a(b</a></p>\n\n<p><a href=\"http://www.example.com/a(b\">www.example.com/a(b</a> c</p>\n\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n\n<p><a href=\"http://example.com/a)b(c\">http://example.com/a)b(c</a>)</p>\n",
+    "actualOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\n<p><a href=\"http://example.com/a\">http://example.com/a</a>(b</p>\n<p><a href=\"http://www.example.com/a\">www.example.com/a</a>(b c</p>\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n<p><a href=\"http://example.com/a)b(c)\">http://example.com/a)b(c)</a></p>\n"
+  },
+  "baseCommit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "f3636156ea0d00fbefe326d5243a285dd86fb14e",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "766397206a9425251023cc44220a2c6ad880ca0f",
+        "code": 1
+      },
+      {
+        "commit": "cab85edbec5c8b038588f72b9d44bd786502d271",
+        "code": 1
+      },
+      {
+        "commit": "966cede1975a3df8fb2255894c5c7611b161cc9f",
+        "code": 1
+      },
+      {
+        "commit": "8df34d2e1f65f8f04db35453c9f516b2b0a8563e",
+        "code": 1
+      },
+      {
+        "commit": "533e323c2587e10cfe71f5a284c3fac42d54f7d0",
+        "code": 1
+      },
+      {
+        "commit": "48ed3994ca8f4ec34820a4447a44514920217b8e",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "7b1842b3682323a117f8a557749351f8b5bcf6ce",
+        "code": 1
+      },
+      {
+        "commit": "998ba99848a9bef2b2e2a6306dea86dbb5838d74",
+        "code": 125
+      },
+      {
+        "commit": "211b9f9a201df6846c3943a403064ab9d13ac146",
+        "code": 125
+      },
+      {
+        "commit": "f4b6ef4b10fe531b92a30b4ebd9c0c1e3869d9ab",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "4fa8094f015f82a60c30a71856a5564853d26958",
+    "branch": "crew/case-003-20261222131646",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix with new inputs, and I'm writing up the results now.\n\n**What I ran**\n- **Build and tests:** `build:esbuild` succeeded, the repro passes, spec tests pass (2229/2229) and unit tests pass (408/408).\n- **Fuzzing:** 200,000 random inputs, compared with my own reference of the GFM trailing-punctuation and parenthesis rule (plus marked's trailing `'`, `\"` and `;`), gave 0 mismatches. The alphabet had no spaces or `<`, and outputs with no link weren't compared.\n- **Old vs new:** I compared hand-written edge cases against the pre-fix build.\n\n**Behaviour changes (all follow the expected rule, none counted as bugs)**\n- An unmatched `(` now stays in the link. For example, `*http://a.com/(*` links `http://a.com/(` inside `<em>`, and `www.a.com/)(` links the whole string.\n- ``http://a.com/a(`code` `` used to give a link to `a` followed by a code span. The whole string is now one link. A URL without the `(` already swallowed backticks this way before the fix.\n\n**Performance note**\n- On very long runs of alternating `).` or `.)`, the new code is about 2.3× slower than the old: 3.7 s against 1.5 s for 40,000 repeats (about 80 KB). Both grow quadratically, so this weakness was there before the fix.\n- Long runs of `)` alone got much faster (392 ms down to 1 ms).\n\nMy scripts are `.crew/probe/fuzz.mjs` and `.crew/probe/scale.mjs`; `fuzz.mjs` also writes a copy of the old build to `.crew/probe/old/`. The build rewrote the git-ignored files in `lib/`, and I changed no source or test files.\n\nVERDICT: HOLDS\n\nNo check is needed. The only file added after the spec and unit tests passed is `.crew/probe/scale.mjs`, a timing script that no build or test reads. It ran to completion with exit code 0, and no source or test files changed.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}
