@@ -18,6 +18,7 @@
     "unseal": "node src/crew.js unseal",
     "grade": "node src/crew.js grade",
     "e2e": "node test/e2e-case-003.js",
+    "console": "node src/ui/server.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

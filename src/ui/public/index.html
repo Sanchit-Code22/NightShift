@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Night Shift Console</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <header class="top">
+    <div class="brand">
+      <span class="lamp" aria-hidden="true"></span>
+      <div>
+        <h1>Night Shift Console</h1>
+        <p>Bug Autopsy Crew · forensic lab</p>
+      </div>
+    </div>
+    <nav aria-label="Screens">
+      <a href="#/live" data-nav="live">Live</a>
+      <a href="#/report" data-nav="report">Morning report</a>
+    </nav>
+    <output id="connection" class="connection">connecting</output>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <noscript><p>This console needs JavaScript.</p></noscript>
+</body>
+</html>

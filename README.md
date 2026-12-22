@@ -67,6 +67,20 @@ The run refuses to start while `answers/` or `work/marked` is readable. The crew
 
 After verify passes, run the SonarQube scanner on the files the fix changed (offline server or `sonar-scanner` against a local instance, never during the Tirion runs). A new bug, vulnerability or code smell on the changed lines would count as a failed check and be sent back to Tirion like a test failure (inside the same retry budget). The result would be added to the report and to the confidence formula as a new part.
 
+## Night Shift Console (Part 3)
+
+A local, read-only web view of the crew: live during the night, a morning report afterwards.
+
+```
+npm run console       # then open http://127.0.0.1:4317
+```
+
+- **Live:** one strip of 7 steps per case, a status line and an event ticker (Server-Sent Events).
+- **Morning report:** night totals, the log chain check of every run, one case card per case with confidence, repro output, time of death, second opinion and fix diff, and filters.
+- **Case detail:** click a run id for all its events and the rendered report.
+
+It binds to 127.0.0.1 only, reads only `runs/`, `reports/` and `cases/`, and never writes or runs commands. A run with no event for 15 minutes is shown as `interrupted`. Outcomes are counted once per case (a running run, else the newest finished one); time, Tirion runs and retries are summed over all runs.
+
 ## License
 
 MIT

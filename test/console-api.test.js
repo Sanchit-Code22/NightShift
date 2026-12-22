@@ -1,0 +1,160 @@
+// The console's API, on a random port over a temporary root with one synthetic run.
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { appendEvent } from '../src/crew/log.js';
+import { createConsoleServer, HOST } from '../src/ui/server.js';
+
+const RUN = 'case-001-20260101000000';
+const SECRET = 'SECRET-ANSWER';
+let root;
+let port;
+let close;
+
+function write(path, text) {
+  const full = join(root, path);
+  mkdirSync(join(full, '..'), { recursive: true });
+  writeFileSync(full, text);
+}
+
+const log = (event, data) => appendEvent(join(root, 'runs', `${RUN}.jsonl`), event, data);
+
+before(async () => {
+  root = mkdtempSync(join(tmpdir(), 'console-'));
+  write('answers/case-001.json', JSON.stringify({ fix: SECRET }));
+  write('answers.sealed', SECRET);
+  write('cases/case-001/case.json', JSON.stringify({ id: 'case-001', summary: 'it breaks', comparison: 'exact', input: 'x', fixCommit: SECRET }));
+  write(`runs/${RUN}/state.json`, JSON.stringify({ runId: RUN, caseId: 'case-001', finished: true, outcome: 'solved', reproduced: true, carriedMs: 4000, tirionRuns: 2, attempts: [{}], fix: { commit: 'abc', changedFiles: [] } }));
+  write('reports/case-001.md', `# Report: case-001\n\nRun: ${RUN}\n`);
+  log('run.started', { runId: RUN });
+  log('step.started', { step: 'treat-1' });
+  log('step.finished', { step: 'treat-1', ms: 5 });
+  log('run.finished', { outcome: 'solved' });
+  const app = createConsoleServer({ root, pollMs: 25, heartbeatMs: 40 });
+  close = app.close;
+  await new Promise((resolve) => app.server.listen(0, HOST, resolve));
+  port = app.server.address().port;
+});
+
+after(async () => {
+  await close();
+  rmSync(root, { recursive: true, force: true });
+});
+
+// http.request sends the path as written; fetch would clean up "..".
+function get(path, { method = 'GET', headers } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: HOST, port, path, method, headers }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => (body += chunk));
+      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+const getJson = async (path) => JSON.parse((await get(path)).body);
+
+test('lists runs with outcome, steps, confidence and log check', async () => {
+  const [run] = await getJson('/api/runs');
+  assert.equal(run.runId, RUN);
+  assert.equal(run.caseId, 'case-001');
+  assert.equal(run.outcome, 'solved');
+  assert.equal(run.tirionRuns, 2);
+  assert.equal(run.confidence, 65);
+  assert.equal(run.log.ok, true);
+  assert.deepEqual(
+    run.steps.map((s) => s.status),
+    ['skipped', 'skipped', 'skipped', 'done', 'skipped', 'skipped', 'skipped'],
+  );
+});
+
+test('gives the detail, the cases and the night totals', async () => {
+  const detail = await getJson(`/api/runs/${RUN}`);
+  assert.equal(detail.state.outcome, 'solved');
+  assert.equal(detail.events.length, 4);
+  assert.match(detail.report, /Report: case-001/);
+  assert.equal(detail.confidence.parts.length, 5);
+  assert.deepEqual(await getJson('/api/cases'), [{ id: 'case-001', summary: 'it breaks', comparison: 'exact' }]);
+  const summary = await getJson('/api/summary');
+  assert.equal(summary.solved, 1);
+  assert.equal(summary.totalMs, 4000);
+  assert.equal(summary.tirionRuns, 2);
+});
+
+test('serves the page with fixed content types', async () => {
+  for (const [path, type] of [['/', /text\/html/], ['/app.css', /text\/css/], ['/js/main.js', /text\/javascript/]]) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    assert.match(res.type, type);
+  }
+});
+
+test('refuses path traversal and unknown routes', async () => {
+  const paths = [
+    '/api/runs/..',
+    '/api/runs/%2e%2e',
+    '/api/runs/%2e%2e%2fanswers%2fcase-001.json',
+    '/api/runs/../../answers.sealed',
+    `/api/runs/${RUN}%2f..`,
+    '/api/runs/%zz',
+    '/../server.js',
+    '/%2e%2e/server.js',
+    '/js/../../server.js',
+    '/js/%2e%2e%2f%2e%2e%2fserver.js',
+    '/answers/case-001.json',
+    '/answers.sealed',
+    '/api/answers',
+    '/api/runs/case-001-20990101000000',
+  ];
+  for (const path of paths) {
+    const res = await get(path);
+    assert.ok([400, 404].includes(res.status), `${path} gave ${res.status}`);
+    assert.ok(!res.body.includes(SECRET), path);
+  }
+});
+
+test('never serves answers, not even through a link', async () => {
+  symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'reports', 'case-002.md'));
+  mkdirSync(join(root, 'cases', 'case-002'));
+  symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'cases', 'case-002', 'case.json'));
+  const linked = 'case-002-20260101000000';
+  symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'runs', `${linked}.jsonl`));
+  for (const path of ['/api/runs', '/api/cases', '/api/summary', `/api/runs/${RUN}`, `/api/runs/${linked}`]) {
+    assert.ok(!(await get(path)).body.includes(SECRET), path);
+  }
+});
+
+test('is read-only, local only and hides errors', async (t) => {
+  assert.equal((await get('/api/runs', { method: 'POST' })).status, 405);
+  assert.equal((await get('/api/runs', { headers: { host: 'evil.example' } })).status, 403);
+  t.mock.method(console, 'error', () => {});
+  mkdirSync(join(root, 'reports', 'case-003.md'));
+  const broken = 'case-003-20260101000000';
+  write(`runs/${broken}/state.json`, '{}');
+  const res = await get(`/api/runs/${broken}`);
+  assert.equal(res.status, 500);
+  assert.deepEqual(JSON.parse(res.body), { error: 'internal error' });
+});
+
+test('/api/stream sends an appended event and heartbeats', async () => {
+  const controller = new AbortController();
+  const response = await fetch(`http://${HOST}:${port}/api/stream`, { signal: controller.signal });
+  assert.match(response.headers.get('content-type'), /text\/event-stream/);
+  log('report.written', { outcome: 'appended-now' });
+  let seen = '';
+  const decoder = new TextDecoder();
+  for await (const chunk of response.body) {
+    seen += decoder.decode(chunk, { stream: true });
+    if (seen.includes('appended-now') && seen.includes('event: heartbeat')) break;
+  }
+  controller.abort();
+  const data = seen.split('\n').find((l) => l.startsWith('data: {"runId"'));
+  assert.equal(JSON.parse(data.slice('data: '.length)).entry.event, 'report.written');
+  assert.ok(!seen.includes('run.started'), 'old lines are not sent again');
+});
