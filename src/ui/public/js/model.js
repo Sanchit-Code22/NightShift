@@ -1,5 +1,6 @@
 // Pure functions that turn the crew's events into what the screens show.
 // Used by the server and the browser, so it must not touch files or the DOM.
+import { memberOfStep } from './crew.js';
 
 export const STEPS = [
   { key: 'intake', label: 'Intake' },
@@ -130,6 +131,7 @@ export function parseRoute(hash) {
   const run = /^#\/run\/(case-\d{3}-\d{14})$/.exec(hash);
   if (run) return { name: 'run', runId: run[1] };
   if (hash === '#/runs') return { name: 'runs' };
+  if (hash === '#/crew') return { name: 'crew' };
   return { name: hash === '#/report' || hash === '#/morning' ? 'report' : 'live' };
 }
 
@@ -417,7 +419,7 @@ export function laneTrace(events, status, now) {
       close(at, 'done');
       const { key, attempt } = stepKey(entry.data?.step);
       const label = STEPS.find((s) => s.key === key)?.label ?? 'Step';
-      open = { label: attempt > 1 ? `${label} ${attempt}` : label, start: at, end: now, status: 'running', running: true };
+      open = { label: attempt > 1 ? `${label} ${attempt}` : label, member: memberOfStep(entry.data?.step).id, start: at, end: now, status: 'running', running: true };
       segments.push(open);
     } else if (entry.event === 'step.finished') {
       close(at, finishedStatus(entry.data?.summary));

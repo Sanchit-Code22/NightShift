@@ -1,4 +1,5 @@
 // The app shell: routing, data loading, the live event stream, theme and keyboard.
+import { renderCrew } from './crew-page.js';
 import { renderDetail } from './detail.js';
 import { el, swap } from './dom.js';
 import { icon } from './icons.js';
@@ -8,7 +9,7 @@ import { renderReport, renderRuns, tickReport } from './report.js';
 
 const $ = (selector) => document.querySelector(selector);
 const view = $('#view');
-const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs' };
+const PAGES = { live: 'Live', report: 'Morning report', runs: 'Runs', crew: 'Crew' };
 let live;
 let shown = '';
 let generation = 0;
@@ -88,8 +89,14 @@ async function showPage(route, isCurrent) {
     return;
   }
   if (route.name === 'run') {
-    const data = await getRun(route.runId);
+    const [detail, transcripts] = await Promise.all([getRun(route.runId), getJson(`/api/runs/${encodeURIComponent(route.runId)}/tirion`)]);
+    const data = { ...detail, transcripts };
     if (isCurrent()) draw(data, () => renderDetail(view, data));
+    return;
+  }
+  if (route.name === 'crew') {
+    const stats = await getJson('/api/crew');
+    if (isCurrent()) draw(stats, () => renderCrew(view, stats));
     return;
   }
   const [details, summary] = await Promise.all([detailsOf(runs), getJson('/api/summary')]);
@@ -203,7 +210,7 @@ document.addEventListener('keydown', (event) => {
   else if (event.key === '?') $('#shortcuts').togglePopover();
 });
 
-for (const [selector, name] of [['[data-nav="live"]', 'play'], ['[data-nav="report"]', 'file-text'], ['[data-nav="runs"]', 'list']]) $(selector).prepend(icon(name));
+for (const [selector, name] of [['[data-nav="live"]', 'play'], ['[data-nav="report"]', 'file-text'], ['[data-nav="runs"]', 'list'], ['[data-nav="crew"]', 'users']]) $(selector).prepend(icon(name));
 // The skip link moves the focus without changing the screen in the address bar.
 $('.skip').addEventListener('click', (event) => {
   event.preventDefault();

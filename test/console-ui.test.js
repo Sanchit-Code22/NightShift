@@ -237,7 +237,7 @@ test('a diff is split into files with line numbers and counts', () => {
 });
 
 test('every icon the screens ask for exists, and nothing sets a style attribute or innerHTML', () => {
-  const names = ['check-circle', 'x-circle', 'alert-triangle', 'loader', 'circle', 'minus-circle', 'git-commit', 'clock', 'play', 'list', 'file-text', 'shield-check', 'sun', 'moon', 'chevron-right'];
+  const names = ['check-circle', 'x-circle', 'alert-triangle', 'loader', 'circle', 'minus-circle', 'git-commit', 'clock', 'play', 'list', 'file-text', 'shield-check', 'sun', 'moon', 'chevron-right', 'network', 'inbox', 'flask', 'commit-clock', 'scalpel', 'magnifier', 'users'];
   assert.deepEqual(Object.keys(ICONS).sort(), [...names].sort());
   const dir = new URL('../src/ui/public/js/', import.meta.url);
   for (const file of readdirSync(dir)) {

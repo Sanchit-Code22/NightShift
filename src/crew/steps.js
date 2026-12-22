@@ -158,7 +158,8 @@ export async function treat(ctx, attempt) {
   const commit = git(ctx.ws, ['rev-parse', 'HEAD']).trim();
   const { status, exitCode, stdout } = asked.result;
   state.attempts[attempt - 1] = { attempt, branch, commit, status, exitCode, summary: replyText(stdout) };
-  return { attempt, commit, status };
+  const files = git(ctx.ws, ['diff', '--name-only', state.baseCommit, commit, '--', '.', ':!.crew']).split('\n').filter(Boolean).length;
+  return { attempt, commit, status, files };
 }
 
 export function verify(ctx, attempt) {

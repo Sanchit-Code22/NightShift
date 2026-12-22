@@ -25,6 +25,7 @@
   --warning: #e5a13b;
   --running: var(--accent);
   --neutral: #6b6f7b;
+  --night: #6f7fd6;
   --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
@@ -227,12 +228,17 @@ tr.clickable:focus-visible { outline-offset: -2px; }
 
 /* Live */
 .run-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.stepper { display: grid; grid-template-columns: repeat(7, minmax(88px, 1fr)); list-style: none; overflow-x: auto; }
-.stepper li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.stepper li:not(:last-child)::after { content: ""; position: absolute; top: 8px; left: 24px; right: 8px; border-top: 1px solid var(--border); }
-.stepper li.pending .step-name, .stepper li.skipped .step-name { color: var(--text-muted); }
-.stepper li.running .step-name { font-weight: 600; }
-.step-time { color: var(--text-muted); }
+.chain { display: grid; grid-template-columns: repeat(7, minmax(96px, 1fr)); list-style: none; overflow-x: auto; padding: 2px; }
+.chain li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 8px; }
+.chain li:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: 34px; right: 6px; border-top: 1px dashed var(--border); }
+.chain li.done::after, .chain li.warning::after, .chain li.failed::after { border-top: 1px solid var(--text-muted); }
+.chain li.pending, .chain li.skipped { opacity: 0.45; }
+.chain li.running .avatar { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 7px; }
+.chain li.running .chain-name { font-weight: 600; color: var(--link); }
+.chain-result { font-size: 0.75rem; color: var(--text-muted); }
+.chain li.failed .chain-result { color: var(--danger); }
+.chain li.warning .chain-result { color: var(--warning); }
+.chain-action { display: flex; align-items: center; font-weight: 500; }
 .facts, .meta { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 .facts div, .meta div { display: flex; gap: 8px; align-items: center; }
 .facts dt, .meta dt { color: var(--text-muted); font-weight: 400; }
@@ -244,9 +250,42 @@ progress::-moz-progress-bar { background: var(--accent); }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 .feed { list-style: none; max-height: 480px; overflow-y: auto; }
 .feed:empty { display: none; }
-.feed li { display: grid; grid-template-columns: 16px max-content max-content minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.feed li { display: grid; grid-template-columns: 16px minmax(0, 1fr) max-content max-content; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .feed li:last-child { border-bottom: 0; }
-.feed .icon { align-self: start; margin-top: 2px; }
+.feed .avatar { align-self: start; margin-top: 2px; }
+
+/* The crew. Each member has a muted hue mixed from the palette; the AI agents are amber. */
+.m-coordinator { --member: var(--neutral); }
+.m-intake { --member: color-mix(in srgb, var(--night) 40%, var(--neutral)); }
+.m-reproducer { --member: color-mix(in srgb, var(--night) 85%, var(--neutral)); }
+.m-time-of-death { --member: color-mix(in srgb, var(--night) 55%, var(--danger)); }
+.m-surgeon { --member: var(--accent); }
+.m-verifier { --member: color-mix(in srgb, var(--success) 70%, var(--neutral)); }
+.m-second-opinion { --member: color-mix(in srgb, var(--accent) 60%, var(--danger)); }
+.m-reporter { --member: color-mix(in srgb, var(--night) 35%, var(--success)); }
+.avatar { flex: none; color: var(--text); }
+.avatar .tile { fill: color-mix(in srgb, var(--neutral) 18%, var(--bg)); stroke: var(--border); }
+.avatar.ai { color: var(--link); }
+.avatar.ai .tile { fill: color-mix(in srgb, var(--accent) 18%, var(--bg)); stroke: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+.avatar .ai-tag { fill: var(--accent); }
+.avatar .ai-text { fill: var(--on-accent); font: 700 7px var(--font); }
+.who { display: inline-flex; align-items: center; gap: 8px; }
+.who-name { display: block; font-weight: 500; }
+.who-kind { display: block; font-size: 0.75rem; }
+.roster { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px; list-style: none; }
+.roster li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.roster .who { flex-direction: column; align-items: flex-start; gap: 4px; }
+.roster-status { font-size: 0.75rem; color: var(--text-muted); }
+.roster-status .dot { width: 6px; height: 6px; margin-right: 4px; }
+.roster li.working .roster-status { color: var(--text); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; font-size: 0.75rem; color: var(--text-muted); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--member); }
+.handoffs { list-style: none; }
+.handoffs > li { display: grid; grid-template-columns: 28px minmax(0, 1fr) max-content; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.handoffs > li:last-child { border-bottom: 0; }
+.handoff-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+td.wrap { white-space: normal; vertical-align: top; min-width: 160px; }
 
 /* Waterfall */
 .wf-scroll { overflow-x: auto; }
@@ -261,10 +300,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 .wf-row svg svg { overflow: visible; }
 .wf-axis text { fill: var(--text-muted); font: 0.75rem var(--mono); }
 .wf-row .grid { stroke: var(--border); }
-.bar rect { fill: var(--success); stroke: var(--bg); stroke-width: 1; }
-.bar.failed rect { fill: var(--danger); }
-.bar.warning rect { fill: var(--warning); }
-.bar.running rect { fill: var(--running); }
+/* The fill says who; a red or orange outline says it did not go well. */
+.bar rect { fill: var(--member, var(--neutral)); stroke: var(--bg); stroke-width: 1; }
+.bar.failed rect { stroke: var(--danger); stroke-width: 2; }
+.bar.warning rect { stroke: var(--warning); stroke-width: 2; }
 .bar.running .live-end { fill: var(--text); stroke: none; animation: pulse 1.2s ease-in-out infinite; }
 .resume-mark line { stroke: var(--warning); stroke-width: 1.5; stroke-dasharray: 3 2; }
 .resume-mark path { fill: var(--warning); }
@@ -354,6 +393,7 @@ td.details { color: var(--text-muted); overflow-wrap: anywhere; min-width: 240px
   .sidebar-foot #crew p, .sidebar-foot #integrity p { font-size: 0; gap: 0; justify-content: center; }
   .sidebar #integrity .mono { display: none; }
   .columns, .pair { grid-template-columns: minmax(0, 1fr); }
+  .roster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   main { padding: 16px; }

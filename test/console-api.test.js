@@ -145,6 +145,19 @@ test('is read-only, local only and hides errors', async (t) => {
   assert.deepEqual(JSON.parse(res.body), { error: 'internal error' });
 });
 
+test('serves the crew figures and only the reply of a saved Tirion call', async () => {
+  write(`runs/${RUN}/tirion/01-treat.json`, JSON.stringify({ role: 'treat', stdout: JSON.stringify({ final_text: 'I fixed it.' }), stderr: SECRET }));
+  write(`runs/${RUN}/tirion/notes.json`, JSON.stringify({ stdout: SECRET }));
+  symlinkSync(join(root, 'answers', 'case-001.json'), join(root, 'runs', RUN, 'tirion', '02-treat.json'));
+  assert.deepEqual(await getJson(`/api/runs/${RUN}/tirion`), [{ run: 1, role: 'treat', reply: 'I fixed it.' }]);
+  assert.equal((await get('/api/runs/case-001-20990101000000/tirion')).status, 404);
+  assert.equal((await get('/api/runs/%2e%2e/tirion')).status, 400);
+  assert.equal((await get(`/api/runs/${RUN}/tirion/01-treat.json`)).status, 404);
+  const stats = await getJson('/api/crew');
+  assert.equal(stats.length, 8);
+  assert.equal(stats.find((s) => s.id === 'surgeon').cases, 1);
+});
+
 test('/api/stream sends an appended event and heartbeats', async () => {
   const controller = new AbortController();
   const response = await fetch(`http://${HOST}:${port}/api/stream`, { signal: controller.signal });

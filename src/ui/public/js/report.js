@@ -1,8 +1,10 @@
 // Morning report: the night in one paragraph, four numbers and a table. Also the list of all runs.
+import { performance } from './crew-page.js';
 import { badge, el, empty, logBadge, row, runLink, statusBadge, swap, table, td, time, verdictBadge } from './dom.js';
 import { filterGroup, formatMs, morningLine, reportStats, shiftDay, sortDetails, summarySentence, summaryText, timeOfDeathLabel } from './model.js';
 import { createSky } from './shiftsky.js';
 import { shiftWindow } from './sky.js';
+import { crewStats } from './team.js';
 
 const FILTERS = [
   ['all', 'All'],
@@ -131,6 +133,7 @@ export function renderReport(container, { summary, details, runs }) {
       sky.root,
       el('div', { class: 'actions end' }, copyButton(summaryText(`Night Shift morning report. ${shift}`, stats, details), details.length === 0), print),
       el('p', { class: 'summary' }, summarySentence(stats)),
+      details.length > 0 ? performance(crewStats(details)) : undefined,
       el('dl', { class: 'metrics' }, metric('Solved', stats.solved), metric('Unsolved', stats.unsolved), metric('Stopped', stats.stopped), metric('Avg confidence', stats.average ?? '–')),
       el('div', { class: 'filter-bar' }, tabs, search),
       results,

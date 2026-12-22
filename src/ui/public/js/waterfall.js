@@ -16,7 +16,7 @@ function bar(axis, s) {
   const grows = s.running ? { 'data-grows': s.start } : {};
   return svg(
     'svg',
-    { x: left(axis, s.start), y: 8, width: width(axis, s), height: 12, ...grows, class: `bar ${s.status}` },
+    { x: left(axis, s.start), y: 8, width: width(axis, s), height: 12, ...grows, class: `bar ${s.status}${s.member ? ` m-${s.member}` : ''}` },
     svg('title', {}, describe(s)),
     svg('rect', { width: '100%', height: '100%', rx: 2 }),
     s.running ? svg('rect', { class: 'live-end', x: '100%', y: 0, width: 3, height: 12, transform: 'translate(-3)' }) : undefined,

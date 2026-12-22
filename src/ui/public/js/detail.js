@@ -1,13 +1,15 @@
-// Run detail: Overview, Timeline, Fix and Log.
+// Run detail: Overview, Hand-offs, Fix and Log.
+import { avatar } from './avatar.js';
+import { memberById } from './crew.js';
 import { badge, clock, codeBlock, disclosure, el, empty, logBadge, logResult, markdown, panel, shiftTime, statusBadge, swap, table, td, verdictBadge } from './dom.js';
 import { icon } from './icons.js';
 import { parseDiff, parseMarkdown, reportDiff } from './markdown.js';
-import { causeText, eventLine, firstDifference, fitAxis, formatMs, laneTrace, resumeNote } from './model.js';
-import { waterfall } from './waterfall.js';
+import { causeText, eventLine, firstDifference, formatMs, laneTrace, resumeNote } from './model.js';
+import { handoffs, liveAction } from './team.js';
 
 const TABS = [
   ['overview', 'Overview'],
-  ['timeline', 'Timeline'],
+  ['handoffs', 'Hand-offs'],
   ['fix', 'Fix'],
   ['log', 'Log'],
 ];
@@ -115,15 +117,39 @@ function overview({ state, run, confidence }) {
   ];
 }
 
-function timeline({ run, events }) {
+const HANDOFF_ICONS = { done: ['check-circle', 'success'], failed: ['x-circle', 'danger'], warning: ['alert-triangle', 'warning'], running: ['loader', 'running'] };
+
+function handoffRow(h, run, transcripts) {
+  const member = memberById(h.member);
+  const attempt = h.attempt ? `, attempt ${h.attempt}` : '';
+  const calls = h.calls.length;
+  return el(
+    'li',
+    {},
+    avatar(member),
+    el(
+      'div',
+      { class: 'handoff-body' },
+      el('p', {}, el('strong', {}, member.name), el('span', { class: 'muted' }, ` · ${member.kindLabel}`)),
+      el('p', {}, `${member.role}${attempt}`),
+      el('p', { class: 'status-line' }, icon(...HANDOFF_ICONS[h.status]), h.status === 'running' ? `${member.name} ${liveAction(run)}` : h.result),
+      member.kind === 'ai' ? el('p', { class: 'muted' }, `${calls} Tirion ${calls === 1 ? 'call' : 'calls'}`) : undefined,
+      h.calls.map((call) => {
+        const saved = transcripts.find((t) => t.run === call.run && t.role === call.role);
+        if (!saved) return undefined;
+        return disclosure(`transcript-${call.run}`, 'Tirion transcript', markdown(parseMarkdown(saved.reply)));
+      }),
+    ),
+    el('span', { class: 'mono muted' }, formatMs(h.ms)),
+  );
+}
+
+function handoffTab({ run, events, state, transcripts = [] }) {
   const now = Date.now();
-  const { segments, resumes } = laneTrace(events, run.outcome, now);
-  if (segments.length === 0) return [panel('Timeline', empty('No step has started yet.'))];
-  const start = Date.parse(events[0].ts);
-  const end = run.outcome === 'running' ? now : Date.parse(events.at(-1).ts);
-  const lanes = segments.map((s, i) => ({ id: `${s.label} (${i + 1})`, label: s.label, segments: [s], resumes, extra: formatMs(s.end - s.start) }));
-  const notes = resumes.map((r) => el('p', { class: 'callout' }, icon('alert-triangle', 'warning'), `${clock(r.at, true)}. ${r.note}`));
-  return [panel('Timeline', waterfall(fitAxis(start, end), lanes).root, notes)];
+  const list = handoffs(events, run.outcome, state, now);
+  if (list.length === 0) return [panel('Hand-offs', empty('No step has started yet.'))];
+  const notes = laneTrace(events, run.outcome, now).resumes.map((r) => el('p', { class: 'callout' }, icon('alert-triangle', 'warning'), `${clock(r.at, true)}. ${r.note}`));
+  return [panel('Hand-offs', notes, el('ol', { class: 'handoffs' }, list.map((h) => handoffRow(h, run, transcripts))))];
 }
 
 const counts = (file) => el('span', { class: 'change mono' }, el('span', { class: 'tone-success' }, `+${file.added}`), el('span', { class: 'tone-danger' }, `−${file.removed}`));
@@ -164,7 +190,7 @@ function logTab({ run, events }) {
   return [logResult(run.log), table('Events', [['Seq', 'num'], ['Time', 'num'], 'Event', 'Details'], rows)];
 }
 
-const BODIES = { overview, timeline, fix, log: logTab };
+const BODIES = { overview, handoffs: handoffTab, fix, log: logTab };
 
 function header({ run, confidence }) {
   // "fixed on attempt 1" is shown in the meta row; any other reason gets its own line.

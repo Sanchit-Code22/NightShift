@@ -6,6 +6,7 @@ import { confidence } from '../crew/confidence.js';
 import { DEFAULT_LIMITS } from '../crew/config.js';
 import { assertCaseId, assertRunId, insideOrThrow, isCaseId, isInsideDir, isRunId } from '../crew/ids.js';
 import { verifyLog } from '../crew/log.js';
+import { crewStats } from './public/js/team.js';
 import { attemptCount, currentStep, openTirionCall, representativeRun, resumedAfterCrash, retryCounts, runStatus, stepStrip } from './public/js/model.js';
 
 // The real path of root/folder/...parts, or undefined when it is missing or leaves the folder.
@@ -71,6 +72,9 @@ function reportText(root, caseId) {
   return readText(root, 'reports', `${caseId}.md`);
 }
 
+// When the Coordinator last saved a checkpoint of this run.
+const checkpointAt = (root, runId) => parseEvents(readText(root, 'runs', runId, 'checkpoints', 'history.jsonl')).at(-1)?.ts ?? null;
+
 function scoreOf(state, outcome) {
   if (!state || outcome === 'running' || outcome === 'interrupted') return null;
   return confidence(state);
@@ -98,6 +102,7 @@ function summarizeRun(root, runId, now) {
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),
     resumed: resumedAfterCrash(events),
+    checkpointAt: checkpointAt(root, runId),
     confidence: score?.score ?? null,
     log: checkLog(root, runId),
   };
@@ -119,6 +124,41 @@ export function runDetail(root, runId, now = Date.now()) {
     report: reportText(root, summary.caseId) ?? null,
     confidence: scoreOf(state, summary.outcome),
   };
+}
+
+// Every member's lifetime figures, over every run.
+export function teamStats(root, now = Date.now()) {
+  return crewStats(
+    runIds(root).map((runId) => {
+      const { state, events } = loadRun(root, runId);
+      return { run: { caseId: runId.slice(0, 'case-000'.length), outcome: runStatus({ state, events, now }) }, state, events };
+    }),
+  );
+}
+
+const TRANSCRIPT = /^(\d{2,})-(treat|second-opinion)\.json$/;
+const REPLY_LIMIT = 20_000;
+
+// Tirion's reply in a saved call: the final text of its result, else the raw output.
+function replyOf(stdout) {
+  const parsed = parseJson(stdout.trim());
+  const text = parsed?.final_text ?? parsed?.result ?? parsed?.message;
+  return text === undefined ? stdout.slice(-REPLY_LIMIT) : String(text).slice(0, REPLY_LIMIT);
+}
+
+// The replies of a run's Tirion calls, or undefined when there is no such run.
+// Only the reply is sent, and only from files that really lie in the run's tirion folder.
+export function runTranscripts(root, runId) {
+  assertRunId(runId);
+  if (!runIds(root).includes(runId)) return undefined;
+  const folder = join('runs', runId, 'tirion');
+  return listDir(root, folder)
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .flatMap((name) => {
+      const match = TRANSCRIPT.exec(name);
+      const saved = match && parseJson(readText(root, folder, name));
+      return typeof saved?.stdout === 'string' ? [{ run: Number(match[1]), role: match[2], reply: replyOf(saved.stdout) }] : [];
+    });
 }
 
 // Only these three fields of a case are ever sent.

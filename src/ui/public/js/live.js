@@ -1,20 +1,16 @@
-// Live: what runs now, the night's timeline, the cases and the activity feed.
+// Live: the crew on shift, what runs now, the night's timeline, the cases and the activity feed.
+import { avatar, who } from './avatar.js';
+import { WORKERS } from './crew.js';
 import { clock, el, empty, panel, row, runLink, statusBadge, swap, table, td, time } from './dom.js';
 import { icon } from './icons.js';
-import { caseCounts, caseRows, doingLine, elapsedMs, eventIcon, eventLine, formatMs, idleLine, laneTrace, liveAxis, MAX_ATTEMPTS, shortMs, stepKey, STEPS } from './model.js';
+import { caseCounts, caseRows, doingLine, elapsedMs, eventIcon, formatMs, idleLine, laneTrace, liveAxis, MAX_ATTEMPTS, shortMs, stepKey, STEPS } from './model.js';
 import { createSky } from './shiftsky.js';
 import { shiftOver } from './sky.js';
+import { chain, rosterStatus, teamLine } from './team.js';
 import { waterfall } from './waterfall.js';
 
 const FEED_SIZE = 50;
-const STEP_ICONS = {
-  pending: ['circle', 'neutral', 'Pending'],
-  running: ['loader', 'running', 'Running'],
-  done: ['check-circle', 'success', 'Done'],
-  warning: ['alert-triangle', 'warning', 'Warning'],
-  failed: ['x-circle', 'danger', 'Failed'],
-  skipped: ['minus-circle', 'neutral', 'Skipped'],
-};
+const STEP_WORDS = { pending: 'Pending', running: 'Running', done: 'Done', warning: 'Warning', failed: 'Failed', skipped: 'Skipped' };
 
 const stepLabel = (name) => {
   const { key, attempt } = stepKey(name);
@@ -23,31 +19,36 @@ const stepLabel = (name) => {
   return attempt > 1 ? `${label} ${attempt}` : label;
 };
 
-function stepper(run, now) {
-  return el(
-    'ol',
-    { class: 'stepper' },
-    run.steps.map((s) => {
-      const [name, tone, word] = STEP_ICONS[s.status];
-      const ms = s.status === 'running' && s.since ? now - Date.parse(s.since) : s.ms;
-      return el(
-        'li',
-        { class: s.status, 'aria-current': s.status === 'running' ? 'step' : undefined },
-        icon(name, tone),
-        el('span', { class: 'step-name' }, s.label),
-        el('span', { class: 'sr-only' }, word),
-        el('span', { class: 'step-time mono' }, ms === undefined ? '–' : formatMs(ms)),
-      );
-    }),
-  );
+// The members left to right; the one at work says what it is doing.
+function handoffChain(detail) {
+  const links = chain(detail);
+  const active = links.find((l) => l.action);
+  return [
+    el(
+      'ol',
+      { class: 'chain' },
+      links.map(({ member, status, result }) =>
+        el(
+          'li',
+          { class: status, 'aria-current': status === 'running' ? 'step' : undefined },
+          avatar(member),
+          el('span', { class: 'chain-name' }, member.name),
+          el('span', { class: 'sr-only' }, STEP_WORDS[status]),
+          result ? el('span', { class: 'chain-result' }, result) : undefined,
+        ),
+      ),
+    ),
+    el('p', { class: 'chain-action' }, el('span', { class: 'dot running pulse' }), active?.action ?? 'Coordinator is handing over the work'),
+  ];
 }
 
-function runningPanel(run, now) {
+function runningPanel(detail, now) {
+  const { run } = detail;
   const elapsed = elapsedMs(run, now);
   return panel(
     'Now running',
     el('p', { class: 'run-title' }, runLink(run.runId, run.caseId, 'now-case'), el('span', { class: 'mono muted' }, run.runId)),
-    stepper(run, now),
+    handoffChain(detail),
     el(
       'dl',
       { class: 'facts' },
@@ -85,16 +86,21 @@ function casesTable(rows, now) {
   );
 }
 
-function feedItem({ runId, caseId, entry }) {
-  const [name, tone] = eventIcon(entry);
+function feedItem({ runId, caseId, entry, reopened }) {
+  const [, tone] = eventIcon(entry);
+  const line = teamLine(entry, caseId, reopened);
   return el(
     'li',
     {},
-    icon(name, tone),
-    el('time', { datetime: entry.ts, class: 'mono muted' }, clock(entry.ts, true)),
+    avatar(line.member, 16),
+    el('span', { class: tone === 'danger' ? 'tone-danger' : undefined }, el('strong', {}, line.name), ` ${line.text}`),
     el('a', { class: 'mono', href: `#/run/${runId}` }, caseId),
-    el('span', {}, eventLine(entry)),
+    el('time', { datetime: entry.ts, class: 'mono muted' }, clock(entry.ts, true)),
   );
+}
+
+function rosterItem({ member, working, text }) {
+  return el('li', { class: working ? 'working' : undefined }, who(member), el('p', { class: 'roster-status' }, el('span', { class: `dot ${working ? 'running pulse' : 'neutral'}` }), text));
 }
 
 // The page is built once. The feed only gains new items, so a screen reader hears
@@ -107,6 +113,7 @@ export function createLive() {
   const status = el('p', { class: 'sky-title' });
   const counts = el('ul', { class: 'counts' });
   const sky = createSky({ height: 120, headline: status, below: counts });
+  const roster = el('ul', { class: 'roster' });
   const current = el('div', {});
   const trace = el('div', {});
   const cases = el('div', {});
@@ -117,8 +124,9 @@ export function createLive() {
     { class: 'page' },
     el('h1', { class: 'sr-only' }, 'Live'),
     sky.root,
+    panel('Crew on shift', roster),
     current,
-    panel('Timeline', trace),
+    panel('Timeline', el('ul', { class: 'legend', 'aria-label': 'Members' }, WORKERS.map((m) => el('li', {}, el('span', { class: `swatch m-${m.id}` }), m.name))), trace),
     el('div', { class: 'columns' }, panel('Cases', cases), panel('Activity', feedEmpty, feed)),
   );
 
@@ -169,12 +177,16 @@ export function createLive() {
         .filter(([, label, value]) => label !== 'Stopped' || value > 0)
         .map(([tone, label, value]) => el('li', {}, el('span', { class: `dot ${tone}` }), `${label} `, el('span', { class: 'mono' }, value))),
     );
-    swap(current, active.length > 0 ? active.map((r) => runningPanel(r, now)) : [empty('No case is running. Start the crew with npm run nightly.')]);
+    swap(roster, rosterStatus(rows.map((r) => r.run), data.details.map((d) => d.run), now).map(rosterItem));
+    swap(current, active.length > 0 ? data.details.filter((d) => d.run.outcome === 'running').map((d) => runningPanel(d, now)) : [empty('No case is running. Start the crew with npm run nightly.')]);
     swap(cases, rows.length > 0 ? casesTable(rows, now) : empty('No cases found. Add one with npm run build-cases.'));
   }
 
   function writeFeed() {
-    const entries = data.details.flatMap(({ run, events }) => events.map((entry) => ({ runId: run.runId, caseId: run.caseId, entry })));
+    const entries = data.details.flatMap(({ run, events }) => {
+      const finishedAt = events.findIndex((e) => e.event === 'run.finished');
+      return events.map((entry, i) => ({ runId: run.runId, caseId: run.caseId, entry, reopened: finishedAt >= 0 && i > finishedAt }));
+    });
     entries.sort((a, b) => a.entry.ts.localeCompare(b.entry.ts) || a.entry.seq - b.entry.seq);
     for (const item of entries.slice(-FEED_SIZE)) {
       const id = `${item.runId}:${item.entry.seq}`;
