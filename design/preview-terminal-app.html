@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bug Autopsy Crew</title>
+<style>
+:root{color-scheme:dark;--bg:#0a2472;--ink:#e4e9f7;--soft:#a9bbea;--line:#8fa6e0;--hot:#ffe45c;--sel:#5fd7e6;--on:#04123f;--ok:#8df0a4;--bad:#ffa79c;--bar:#5fd7e6}
+:root[data-theme=black]{--bg:#141414;--ink:#dedede;--soft:#a3a3a3;--line:#6a6a6a;--hot:#ffd866;--sel:#dedede;--on:#141414;--ok:#8fd694;--bad:#ff8f87;--bar:#dedede}
+*{box-sizing:border-box;min-width:0}
+body,button{font:400 15px/1.5 Consolas,Menlo,"DejaVu Sans Mono","Liberation Mono",monospace}
+body{margin:0;background:var(--bg);color:var(--ink)}
+h1,h2,h3,p,ul,ol,pre,dl,dd{margin:0;padding:0;font:inherit}ul,ol{list-style:none}
+h3,strong{font-weight:700;color:var(--hot)}button{color:inherit;background:none;border:0;padding:0;border-radius:0;cursor:pointer;text-align:left}
+a{color:inherit}::selection{background:var(--sel);color:var(--on)}:focus-visible{outline:2px solid var(--hot);outline-offset:1px}
+.soft{color:var(--soft)}.ok{color:var(--ok)}.bad{color:var(--bad)}.hot{color:var(--hot)}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+header{display:flex;flex-wrap:wrap;gap:0 3ch;padding:10px 16px 4px}header h1{font-weight:700;color:var(--hot)}header p{flex:1 1 50ch}
+main{display:grid;gap:18px 12px;padding:14px 16px 12px;grid-template:"n r c" minmax(0,1fr) "n b p" minmax(0,1fr)/29ch minmax(0,1fr) minmax(0,1.05fr)}
+.pane{position:relative;border:1px solid var(--line);display:flex;flex-direction:column;animation:draw .01s calc(var(--n)*.13s) backwards}@keyframes draw{from{visibility:hidden}}
+.pane:focus-within{outline:1px solid var(--hot);border-color:var(--hot)}
+.pane>h2{position:absolute;top:-.75em;left:1ch;padding:0 1ch;background:var(--bg);font-weight:700;white-space:nowrap}.pane:focus-within>h2{color:var(--hot)}
+.body{overflow:auto;flex:1;padding:16px 14px 12px;scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+#pn{grid-area:n}#pr{grid-area:r}#pb{grid-area:b}#pc{grid-area:c}#pp{grid-area:p}
+/* lists */
+.list{padding:14px 0 6px}.list h3{padding:4px 14px;color:var(--soft);font-weight:400}
+.row{display:grid;width:100%;gap:0 1.5ch;padding:4px 14px;min-height:31px;align-items:center}.row:hover{background:color-mix(in srgb,var(--sel) 22%,transparent)}
+.row[aria-selected=true]{background:var(--sel);color:var(--on)}.row[aria-selected=true] *{color:inherit}.row:focus-visible{outline-offset:-2px}
+.night{grid-template-columns:7ch minmax(0,1fr) auto}.night>:last-child{text-align:right}
+.bug{grid-template-columns:3ch minmax(0,1fr) 10ch 8ch}.bug>:last-child{text-align:right}.bug .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:0 1ch;padding:14px 12px 0}.tabs button{padding:4px 1ch;min-height:31px;color:var(--soft)}.tabs button:hover{color:var(--hot)}.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}.tabs+.body{padding-top:10px}
+.gap>*+*{margin-top:12px}
+.figs{display:flex;flex-wrap:wrap;gap:0 3ch}.time{display:grid;grid-template-columns:9ch minmax(0,1fr);gap:1.5ch}
+.print>*{animation:draw .01s calc(var(--i,0)*70ms) backwards}
+pre{overflow-x:auto}.brk{overflow-wrap:anywhere}mark{background:var(--bad);color:var(--on)}mark.g{background:var(--ok)}
+.try{display:grid;grid-template-columns:repeat(auto-fill,minmax(17ch,1fr));gap:0 3ch}.try li{display:flex;justify-content:space-between}
+.pt{display:grid;grid-template-columns:minmax(0,1fr) 30ch 8ch;gap:0 1.5ch}.pt>:last-child{text-align:right}.dots{color:var(--soft);white-space:nowrap}
+/* replay */
+.step{display:grid;grid-template-columns:3ch 17ch minmax(0,1fr) 7ch;gap:1ch}.step>:last-child{text-align:right}.step .bar{white-space:nowrap;overflow:hidden}
+.pull{margin-top:12px;padding:5px 2ch;min-height:34px;background:var(--hot);color:#141414}.pull:hover{background:var(--ink)}
+/* key bar */
+.keys{display:flex;flex-wrap:wrap;gap:4px 1ch;padding:6px 16px 10px}.keys button,.keys a{display:flex;min-height:32px;align-items:center;text-decoration:none;color:var(--ink)}
+.keys b{padding:0 .8ch;font-weight:400}.keys span{background:var(--bar);color:var(--on);padding:3px 1ch;min-width:9ch}.keys :is(button,a):hover span{background:var(--hot);color:#141414}
+.keys .move{margin-left:auto;color:var(--soft);align-self:center}
+/* pop-ups */
+dialog{border:3px double var(--ink);background:var(--bg);color:var(--ink);padding:22px;width:min(66ch,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}dialog::backdrop{background:#000a}
+dialog h2{font-weight:700;color:var(--hot);margin-bottom:12px}dialog .shut{margin-top:18px;padding:6px 2ch;min-height:40px;background:var(--sel);color:var(--on)}dialog dl{display:grid;grid-template-columns:12ch minmax(0,1fr);gap:4px 2ch}dialog dt{color:var(--hot)}
+#dead{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;background:#000;color:#cfcfcf;padding:8vh 6vw}#dead p{min-height:1.5em;overflow-wrap:anywhere}#dead button{margin-top:22px;padding:8px 2ch;min-height:44px;background:#ffe45c;color:#141414}#dead button[hidden]{display:none}
+.off .app{animation:crt .38s ease-in forwards}@keyframes crt{60%{transform:scale(1,.006);filter:brightness(3)}to{transform:scale(0,.004);filter:brightness(4)}}
+@media(max-width:1020px){main{grid-template:"n r" minmax(0,1fr) "n b" minmax(0,.8fr) "c p" minmax(0,1fr)/minmax(0,26ch) minmax(0,1fr)}main{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+@media(max-width:1020px),(max-height:640px){.app{height:auto;min-height:100dvh}main{grid-template-rows:none;grid-auto-rows:auto}.body{max-height:380px}#pn .body{max-height:none}}
+@media(max-width:700px){
+ main{display:flex;flex-direction:column;padding-inline:10px}header{padding-inline:12px}#pn .body{max-height:236px}.row,.tabs button{min-height:42px}
+ .bug{grid-template-columns:3ch minmax(0,1fr) 8ch}.bug .g{display:none}.pt{grid-template-columns:minmax(0,1fr) 8ch}.pt .dots{grid-column:1/-1;grid-row:2}.pt span:empty{display:none}
+ .step{grid-template-columns:2ch 16ch minmax(0,1fr) 6ch;gap:.8ch}.pull{min-height:44px}.keys{padding-inline:10px}.keys .move,.keys b{display:none}.keys button,.keys a{min-height:44px}.keys span{min-width:0;padding:8px 1ch}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>Bug Autopsy Crew</h1><p>AI agents that fix real bugs from marked, the Markdown library, overnight. Pick a night to see what they did.</p></header>
+<main>
+ <section class="pane" id="pn" style="--n:0"><h2>Nights</h2><div class="body list" id="nights" role="listbox" aria-label="Nights"></div></section>
+ <section class="pane" id="pr" style="--n:1"><h2 id="rh">Report</h2><div class="tabs" id="rt" role="tablist" aria-label="Report"></div><div class="body gap" id="report" aria-live="polite"></div></section>
+ <section class="pane" id="pb" style="--n:2"><h2>Bugs that night</h2><div class="body list" id="bugs" role="listbox" aria-label="Bugs that night"></div></section>
+ <section class="pane" id="pc" style="--n:3"><h2 id="ch">Case</h2><div class="tabs" id="ct" role="tablist" aria-label="Case evidence"></div><div class="body gap" id="detail"></div></section>
+ <section class="pane" id="pp" style="--n:4"><h2>Replay of case 003</h2><div class="body"><p class="soft">Real step times, about six times faster.</p><div id="steps" style="margin-top:10px"></div><p id="now" style="margin-top:10px"></p><button class="pull" id="pull" type="button">Pull the plug</button></div></section>
+</main>
+<nav class="keys" aria-label="Actions" id="keys">
+ <button type="button" data-k="?"><b>?</b><span>Help</span></button><button type="button" data-k="p"><b>P</b><span>Pull plug</span></button><button type="button" data-k="s"><b>S</b><span>Score</span></button><button type="button" data-k="r"><b>R</b><span>Rules</span></button><button type="button" data-k="t"><b>T</b><span>Colours</span></button><a href="https://github.com/Sanchit-Code22/NightShift"><b>G</b><span>GitHub</span></a>
+ <span class="move" style="background:none;color:var(--soft)">Arrow keys move, Tab changes pane</span>
+</nav>
+</div>
+<dialog id="pop" aria-labelledby="popT"><h2 id="popT"></h2><div id="popB" class="gap"></div><button class="shut" type="button">Close</button></dialog>
+<dialog id="dead" aria-label="Power cut simulation"><div id="deadB" aria-live="polite"></div><button type="button" id="restore">Restore power</button></dialog>
+<script>
+{
+const $=(s)=>document.querySelector(s),all=(s)=>[...document.querySelectorAll(s)];
+const esc=(v)=>String(v).replace(/[&<>"']/g,(c)=>`&#${c.charCodeAt(0)};`);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Night data. "21" is real, from runs/. The nights marked sample only show how the page looks when full.
+const PARTS=[['Bug reproduced before the fix',20],['All tests pass on the fix',30],['Time of death verified',20],['Few attempts needed',15],['Second opinion could not break it',15]];
+const DIFF=[['','src/Tokenizer.ts'],['a','+ while (cap[0].endsWith(\')\')) {'],['a','+   // count the opening and closing brackets'],['a','+   if (close <= open) break;'],['a','+   cap[0] = cap[0].slice(0, -1);'],['a','+ }'],['','src/rules.ts'],['d','- _backpedal: /(?:[^?!.,:;*_\'"~()&]+|\\([^)]*\\)|…'],['a','+ _backpedal: /(?:[^?!.,:;*_\'"~&]+|…']];
+const s=(id,name,score,note)=>({id,name,score,note});
+const NIGHTS=[
+ {date:'2026-12-23',day:'Wednesday 23 December',short:'Wed 23 Dec',sample:true,title:'Two more solved. One bug still has us beaten.',nums:[['2','bugs solved'],['1','unsolved'],['8','Tirion runs'],['41 min','active time']],
+  wrong:'Case 008 failed all three attempts again. The fix kept breaking nested lists.',you:'Two fixes to review. Decide if case 008 is worth a third night.',
+  cases:[s('005','Link label matching',93,'Fixed on the first attempt.'),s('009','Lazy list continuation',78,'Fixed on the second attempt. The second opinion found one input that still fails.'),s('008','List inside a list',0,'Unsolved after three attempts.')],
+  log:[['23:30:00','Night started, 3 cases left'],['23:41:12','Case 005 solved'],['23:58:40','Case 008 unsolved after three attempts',1],['00:11:03','Case 009 solved'],['00:11:05','Report written']]},
+ {date:'2026-12-22',day:'Tuesday 22 December',short:'Tue 22 Dec',sample:true,title:'Eight bugs solved, and the crew survived a crash.',nums:[['8','bugs solved'],['3','unsolved'],['29','Tirion runs'],['6 h 12 min','unattended']],
+  wrong:'The process stopped at 03:12 during case 007. Three bugs beat every attempt.',you:'Eight fixes to review. Start with case 010, which has the lowest score.',
+  cases:[s('001','Tabs in table rows',100,'Fixed on the first attempt.'),s('002','Underscores beside Arabic text',93,'Fixed on the second attempt.'),s('004','Blank line before a heading',100,'Fixed on the first attempt.'),s('006','Nested list spacing',90,'The bug is older than the project history.'),s('007','Code marks in headings',93,'The crash happened here. Fixed on the second attempt.'),s('010','Bold inside italics',73,'Fixed on the second attempt. Time of death not found.'),s('011','Quotes inside lists',100,'Fixed on the first attempt.'),s('012','Numbered lists after text',85,'Fixed on the first attempt.'),s('005','Link label matching',0,'Unsolved after three attempts.'),s('008','List inside a list',0,'Unsolved after three attempts.'),s('009','Lazy list continuation',0,'Unsolved after three attempts.')],
+  log:[['00:18:00','Night started, 11 cases'],['01:26:31','Case 004 solved'],['03:12:09','Process stopped during case 007',1],['03:13:02','Picked up again at the fix step'],['04:40:55','Case 010 solved'],['06:30:00','Report written']]},
+ {date:'2026-12-21',day:'Monday 21 December',short:'Mon 21 Dec',title:'One bug solved, after a false start.',nums:[['1','bug solved'],['1','failed run'],['5','Tirion runs'],['71 s','active time']],
+  wrong:'In the first run Tirion could not find its sign-in, so all three attempts failed in under six seconds. We fixed the setup and ran it again.',you:'One fix to review: case 003 changes two files.',
+  cases:[{...s('003','Brackets in web addresses',80,'Links ending in two brackets lost the last one. The fix trims a bracket only when it has no partner.'),parts:[20,30,0,15,15],diff:DIFF}],
+  log:[['00:50:13','First run started'],['00:50:17','Tirion failed: no sign-in found',1],['00:50:19','Case 003 unsolved after three attempts',1],['00:52:36','Second run started'],['00:53:15','Tirion wrote a fix'],['00:53:21','Fix passed the repro test and existing tests'],['00:53:42','Second opinion: the fix holds. Report written']]}];
+
+// Older sample nights, so paging and the calendar can be tried. Each case: id, name, score, attempts used.
+const OLDER=[
+ ['2026-12-20',47,[['013','Escaped pipes in tables',100,1],['014','Link titles with quotes',93,2],['015','Images inside links',0,3]]],
+ ['2026-12-18',38,[['016','Empty list items',90,1],['017','Hard line breaks',100,1]]],
+ ['2026-12-17',62,[['018','HTML comments in lists',78,2],['019','Heading ids with symbols',100,1],['020','Nested block quotes',0,3]]],
+ ['2026-12-15',21,[['021','Tabs before code blocks',100,1]]],
+ ['2026-12-14',55,[['022','Strikethrough beside punctuation',85,3],['023','Task lists with links',93,2]]],
+ ['2026-12-11',33,[['024','Table without a header row',0,3]]],
+ ['2026-12-09',44,[['025','Email links with a plus sign',100,1],['026','Backslash at line end',90,1],['027','Code marks inside bold',93,2]]],
+ ['2026-11-30',29,[['028','Numbered lists that start at zero',100,1],['029','Blank lines in quotes',80,1]]],
+ ['2026-11-27',36,[['030','Line endings from Windows',93,2],['031','Links inside headings',0,3]]]];
+const TRY=['','first','second','third'],many=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const local=(iso)=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d)};
+for(const [date,mins,list] of OLDER){
+ const good=list.filter((c)=>c[2]),lost=list.filter((c)=>!c[2]),d=local(date);
+ NIGHTS.push({date,sample:true,day:d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}),
+  title:!good.length?'No luck tonight. The bug won.':lost.length?`${many(good.length,'bug')} solved, ${lost.length} still open.`:`A clean night: ${many(good.length,'bug')} solved.`,
+  nums:[[String(good.length),good.length===1?'bug solved':'bugs solved'],[String(lost.length),'unsolved'],[String(list.reduce((t,c)=>t+c[3]+(c[2]?1:0),0)),'Tirion runs'],[`${mins} min`,'active time']],
+  wrong:lost.length?`Case ${lost[0][0]} failed all three attempts.`:'Nothing failed tonight.',you:good.length?`${many(good.length,'fix').replace('fixs','fixes')} to review.`:'Decide if this bug is worth another night.',
+  cases:list.map(([id,name,score,n])=>s(id,name,score,score?`Fixed on the ${TRY[n]} attempt.`:'Unsolved after three attempts.')),
+  log:[['23:30',`Night started, ${many(list.length,'case')}`],...list.map((c,i)=>{const t=new Date(2026,0,1,23,30+Math.round(mins*(i+1)/list.length));return [t.toTimeString().slice(0,5),`Case ${c[0]} ${c[2]?'solved':'unsolved after three attempts'}`,c[2]?0:1]})]});
+}
+NIGHTS.forEach((n)=>{n.short=local(n.date).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')});
+NIGHTS.sort((a,b)=>a.date.localeCompare(b.date)); // oldest first, so the newest is on the right
+
+const hash=(v,m)=>`<span class="dots" aria-hidden="true"><span class="ok">${'#'.repeat(v)}</span>${'.'.repeat(m-v)}</span>`;
+const GOT=[20,30,0,15,15];
+const SCORE=`<div>${PARTS.map(([n,m],i)=>`<p class="pt"><span>${n}</span>${hash(GOT[i],m)}<span>${GOT[i]} of ${m}</span></p>`).join('')}<p class="pt hot"><span>Total</span><span></span><span>80</span></p></div>`;
+const EVID={
+ Bug:`<p>Links that ended in two brackets lost the last one, so they led to the wrong page. The underlined part is what became a link.</p><p class="brk"><span class="bad">Before the fix</span><br><u>example.com/app?_g=(time:(from:now-15m,to:now)</u><mark>)</mark></p><p class="brk"><span class="ok">What it should be</span><br><u>example.com/app?_g=(time:(from:now-15m,to:now)<mark class="g">)</mark></u></p>`,
+ History:`<p>When the bug started: <span class="bad">not found</span>.</p><p>The crew tried 14 older versions of marked. None gave the right output, and anything older no longer builds.</p><p class="bad" aria-hidden="true">${'x '.repeat(14)}</p>`,
+ Fix:`<p>Tirion changed two files. This is the main part, in src/Tokenizer.ts, shortened.</p><pre class="ok" tabindex="0">${["+ while (cap[0].endsWith(')')) {",'+   // count opening and closing brackets','+   if (close <= open) break;','+   cap[0] = cap[0].slice(0, -1);','+ }'].map(esc).join('\n')}</pre>`,
+ Attack:`<p>A new Tirion session tried to break the fix with about 24 other inputs. These are eight of them.</p><ul class="try">${['a(b)c)','a((b)','a(b)).','a(','a()','a())','x(y)z(w))','x)))'].map((t)=>`<li>${t}<span class="ok">ok</span></li>`).join('')}</ul>`,
+ Score:`${SCORE}<p class="soft">It lost 20 points because the crew could not find when the bug began.</p>`};
+
+// Nights, bugs and case panes
+let ni=NIGHTS.findIndex((n)=>!n.sample),bi=0,rtab='Summary',ctab='Bug';
+const print=(el,html)=>{el.classList.remove('print');el.innerHTML=html;[...el.children].forEach((c,i)=>c.style.setProperty('--i',i));void el.offsetWidth;el.classList.add('print');el.scrollTop=0};
+const tabs=(el,names,on)=>{el.innerHTML=names.map((n)=>`<button type="button" role="tab" aria-selected="${n===on}" tabindex="${n===on?0:-1}">${n}</button>`).join('')};
+function drawNights(){
+ let month='';
+ $('#nights').innerHTML=NIGHTS.map((n,i)=>{const d=local(n.date),m=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),head=m===month?'':`<h3 role="presentation">${m}</h3>`;month=m;return `${head}<button type="button" role="option" class="row night" data-i="${i}" aria-selected="${i===ni}" tabindex="${i===ni?0:-1}"><span>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${String(d.getDate()).padStart(2,'0')}</span><span>${esc(n.nums[0][0])} solved</span><span class="${n.sample?'soft':'ok'}">${n.sample?'sample':'real'}</span></button>`}).join('');
+ const row=$('#nights [aria-selected=true]'),box=$('#nights');if(row.offsetTop+row.offsetHeight>box.scrollTop+box.clientHeight||row.offsetTop<box.scrollTop)box.scrollTop=row.offsetTop-box.clientHeight/2;
+}
+function drawReport(){
+ const n=NIGHTS[ni];$('#rh').textContent=`Report: ${n.day}`;tabs($('#rt'),['Summary','Log'],rtab);
+ print($('#report'),(n.sample?'<p class="bad">Sample data, not a real run.</p>':'')+(rtab==='Summary'
+  ?`<h3>${esc(n.title)}</h3><p class="figs">${n.nums.map(([b,t])=>`<span><strong>${esc(b)}</strong> ${esc(t)}</span>`).join('')}</p><p><span class="bad">What went wrong</span><br>${esc(n.wrong)}</p><p><span class="hot">What needs you</span><br>${esc(n.you)}</p>`
+  :`<div>${n.log.map(([t,x,b])=>`<p class="time ${b?'bad':''}"><span class="soft">${esc(t)}</span><span>${esc(x)}</span></p>`).join('')}</div>`));
+}
+function drawBugs(){
+ $('#bugs').innerHTML=NIGHTS[ni].cases.map((c,i)=>{const v=Number(c.score);return `<button type="button" role="option" class="row bug" data-i="${i}" aria-selected="${i===bi}" tabindex="${i===bi?0:-1}"><span>${esc(c.id)}</span><span class="t">${esc(c.name)}</span><span class="g" aria-hidden="true">${'#'.repeat(Math.round(v/10)).padEnd(10,'.')}</span><span class="${v?'ok':'bad'}">${v||'unsolved'}</span></button>`}).join('');
+}
+function drawCase(){
+ const n=NIGHTS[ni],c=n.cases[bi],real=!n.sample;$('#ch').textContent=`Case ${c.id}: ${c.name}`;
+ $('#ct').hidden=!real;tabs($('#ct'),real?Object.keys(EVID):[],ctab);
+ print($('#detail'),real?EVID[ctab]:`<p class="bad">Sample data, not a real case.</p><p>${esc(c.note)}</p><p>${Number(c.score)?`Confidence: <strong>${Number(c.score)}</strong> out of 100`:'Confidence: <strong>0</strong>. Unsolved bugs always score zero.'}</p><p class="soft">The full evidence is shown for the real run on 21 December.</p>`);
+}
+function pickNight(i,focus){ni=Math.max(0,Math.min(NIGHTS.length-1,i));bi=0;drawNights();drawReport();drawBugs();drawCase();if(focus)$('#nights [aria-selected=true]').focus({preventScroll:true})}
+function pickBug(i,focus){bi=Math.max(0,Math.min(NIGHTS[ni].cases.length-1,i));drawBugs();drawCase();if(focus){const r=$('#bugs [aria-selected=true]');r.focus({preventScroll:true});r.scrollIntoView({block:'nearest'})}}
+pickNight(ni,false);
+const list=(sel,pick,cur)=>{
+ $(sel).addEventListener('click',(e)=>{const r=e.target.closest('.row');if(r)pick(Number(r.dataset.i),true)});
+ $(sel).addEventListener('keydown',(e)=>{const to={ArrowDown:cur()+1,ArrowUp:cur()-1,Home:0,End:999}[e.key];if(to===undefined)return;e.preventDefault();pick(to,true)});
+};
+list('#nights',pickNight,()=>ni);list('#bugs',pickBug,()=>bi);
+const tabset=(sel,set)=>{
+ const go=(b)=>{set(b.textContent);$(`${sel} [aria-selected=true]`).focus({preventScroll:true})};
+ $(sel).addEventListener('click',(e)=>{const b=e.target.closest('button');if(b)go(b)});
+ $(sel).addEventListener('keydown',(e)=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const bs=all(`${sel} button`),i=bs.findIndex((b)=>b.getAttribute('aria-selected')==='true');go(bs[(i+d+bs.length)%bs.length])});
+};
+tabset('#rt',(t)=>{rtab=t;drawReport()});tabset('#ct',(t)=>{ctab=t;drawCase()});
+
+// Replay. Seconds are from runs/case-003-20261221192236.jsonl.
+const STEPS=[['Read the case',.03],['Reproduce it',.21],['Search history',2.49],['Write the fix',36.46],['Run all tests',5.03],['Try to break it',21.21],['Write the report',.01]];
+$('#steps').innerHTML=STEPS.map(([n,t])=>`<p class="step"><span></span><span>${n}</span><span class="bar" aria-hidden="true"></span><span class="soft">${t<.1?'<0.1':t.toFixed(1)} s</span></p>`).join('');
+const rows=all('.step');let at=still?7:0,done=0,on=true,last=0,rest=0,from='';
+const put=(el,t)=>{if(el.textContent!==t)el.textContent=t};
+function paint(){
+ rows.forEach((r,i)=>{const p=i<at?1:i===at?Math.min(1,done/STEPS[i][1]):0,len=innerWidth<=700?10:20,k=Math.round(p*len);r.className='step '+(i<at?'':i===at?'hot':'soft');put(r.children[0],i<at?'ok':i===at?'>':'-');r.children[0].className=i<at?'ok':'';put(r.children[2],'#'.repeat(k)+'.'.repeat(len-k))});
+ const n=STEPS[at]?.[0];put($('#now'),!n?'Solved on the first attempt, in 65 seconds.':from===n?`Power is back. Only "${n}" started again.`:'Working...');
+}
+function tick(now){const dt=Math.min(.1,(now-last)/1000);last=now;if(on){if(at<7){done+=dt*6;while(at<7&&done>=STEPS[at][1]){done-=STEPS[at][1];at++}}else if((rest+=dt)>8){at=0;done=0;rest=0;from=''}paint()}requestAnimationFrame(tick)}
+paint();if(!still)requestAnimationFrame(tick);
+
+// Pull the plug
+const dead=$('#dead');let busy=false;
+function pull(){
+ if(!on||busy)return;if(at>=7){at=3;done=20;rest=0}on=false;paint();document.documentElement.classList.add('off');
+ setTimeout(()=>{$('#deadB').innerHTML=`<p>Power lost during "${esc(STEPS[at][0])}".</p><p>${at} finished ${at===1?'step is':'steps are'} saved on disk.</p><p style="color:#9a9a9a">This is a simulation. The crew's own tests kill it mid-run and check that it resumes.</p>`;$('#restore').hidden=false;dead.showModal();$('#restore').focus()},still?0:380);
+}
+function restore(){
+ if(busy)return;busy=true;$('#restore').hidden=true;from=STEPS[at][0];done=0;
+ const lines=['$ npm run crew -- run --resume case-003-20261221192236',`${at} ${at===1?'step':'steps'} already done, skipping.`,`Starting again at "${from}".`];$('#deadB').innerHTML='';
+ lines.forEach((l,i)=>setTimeout(()=>{const p=document.createElement('p');p.textContent=l;$('#deadB').append(p)},i*(still?0:550)));
+ setTimeout(()=>{document.documentElement.classList.remove('off');dead.close();on=true;busy=false;paint();$('#pull').focus({preventScroll:true})},still?1500:2200);
+}
+$('#pull').addEventListener('click',pull);$('#restore').addEventListener('click',restore);dead.addEventListener('cancel',(e)=>{e.preventDefault();restore()});
+
+// Pop-ups and keys
+const pop=$('#pop');
+const show=(t,h)=>{$('#popT').textContent=t;$('#popB').innerHTML=h;pop.showModal()};
+const KEYS={
+ '?':()=>show('Help','<dl><dt>Up, Down</dt><dd>move through nights or bugs</dd><dt>Left, Right</dt><dd>change tab in a pane</dd><dt>Tab</dt><dd>go to the next pane</dd><dt>P</dt><dd>pull the plug on the replay</dd><dt>S</dt><dd>how the score works</dd><dt>R</dt><dd>rules the crew follows</dd><dt>T</dt><dd>switch between blue and black</dd><dt>G</dt><dd>open the code on GitHub</dd></dl><p>You can also click everything.</p>'),
+ p:pull,
+ s:()=>show('What is the confidence score?',`<p>It shows how much evidence there is that a fix works, out of 100. Each check is worth a fixed number of points. This is how case 003 got its 80:</p>${SCORE}<p>An unsolved bug scores 0. The score is a points total, not the chance that the fix is right.</p>`),
+ r:()=>show('Rules the crew can\'t skip','<p><strong>It can\'t see the answers.</strong><br>The real fixes are encrypted first. The crew refuses to start while they can be read.</p><p><strong>It can\'t quietly edit the log.</strong><br>Each line includes a fingerprint of the line before, so a changed line fails the check.</p><p><strong>It gets three attempts.</strong><br>After that the bug is reported as unsolved.</p><p><strong>It can\'t lose finished work.</strong><br>After a crash, only the interrupted step runs again.</p>'),
+ t:()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='black'?'blue':'black'},
+ g:()=>$('#keys a').click()};
+$('#keys').addEventListener('click',(e)=>{const b=e.target.closest('[data-k]');if(b)KEYS[b.dataset.k]()});
+pop.addEventListener('click',(e)=>{if(e.target===pop||e.target.closest('.shut'))pop.close()});
+document.addEventListener('keydown',(e)=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if(Object.hasOwn(KEYS,k)){e.preventDefault();KEYS[k]()}});
+}
+</script>
+</body>
+</html>
