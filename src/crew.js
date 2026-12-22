@@ -5,6 +5,7 @@
 //   node src/crew.js run <case-id>              run one case
 //   node src/crew.js run --resume <run-id>      continue a killed run from its last checkpoint
 //   node src/crew.js nightly                    run every case that is not finished
+//   node src/crew.js nights                     rebuild docs/data/nights from runs/
 //   node src/crew.js verify-log <run-id>        check the hash chain of runs/<run-id>.jsonl
 //   node src/crew.js seal | unseal              lock / unlock answers/ (passphrase typed with no echo)
 //   node src/crew.js grade <run-id>             morning grade and audit (after unseal)
@@ -18,6 +19,7 @@ import { assertCaseId, assertRunId, isCaseId, workspacePath } from './crew/ids.j
 import { loadConfig } from './crew/config.js';
 import { gradeRun, writeGrade } from './crew/grade.js';
 import { verifyLog } from './crew/log.js';
+import { saveNights, trySaveNights } from './crew/nights.js';
 import { readPassphrase, sealProject, unsealProject } from './crew/seal.js';
 import { nightly, runCase, runPaths } from './crew/workflow.js';
 
@@ -64,6 +66,7 @@ async function main(rawArgs) {
       if (caseId !== null && caseId !== undefined) assertCaseId(caseId);
       if (resume !== undefined) assertRunId(resume);
       const state = await runCase(cfg, { caseId: caseId ?? resume.replace(/-\d{14}$/, ''), resume });
+      trySaveNights(cfg);
       console.log(JSON.stringify({ runId: state.runId, outcome: state.outcome, reason: state.reason, error: state.error }));
       process.exitCode = state.error ? 1 : 0;
       return undefined;
@@ -71,6 +74,8 @@ async function main(rawArgs) {
     case 'nightly':
       console.log(JSON.stringify(await nightly(cfg), null, 2));
       return undefined;
+    case 'nights':
+      return console.log(JSON.stringify(saveNights(cfg), null, 2));
     case 'verify-log': {
       const result = verifyLog(runPaths(cfg.root, assertRunId(rest[0])).log);
       console.log(JSON.stringify(result));
@@ -85,10 +90,12 @@ async function main(rawArgs) {
     case 'grade': {
       const grade = gradeRun(cfg, assertRunId(rest[0]));
       console.log(JSON.stringify(grade, null, 2));
-      return console.log(`report updated: ${writeGrade(cfg, grade)}`);
+      const path = writeGrade(cfg, grade);
+      trySaveNights(cfg);
+      return console.log(`report updated: ${path}`);
     }
     default:
-      throw new Error('commands: prepare, run, nightly, verify-log, seal, unseal, grade (see the top of src/crew.js)');
+      throw new Error('commands: prepare, run, nightly, nights, verify-log, seal, unseal, grade (see the top of src/crew.js)');
   }
 }
 
