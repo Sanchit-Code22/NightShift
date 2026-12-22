@@ -136,10 +136,11 @@ export function parseRoute(hash) {
 }
 
 // The run that stands for a case: a running one, else the newest finished one, else the newest.
+// A finished re-check only measures consistency, so it does not replace the result.
 export function representativeRun(runs) {
   const newest = [...runs].sort((a, b) => b.runId.localeCompare(a.runId));
   const ended = new Set(['solved', 'unsolved', 'stopped']);
-  return newest.find((r) => r.outcome === 'running') ?? newest.find((r) => ended.has(r.outcome)) ?? newest[0];
+  return newest.find((r) => r.outcome === 'running') ?? newest.find((r) => ended.has(r.outcome) && r.round !== 'recheck') ?? newest[0];
 }
 
 // One row for each known case, with the run that stands for it (none while queued).

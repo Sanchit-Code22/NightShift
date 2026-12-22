@@ -51,13 +51,13 @@ For each case an Omega workflow (`defineWorkflow` + `AgentWorkflowRunner`) runs:
 
 ```
 npm run prepare-crew -- case-003      # once, before a run: npm ci --ignore-scripts in the workspace
-npm run seal                          # lock answers/ into answers.sealed, remove work/marked (passphrase, no echo)
+npm run seal                          # lock answers/ into the next free answers[-N].sealed, remove work/marked (passphrase, no echo)
 npm run crew -- run case-003          # run one case (--tirion=PATH picks the tirion binary)
 npm run crew -- run --resume <run-id> # continue a killed run from its last checkpoint
 npm run nightly                       # run every case that is not finished (resumes unfinished runs)
 npm run shift                         # night shift: nightly, then one second try per unsolved case, until 06:00
 npm run verify-log -- <run-id>        # check the hash chain of runs/<run-id>.jsonl
-npm run unseal                        # morning: bring answers/ back
+npm run unseal                        # morning: bring answers/ back from every answers*.sealed
 npm run grade -- <run-id>             # hidden tests, file overlap, time of death, audit -> reports/<id>.md
 npm run e2e                           # case-003 end to end with a FAKE Tirion, with kill and resume
 ```
@@ -67,6 +67,18 @@ The run refuses to start while `answers/` or `work/marked` is readable. The crew
 ### Design only: Sonar check (step 5b, not built)
 
 After verify passes, run the SonarQube scanner on the files the fix changed (offline server or `sonar-scanner` against a local instance, never during the Tirion runs). A new bug, vulnerability or code smell on the changed lines would count as a failed check and be sent back to Tirion like a test failure (inside the same retry budget). The result would be added to the report and to the confidence formula as a new part.
+
+### More cases
+
+`npm run build-cases-batch2` adds up to 120 cases from marked's 2023–2025 `fix:` commits after the ones in `cases/` (`--append --since --until --start`, see `src/build-options.js`).
+
+### Crash drills
+
+```
+node src/crew.js shift --until=HH:MM --kills=N [--seed=S]   # npm run shift-drill: until 17:00, 3 kills
+```
+
+The supervisor writes N random kill times to its own hash-chained log (`runs/supervisor-<stamp>.jsonl`) before any work, runs `nightly --until` as a child in its own process group, SIGKILLs that group at each time (Tirion dies with its crew, see `src/crew/tirion-guard.js`) and starts it again 30 s later. When the cases run out it runs `nightly --recheck`: every solved case once more, to measure consistency. A step that was killed is run again and its Tirion calls are not counted (`attempt.interrupted`).
 
 ## Night Shift Console (Part 3)
 

@@ -179,6 +179,21 @@ test('the sky marks finished cases, shows now while running and keeps its stars'
   assert.ok(drawn.every((s) => s.opacity >= 0.3 && s.opacity <= 0.6 && from + s.x * (to - from) < local(23, 5)));
 });
 
+test('the sky shows the kills and resumes of the night', () => {
+  const at = (minute) => new Date(local(23, 1, minute)).toISOString();
+  const drills = [{ events: [{ event: 'drill.kill', ts: at(10) }, { event: 'drill.resumed', ts: at(11) }, { event: 'drill.kill', ts: new Date(local(20, 1)).toISOString() }] }];
+  const model = skyModel([{ run: { outcome: 'solved', caseId: 'case-001', finishedAt: at(42) }, events: [logged('run.started', 22, 22, 5)] }], local(23, 2), drills);
+  assert.deepEqual(model.drills.map((d) => [d.kind, d.label]), [['kill', 'crew killed at 01:10'], ['resumed', 'crew resumed at 01:11']]);
+  assert.deepEqual(skyModel([], local(23, 2)).drills, []);
+});
+
+test('a finished re-check does not replace the result of a case', () => {
+  const solved = { runId: 'case-001-1', outcome: 'solved' };
+  const again = { runId: 'case-001-2', outcome: 'unsolved', round: 'recheck' };
+  assert.equal(representativeRun([solved, again]), solved);
+  assert.equal(representativeRun([solved, { ...again, outcome: 'running' }]).runId, again.runId);
+});
+
 test('the morning headline', () => {
   assert.equal(morningLine({ solved: 31, cases: 48 }, true), '31 of 48 bugs closed with passing tests by 06:00.');
   assert.equal(morningLine({ solved: 1, cases: 1 }, false), '1 of 1 bug closed with passing tests so far.');

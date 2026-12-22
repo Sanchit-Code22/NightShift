@@ -101,17 +101,17 @@ async function showPage(route, isCurrent) {
   }
   const [details, summary] = await Promise.all([detailsOf(runs), getJson('/api/summary')]);
   if (!isCurrent()) return;
+  const { shifts, drills } = await getJson('/api/shifts');
+  if (!isCurrent()) return;
   if (route.name === 'report') {
-    draw({ details, summary }, () => renderReport(view, { summary, details, runs }));
+    draw({ details, summary, drills }, () => renderReport(view, { summary, details, runs, drills }));
     return;
   }
-  const shifts = await getJson('/api/shifts');
-  if (!isCurrent()) return;
   if (!live) {
     live = createLive();
     view.replaceChildren(live.root);
   }
-  live.update({ cases, details, shifts });
+  live.update({ cases, details, shifts, drills });
 }
 
 function failure(route, error) {

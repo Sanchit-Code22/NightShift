@@ -161,13 +161,27 @@ test('serves the crew figures and only the reply of a saved Tirion call', async 
 test('serves shift logs and checks their ids like run ids', async () => {
   const shiftId = 'shift-20260101000000';
   appendEvent(join(root, 'runs', `${shiftId}.jsonl`), 'shift.started', { cases: 1 });
-  const [shift] = await getJson('/api/shifts');
+  const { shifts: [shift] } = await getJson('/api/shifts');
   assert.deepEqual([shift.shiftId, shift.events[0].event, shift.log.ok], [shiftId, 'shift.started', true]);
   assert.equal((await getJson(`/api/shifts/${shiftId}`)).shiftId, shiftId);
   assert.equal((await get('/api/shifts/shift-20990101000000')).status, 404);
   for (const bad of ['%2e%2e', 'shift-1', RUN, `${shiftId}%2f..`]) assert.equal((await get(`/api/shifts/${bad}`)).status, 400, bad);
   assert.equal((await get(`/api/runs/${shiftId}`)).status, 400);
   assert.equal((await getJson('/api/runs')).some((r) => r.runId === shiftId), false);
+});
+
+test('lists supervised shifts as drills, with their kills and resumes only', async () => {
+  const id = 'supervisor-20260101000000';
+  const path = join(root, 'runs', `${id}.jsonl`);
+  appendEvent(path, 'drill.armed', { times: [] });
+  appendEvent(path, 'drill.kill', { runId: RUN, step: 'treat-1' });
+  appendEvent(path, 'drill.resumed', { runId: RUN, step: 'treat-1' });
+  const { drills: [drill] } = await getJson('/api/shifts');
+  assert.deepEqual([drill.drillId, drill.log.ok, drill.events.map((e) => e.event)], [id, true, ['drill.kill', 'drill.resumed']]);
+  assert.equal((await getJson(`/api/shifts/${id}`)).events.length, 3);
+  assert.equal((await get('/api/shifts/supervisor-20990101000000')).status, 404);
+  for (const bad of ['supervisor-1', `${id}%2f..`, 'supervisor-..']) assert.equal((await get(`/api/shifts/${bad}`)).status, 400, bad);
+  assert.equal((await getJson('/api/runs')).some((r) => r.runId === id), false);
 });
 
 test('/api/stream sends an appended event and heartbeats', async () => {
