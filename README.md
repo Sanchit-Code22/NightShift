@@ -48,16 +48,21 @@ Omega runs the workflow, using only the `@future-agi/omega-*` packages. Commands
 |---|---|---|
 | A real case, start to end | case-003 solved with one fix attempt, confidence 80 of 100 | [log](runs/case-003-20261222131646.jsonl), [report](reports/case-003.md) |
 | A run killed in the middle | resumed from its checkpoint, and solved | [log](runs/case-003-20261221195956.jsonl) |
-| A full night shift | pending: its logs are not in this branch yet | |
+| The night of 22 December | 47 of 47 cases solved in 1.9 hours: 41 on the first attempt, 4 on a later attempt, 2 in a second run. Then it ran out of cases | [shift log](runs/shift-20261222173058.jsonl), [reports](reports) |
+| Second opinion on those 47 fixes | held 27, broke 15, no clear answer on 5 | "Second opinion" in each [report](reports) |
+| The real developers' tests on the fixes | pending: the fixes are not graded yet | |
+| A shift of 6 hours or more | pending | |
 | A crew fix checked by SonarQube | pending: the gate is built and tested with fakes, and no real pull request has gone through it yet | [code](src/crew/sonar-gate.js), [tests](test/crew-gate-flow.test.js) |
 
-Don't take our word for it. Read them from the logs:
+"Solved" means that the repro test and all existing tests of marked pass on the fix. A fix that the second opinion broke still counts as solved, but it loses 15 points of confidence and a person should look at it first.
+
+Don't take our word for it. Read the results from the logs:
 
 ```
 npm run verify
 ```
 
-It checks the hash chain of every log, compares each result with its log, and lists hours, gaps, crashes and resumes. It needs no keys and no network. The hashes of all evidence files are in [docs/evidence-sha256.txt](docs/evidence-sha256.txt), and the saved nights are in [docs/data/nights](docs/data/nights).
+It checks the hash chain of every log, compares each result with its log, and lists hours, gaps, crashes and resumes. It needs no keys and no network. The hashes of all evidence files are in [docs/evidence-sha256.txt](docs/evidence-sha256.txt). That list was made on the computer that ran the crew, so it also has Tirion's transcripts and the checkpoint files, which are not in this repo. The saved nights are in [docs/data/nights](docs/data/nights).
 
 ## For judges
 
@@ -97,8 +102,8 @@ SonarQube Cloud checks every pull request. On [PR #2](https://github.com/Sanchit
 ## What went wrong, and the limits
 
 - **A model outage cost us a run.** In [the first run](runs/case-003-20261221192013.jsonl) Tirion's model plan was unavailable, all three attempts failed within seconds, and the case ended as unsolved. The crew now stops the shift when the model is unavailable.
-- **`git bisect` can't always name a commit.** Some old versions of marked don't build any more. The report then says "inconclusive".
-- **A second opinion is not proof.** It is another model trying to break the fix. When it can't finish, the report says so and the confidence score drops.
+- **`git bisect` can't always name a commit.** Some old versions of marked don't build any more. In the night of 22 December it confirmed the first bad commit in only 3 of the 47 solved cases. For the others the report says "inconclusive".
+- **A second opinion is not proof.** It is another model trying to break the fix. In the night of 22 December it reported inputs that break 15 of the 47 fixes. They are in the case reports, and a person has to judge them. When it can't finish, the report says so and the confidence score drops.
 - **A model may know an old bug.** marked is public, so a fix from before a model's training could be in its memory. The locks above can't rule that out.
 - **The SonarQube gate is new.** Its tests use a fake GitHub and SonarQube. A result from a real pull request is pending, and the runs in this repo were made without the gate.
 - **Code that Tirion wrote runs on this computer.** The crew builds and tests it as the same user. GitHub and SonarQube tokens are taken out of its environment, but it is not in a sandbox.
