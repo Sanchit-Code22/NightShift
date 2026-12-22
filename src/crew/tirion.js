@@ -6,9 +6,14 @@ const GUARD = fileURLToPath(new URL('tirion-guard.js', import.meta.url));
 
 // Only these settings from the crew's own environment reach Tirion. USER and LOGNAME are
 // not secrets; Tirion's Claude plan sign-in needs them.
-export const IDENTITY_ENV = ['USER', 'LOGNAME'];
+// On Windows the profile folders do the same job, and programs need the system ones to start.
+export const IDENTITY_ENV = [
+  'USER', 'LOGNAME', 'USERNAME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'HOMEDRIVE', 'HOMEPATH',
+  'SystemDrive', 'SystemRoot', 'ComSpec', 'PATHEXT', 'ProgramFiles', 'ProgramData',
+];
+const IDENTITY = new Set(IDENTITY_ENV.map((n) => n.toUpperCase())); // names ignore case on Windows
 function passedEnv(extraNames = []) {
-  const names = Object.keys(process.env).filter((n) => n.startsWith('TIRION_') || IDENTITY_ENV.includes(n) || extraNames.includes(n));
+  const names = Object.keys(process.env).filter((n) => n.startsWith('TIRION_') || IDENTITY.has(n.toUpperCase()) || extraNames.includes(n));
   return Object.fromEntries(names.map((n) => [n, process.env[n]]));
 }
 

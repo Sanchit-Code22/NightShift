@@ -16,6 +16,7 @@
     "nightly": "node src/crew.js nightly",
     "shift": "node src/crew.js nightly --until=06:00",
     "shift-drill": "node src/crew.js shift --until=17:00 --kills=3",
+    "nights": "node src/crew.js nights",
     "verify-log": "node src/crew.js verify-log",
     "seal": "node src/crew.js seal",
     "unseal": "node src/crew.js unseal",

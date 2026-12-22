@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "date": "2026-12-21",
+  "timeZone": "Asia/Kolkata",
+  "startedAt": "2026-12-21T19:20:13.987Z",
+  "endedAt": "2026-12-21T19:23:42.267Z",
+  "summary": {
+    "solved": 1,
+    "unsolved": 0,
+    "unfinished": 0,
+    "failedRuns": 1,
+    "tirionRuns": 5,
+    "cutOffs": 0,
+    "activeMs": 71228
+  },
+  "wentWrong": [
+    "case-003: 3 of 3 Tirion runs failed.",
+    "case-003: unsolved. verification failed after 2 retries"
+  ],
+  "needsYou": [
+    "case-003: review the fix (2 files, confidence 80)."
+  ],
+  "bugs": [
+    {
+      "caseId": "case-003",
+      "runId": "case-003-20261221192236",
+      "outcome": "solved",
+      "score": 80
+    }
+  ],
+  "runs": [
+    {
+      "runId": "case-003-20261221192013",
+      "caseId": "case-003",
+      "outcome": "unsolved",
+      "reason": "verification failed after 2 retries",
+      "startedAt": "2026-12-21T19:20:13.987Z",
+      "endedAt": "2026-12-21T19:20:19.758Z",
+      "activeMs": 5771,
+      "tirionRuns": 3,
+      "failedTirionRuns": 3,
+      "connectionRetries": 0,
+      "cutOffs": 0,
+      "steps": [
+        {
+          "name": "intake",
+          "ms": 32
+        },
+        {
+          "name": "reproduce",
+          "ms": 528
+        },
+        {
+          "name": "bisect",
+          "ms": 2437
+        },
+        {
+          "name": "treat-1",
+          "ms": 811
+        },
+        {
+          "name": "verify-1",
+          "ms": 199
+        },
+        {
+          "name": "treat-2",
+          "ms": 687
+        },
+        {
+          "name": "verify-2",
+          "ms": 200
+        },
+        {
+          "name": "treat-3",
+          "ms": 660
+        },
+        {
+          "name": "verify-3",
+          "ms": 201
+        },
+        {
+          "name": "report",
+          "ms": 1
+        }
+      ],
+      "log": {
+        "ok": true,
+        "lines": 34
+      },
+      "evidence": {
+        "score": 0,
+        "parts": [
+          {
+            "name": "repro test failed before the fix",
+            "points": 20,
+            "max": 20
+          },
+          {
+            "name": "repro and existing tests pass on the fix",
+            "points": 0,
+            "max": 30
+          },
+          {
+            "name": "time of death found and verified",
+            "points": 0,
+            "max": 20
+          },
+          {
+            "name": "fix found with few attempts",
+            "points": 0,
+            "max": 15
+          },
+          {
+            "name": "second opinion could not break the fix",
+            "points": 0,
+            "max": 15
+          }
+        ],
+        "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+        "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+        "timeOfDeath": {
+          "verified": false,
+          "olderThanHistory": false,
+          "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)"
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-21T19:20:13.987Z",
+          "text": "Run started",
+          "bad": false
+        },
+        {
+          "at": "2026-12-21T19:20:17.771Z",
+          "text": "Tirion fix attempt failed (exit 1)",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:18.004Z",
+          "text": "Fix attempt 1 did not pass the tests",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:18.659Z",
+          "text": "Tirion fix attempt failed (exit 1)",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:18.892Z",
+          "text": "Fix attempt 2 did not pass the tests",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:19.518Z",
+          "text": "Tirion fix attempt failed (exit 1)",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:19.754Z",
+          "text": "Fix attempt 3 did not pass the tests",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:19.755Z",
+          "text": "Case unsolved: verification failed after 2 retries",
+          "bad": true
+        },
+        {
+          "at": "2026-12-21T19:20:19.756Z",
+          "text": "Report written",
+          "bad": false
+        }
+      ]
+    },
+    {
+      "runId": "case-003-20261221192236",
+      "caseId": "case-003",
+      "outcome": "solved",
+      "reason": "fixed on attempt 1",
+      "startedAt": "2026-12-21T19:22:36.810Z",
+      "endedAt": "2026-12-21T19:23:42.267Z",
+      "activeMs": 65457,
+      "tirionRuns": 2,
+      "failedTirionRuns": 0,
+      "connectionRetries": 0,
+      "cutOffs": 0,
+      "steps": [
+        {
+          "name": "intake",
+          "ms": 32
+        },
+        {
+          "name": "reproduce",
+          "ms": 211
+        },
+        {
+          "name": "bisect",
+          "ms": 2491
+        },
+        {
+          "name": "treat-1",
+          "ms": 36460
+        },
+        {
+          "name": "verify-1",
+          "ms": 5030
+        },
+        {
+          "name": "second-opinion",
+          "ms": 21206
+        },
+        {
+          "name": "report",
+          "ms": 12
+        }
+      ],
+      "log": {
+        "ok": true,
+        "lines": 23
+      },
+      "evidence": {
+        "score": 80,
+        "parts": [
+          {
+            "name": "repro test failed before the fix",
+            "points": 20,
+            "max": 20
+          },
+          {
+            "name": "repro and existing tests pass on the fix",
+            "points": 30,
+            "max": 30
+          },
+          {
+            "name": "time of death found and verified",
+            "points": 0,
+            "max": 20
+          },
+          {
+            "name": "fix found with few attempts",
+            "points": 15,
+            "max": 15
+          },
+          {
+            "name": "second opinion could not break the fix",
+            "points": 15,
+            "max": 15
+          }
+        ],
+        "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+        "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+        "timeOfDeath": {
+          "verified": false,
+          "olderThanHistory": false,
+          "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)"
+        },
+        "fix": {
+          "branch": "crew/case-003-20261221192236",
+          "commit": "997fbec2fabe95de44b8cd60a3931f248c58964c",
+          "changedFiles": [
+            "src/Tokenizer.ts",
+            "src/rules.ts"
+          ],
+          "cause": "The repro now passes and the spec suite passes (2229 of 2229). The unit-test grep printed nothing, so the unit tests are unverified. I didn't run lint, the types check or `npm test`.\n\n**Cause:** the GFM extended-autolink \"backpedal\" regex in `src/rules.ts` handled parentheses badly. It only allowed a `(...)` group with no nested parentheses inside, and it cut off an unmatched `(`. It also always stripped a trailing `)`, even when the parentheses were balanced. That is why `(time:(from:…,to:now))` lost its last `)` and `a(b` was cut to `a`.\n\n**Fix:**\n- **`src/rules.ts`:** `_backpedal` no longer treats `(` or `)` specially. It only trims trailing punctuation.\n- **`src/Tokenizer.ts`:** in `url()`, after backpedaling, a trailing `)` is dropped only while the URL has more `)` than `(`.\n\n**Not covered:** the trailing-`)` rule counts raw characters, so an unusual URL such as `a)b(c` with no trailing `)` is kept whole.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran as one command and exited 0, and the earlier repro run printed \"PASS: output is as expected\". I didn't run lint, the types check or `npm test`.\n\n**Cause:** the `_backpedal` regex in `src/rules.ts`, which trims trailing characters from GFM extended autolinks, handled parentheses badly. It only allowed a `(...)` group with no nested parentheses, and it cut off an unmatched `(`. It also always stripped a trailing `)`, even when the parentheses were balanced.",
+          "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 4816db3e..9910f62c 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1495,6 +1495,17 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         do {\n           prevCapZero = cap[0];\n           cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';\n+          // trailing ')' is only part of the url if parentheses are balanced\n+          while (cap[0].endsWith(')')) {\n+            let open = 0, close = 0;\n+            for (let i = 0; i < cap[0].length; i++) {\n+              const c = cap[0].charCodeAt(i);\n+              if (c === 40) open++;\n+              else if (c === 41) close++;\n+            }\n+            if (close <= open) break;\n+            cap[0] = cap[0].slice(0, -1);\n+          }\n         } while (prevCapZero !== cap[0]);\n         text = cap[0];\n         if (cap[1] === 'www.') {\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 857c8bea..348e1b4c 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -684,7 +684,7 @@ const inlineGfm: Record<InlineKeys, RegExp> = {\n     .replace('protocol', _caseInsensitiveProtocol)\n     .replace('email', edit(_extendedEmail).replace('@', '(@)').getRegex())\n     .getRegex(),\n-  _backpedal: /(?:[^?!.,:;*_'\"~()&]+|\\([^)]*\\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'\"~)]+(?!$))+/,\n+  _backpedal: /(?:[^?!.,:;*_'\"~&]+|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'\"~]+(?!$))+/,\n   // Retained for Lexer.rules backwards compatibility; Tokenizer.del uses delLDelim/delRDelim.\n   del: /^(~~?)(?=[^\\s~])((?:\\\\[\\s\\S]|[^\\\\])*?(?:\\\\[\\s\\S]|[^\\s~\\\\]))\\1(?=[^~]|$)/,\n   text: gfmText(true),"
+        },
+        "secondOpinion": {
+          "verdict": "HOLDS",
+          "modified": false,
+          "summary": "I couldn't break the fix. After `npm run build:esbuild`, the reported input gives exactly the expected HTML for all six cases. I changed no files.\n\nI also ran about 24 new inputs, and all of them gave sensible output:\n- **Balanced and unbalanced parentheses:** `a(b)c)`, `a((b)`, `a(b)).`, `a(`, `a()`, `a())`, `x(y)z(w))` and `x)))` all trim only the unmatched trailing `)`.\n- **Trailing punctuation:** `;`, `!`, `?` and `&amp;` after `)` are excluded from the link.\n- **Other contexts:**\n  - `www.` links work, including `www.a.com/x(y)z)`.\n  - Links wrapped in `(...)` or `*...*` work.\n  - Query strings with `(b)&c=(d))` work.\n  - A mailto autolink before `(c)` works.\n  - A `[a](url(y))` inline link followed by a bare link works.\n- **Underscores:** `a_(b)_` and `Foo_(bar)` come out correct.\n\n`npm run test:specs` and `npm run test:unit` both exited 0, and the unit run reported 2229 passed and 0 failed. I saw only the last 8 lines of the specs output.\n\nThe build rewrote the git-ignored `lib/` bundles, which is expected.\n\nVERDICT: HOLDS"
+        }
+      },
+      "timeline": [
+        {
+          "at": "2026-12-21T19:22:36.810Z",
+          "text": "Run started",
+          "bad": false
+        },
+        {
+          "at": "2026-12-21T19:23:15.951Z",
+          "text": "Tirion fix attempt finished",
+          "bad": false
+        },
+        {
+          "at": "2026-12-21T19:23:21.044Z",
+          "text": "Fix passed the tests (fixed on attempt 1)",
+          "bad": false
+        },
+        {
+          "at": "2026-12-21T19:23:42.228Z",
+          "text": "Tirion second opinion finished",
+          "bad": false
+        },
+        {
+          "at": "2026-12-21T19:23:42.253Z",
+          "text": "Second opinion: HOLDS",
+          "bad": false
+        },
+        {
+          "at": "2026-12-21T19:23:42.266Z",
+          "text": "Report written",
+          "bad": false
+        }
+      ]
+    }
+  ]
+}

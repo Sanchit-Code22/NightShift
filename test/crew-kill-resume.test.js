@@ -7,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { readJson } from '../src/crew/files.js';
 import { verifyLog } from '../src/crew/log.js';
 import { runPaths } from '../src/crew/workflow.js';
+import { killAll } from './helpers/kill.js';
 import { FAKE_TIRION, makeWorld } from './helpers/synthetic.js';
 
 const CREW = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'crew.js');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function flagsFor(w, planFile) {
-  return [`--root=${w.root}`, `--workspaces=${w.workspaceRoot}`, `--project=${w.projectFile}`, `--tirion=${FAKE_TIRION}`, '--tirion-arg=--plan', `--tirion-arg=${planFile}`];
+  return [`--root=${w.root}`, `--workspaces=${w.workspaceRoot}`, `--project=${w.projectFile}`, `--tirion=${process.execPath}`, `--tirion-arg=${FAKE_TIRION}`, '--tirion-arg=--plan', `--tirion-arg=${planFile}`];
 }
 
 describe('kill in the middle of a step, then resume', () => {
@@ -24,14 +25,14 @@ describe('kill in the middle of a step, then resume', () => {
     const planFile = w.plan([{ marker, sleepMs: 30_000 }, { patch: w.patch, text: 'fixed' }, { text: 'VERDICT: HOLDS' }]);
     const flags = flagsFor(w, planFile);
 
-    const child = spawn(process.execPath, [CREW, 'run', 'case-001', ...flags], { detached: true, stdio: 'ignore' });
+    const child = spawn(process.execPath, [CREW, 'run', 'case-001', ...flags], { detached: true, stdio: 'ignore', windowsHide: true });
     for (let waited = 0; !existsSync(marker); waited += 50) {
       assert.ok(waited < 60_000, 'the crew never reached the treat step');
       await sleep(50);
     }
-    process.kill(-child.pid, 'SIGKILL'); // the whole process group, Tirion included
-    await new Promise((resolve) => child.once('exit', resolve));
-    process.kill(Number(readFileSync(marker, 'utf8')), 'SIGKILL'); // the fake Tirion may have left its group
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    killAll(child.pid, Number(readFileSync(marker, 'utf8')));
+    await exited;
 
     const [runName] = readdirSync(join(w.root, 'runs')).filter((n) => n.endsWith('.jsonl'));
     const runId = runName.replace('.jsonl', '');
