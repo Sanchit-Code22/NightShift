@@ -4,12 +4,14 @@
 //  2. run the parent's existing tests: they must pass
 //  3. add the fix's new spec tests: they must FAIL with an output mismatch
 //  4. build the FIX commit: the same tests must PASS
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { comparisonFor } from './case-files.js';
 import { run } from './util.js';
 
 const HARNESS = join(dirname(fileURLToPath(import.meta.url)), 'spec-harness.js');
+const REPRO = join(dirname(fileURLToPath(import.meta.url)), 'crew', 'repro-template.mjs');
 
 // Thrown when the build seems to need npm install scripts. We never run them,
 // so the whole run stops and the user decides.
@@ -47,9 +49,12 @@ function installAndBuild(dir) {
 function runExistingTests(dir, where = 'the parent') {
   const spec = run('node', ['--test', 'test/run-spec-tests.js'], { cwd: dir, timeoutMs: 180_000 });
   if (spec.code !== 0) return { ok: false, reason: `existing spec tests fail on ${where}: ${tail(spec.stdout + spec.stderr)}` };
-  const unitFiles = readdirSync(join(dir, 'test', 'unit'))
+  const unitDir = join(dir, 'test', 'unit');
+  const unitFiles = (existsSync(unitDir) ? readdirSync(unitDir) : [])
     .filter((f) => f.endsWith('.test.js'))
     .map((f) => join('test', 'unit', f));
+  // The crew runs these files; with none, "node --test" would run whatever it finds.
+  if (unitFiles.length === 0) return { ok: false, reason: `no unit tests (test/unit/*.test.js) on ${where}` };
   const unit = run('node', ['--test', ...unitFiles], { cwd: dir, timeoutMs: 180_000 });
   if (unit.code !== 0) return { ok: false, reason: `existing unit tests fail on ${where}: ${tail(unit.stdout + unit.stderr)}` };
   return { ok: true };
@@ -76,6 +81,16 @@ function runSpecs(dir, specDir, cwd) {
   return { ok: true, results: JSON.parse(r.stdout.slice(marker + '@@RESULTS@@'.length)) };
 }
 
+// The crew's own repro test on a built checkout: 0 passes, 1 fails, anything else cannot run.
+export function crewRepro(dir, symptom) {
+  const crewDir = join(dir, '.crew');
+  mkdirSync(crewDir, { recursive: true });
+  copyFileSync(REPRO, join(crewDir, 'repro.mjs'));
+  const spec = { libEntry: 'lib/marked.esm.js', options: symptom.options, comparison: comparisonFor(symptom.options), input: symptom.input, expectedOutput: symptom.expected };
+  writeFileSync(join(crewDir, 'case.json'), JSON.stringify(spec));
+  return run('node', [join(crewDir, 'repro.mjs')], { cwd: dir, timeoutMs: 60_000 }).code;
+}
+
 // Pure decision: compare the results on the parent and on the fix.
 export function judgeNewTests(parentResults, fixResults) {
   if (parentResults.length === 0) return { ok: false, reason: 'no new spec tests were run' };
@@ -97,7 +112,7 @@ function samePackageFiles(repo, parent, fix) {
 }
 
 // Returns {ok:true, symptom, version} or {ok:false, reason}.
-export function verifyCandidate({ repo, parent, fix, specNames, tmpRoot }) {
+export function verifyCandidate({ repo, parent, fix, specNames, tmpRoot, crewCheck = false }) {
   mkdirSync(tmpRoot, { recursive: true });
   const base = mkdtempSync(join(tmpRoot, 'verify-'));
   const dirs = [base];
@@ -118,6 +133,10 @@ export function verifyCandidate({ repo, parent, fix, specNames, tmpRoot }) {
     if (!specs.ok) return specs;
     const onParent = runSpecs(parentDir, specDir, base);
     if (!onParent.ok) return onParent;
+    const symptom = onParent.results.find((r) => r.status === 'mismatch');
+    if (crewCheck && symptom && crewRepro(parentDir, symptom) !== 1) {
+      return { ok: false, reason: "the crew's repro test does not fail on the parent" };
+    }
 
     // Same dependencies: reuse the folder. Otherwise start a fresh one.
     let fixDir = parentDir;
@@ -137,6 +156,9 @@ export function verifyCandidate({ repo, parent, fix, specNames, tmpRoot }) {
     }
     const onFix = runSpecs(fixDir, specDir, base);
     if (!onFix.ok) return { ok: false, reason: `fix commit: ${onFix.reason}` };
+    if (crewCheck && symptom && crewRepro(fixDir, symptom) !== 0) {
+      return { ok: false, reason: "the crew's repro test does not pass on the fix commit" };
+    }
 
     // The parent's own tests (not the fix's changed ones) must still pass on the fix.
     rmSync(join(fixDir, 'test'), { recursive: true, force: true });
