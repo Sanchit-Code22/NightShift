@@ -11,6 +11,11 @@ import { runPaths } from './workflow.js';
 
 const MARKER = '<!-- grade -->';
 
+// Tirion's own data folder on Windows; TIRION_HOME moves it on any system.
+function tirionDataDirs(env = process.env) {
+  return [env.TIRION_HOME, env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Tirion')].filter(Boolean);
+}
+
 const isTest = (file) => file.startsWith('test/');
 
 export function fileOverlap(crewFiles, answerFiles) {
@@ -30,7 +35,7 @@ export function gradeRun(cfg, runId) {
   const hidden = state.fix
     ? cfg.project.runHiddenTests({ ws, commit: state.fix.commit, hidden: answers.hiddenTests })
     : { passed: false, detail: 'the crew has no verified fix' };
-  const forbidden = [cfg.root, join(homedir(), '.tirion')];
+  const forbidden = [cfg.root, join(homedir(), '.tirion'), ...tirionDataDirs()];
   return {
     runId,
     caseId: state.caseId,

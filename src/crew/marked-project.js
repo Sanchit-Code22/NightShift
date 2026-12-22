@@ -1,5 +1,5 @@
 // The marked project: how to build it, which tests are "existing" and how hidden tests run.
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +22,12 @@ function existingTests(ws) {
 // Other hidden files (such as redos tests) are listed as not run.
 function runHiddenTests({ ws, commit, hidden }) {
   const base = mkdtempSync(join(tmpdir(), 'crew-grade-'));
+  const dir = join(base, 'checkout');
+  const modulesLink = join(dir, 'node_modules');
   try {
-    const dir = join(base, 'checkout');
     run('git', ['clone', '-q', '--no-hardlinks', ws, dir]);
     run('git', ['checkout', '-q', '-f', commit], { cwd: dir });
-    symlinkSync(join(ws, 'node_modules'), join(dir, 'node_modules'));
+    symlinkSync(join(ws, 'node_modules'), modulesLink, 'junction'); // the type is ignored outside Windows
     const build = run('npm', ['run', 'build:esbuild'], { cwd: dir, timeoutMs: 180_000 });
     if (build.code !== 0) return { passed: false, detail: `build failed: ${tail(build.stdout + build.stderr)}` };
     const specDir = join(base, 'specs');
@@ -41,6 +42,7 @@ function runHiddenTests({ ws, commit, hidden }) {
     const skipped = hidden.filter((t) => !specs.includes(t)).map((t) => t.path);
     return { passed: results.length > 0 && failing.length === 0, detail: `${results.length} spec test(s), failing: ${failing.join('; ') || 'none'}; not run: ${skipped.join(', ') || 'none'}` };
   } finally {
+    if (existsSync(modulesLink)) unlinkSync(modulesLink); // the link first, so the workspace's own node_modules is never followed
     rmSync(base, { recursive: true, force: true });
   }
 }

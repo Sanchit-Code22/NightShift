@@ -70,7 +70,7 @@ export async function makeWorld({ caseId = 'case-001', expected = EXPECTED } = {
     project,
     baseBranch: 'main',
     limits: { ...DEFAULT_LIMITS, tirionTimeoutSecs: 30, retryWaitsMs: [0, 0, 0], ...limits },
-    tirion: { command: FAKE_TIRION, args: ['--plan', planFile] },
+    tirion: { command: process.execPath, args: [FAKE_TIRION, '--plan', planFile] },
     now: Date.now,
     allowReadable: false,
   });

@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {
@@ -7,14 +8,14 @@ import { run } from '../src/util.js';
 
 describe('workspaceRoot', () => {
   it('defaults to ~/night-shift-workspaces', () => {
-    assert.strictEqual(workspaceRoot([], {}, '/home/me'), '/home/me/night-shift-workspaces');
+    assert.strictEqual(workspaceRoot([], {}, '/home/me'), resolve('/home/me/night-shift-workspaces'));
   });
   it('uses the environment variable', () => {
-    assert.strictEqual(workspaceRoot([], { NIGHT_SHIFT_WORKSPACES: '/data/ws' }, '/home/me'), '/data/ws');
+    assert.strictEqual(workspaceRoot([], { NIGHT_SHIFT_WORKSPACES: '/data/ws' }, '/home/me'), resolve('/data/ws'));
   });
   it('prefers the --workspaces flag over the environment', () => {
     const root = workspaceRoot(['--workspaces=/flag/ws'], { NIGHT_SHIFT_WORKSPACES: '/data/ws' }, '/home/me');
-    assert.strictEqual(root, '/flag/ws');
+    assert.strictEqual(root, resolve('/flag/ws'));
   });
 });
 
