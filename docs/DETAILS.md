@@ -44,7 +44,7 @@ Each workspace is a new git repo that fetches only the parent commit, so it hold
 
 ## The crew (Part 2)
 
-For each case an Omega workflow (`defineWorkflow` + `AgentWorkflowRunner`) runs: intake, reproduce, time of death (git bisect), treat (Tirion, up to 3 attempts), verify, second opinion, report. A checkpoint is saved to `runs/<run-id>/checkpoints/latest.json` after every step, and every step is safe to repeat.
+For each case an Omega workflow (`defineWorkflow` + `AgentWorkflowRunner`) runs: intake, reproduce, time of death (git bisect), treat (Tirion, up to 3 attempts), verify, the SonarQube gate if it is on, second opinion, report. A checkpoint is saved to `runs/<run-id>/checkpoints/latest.json` after every step, and every step is safe to repeat.
 
 ```
 npm run prepare-crew -- case-003      # once, before a run: npm ci --ignore-scripts in the workspace
@@ -66,9 +66,33 @@ The run refuses to start while `answers/` or `work/marked` is readable. The crew
 
 After every case the crew saves the night to `docs/data/nights/<date>.json` and lists it in `docs/data/nights.json`: results, scores, evidence, what went wrong, what needs you and a timeline. The files are built from the event logs, so they survive a crash and `npm run nights` can build them again. A night runs from noon to noon in the computer's time zone (`NIGHT_TZ` changes it) and has the date of its evening. Folder paths and user names are taken out, because the files are published.
 
-### Design only: Sonar check (step 5b, not built)
+### The SonarQube gate
 
-After verify passes, run the SonarQube scanner on the files the fix changed (offline server or `sonar-scanner` against a local instance, never during the Tirion runs). A new bug, vulnerability or code smell on the changed lines would count as a failed check and be sent back to Tirion like a test failure (inside the same retry budget). The result would be added to the report and to the confidence formula as a new part.
+Off by default: without the two settings the crew runs exactly the steps above. With them, three steps come before the second opinion: `gate-1`, `gate-fix`, `gate-2`.
+
+```
+npm run nightly -- --gate-fork=OWNER/marked --gate-project=SONAR_PROJECT_KEY
+npm run crew -- gate <run-id> --gate-fork=... --gate-project=...   # a solved run that has no result yet
+npm run crew -- gate restore --gate-fork=... --gate-project=...    # after the night, see below
+```
+
+`NIGHT_GATE_FORK` and `NIGHT_GATE_PROJECT` do the same as the flags. The logins are the one of the `gh` CLI and, only for a private SonarQube project, `SONAR_TOKEN`.
+
+**Setup, once, by hand:** fork marked, turn off GitHub Actions on the fork, give the account of the crew write access, and import the fork into SonarQube Cloud with Automatic Analysis on. The gate refuses a repository that is not a fork.
+
+**What happens to a fix:**
+
+1. The crew builds one commit on top of the case's base commit, with only the files of the fix. It is always the same commit for the same fix, so a killed step can be repeated.
+2. It moves the **main branch of the fork** to the base commit, and waits until SonarQube has scanned it. This is needed because SonarQube's Free plan only checks pull requests into the main branch, and compares them with its latest scan.
+3. It pushes the fix to `crew/<run-id>` and opens a pull request, or finds the one that is already there.
+4. It waits for the check of exactly that commit. `PASSED` and `FAILED` only come from a finished check. No answer, an error or a missing scan is `NOT_CHECKED`.
+5. After `FAILED`, Tirion gets the findings once (the limit is then 5 Tirion runs). Its change must pass the repro test and all existing tests, and may not contain `NOSONAR`. Otherwise the earlier, tested fix stays.
+
+The gate waits at most 9 minutes per round and keeps the last 3 minutes of a case free. Its result is not part of the confidence score. Only `PASSED` means "ready for a person to merge", and the crew never merges.
+
+**Because main moves:** never use the gate from two computers at once. While the cases run, older pull requests can show too many changes; `gate restore` puts main back to the newest base commit. Never fetch the fork into a workspace, because its history has the real fixes.
+
+`gate <run-id>` only checks; it does not send findings to Tirion. It writes to its own log, `runs/<run-id>-gate.jsonl`, and changes neither the log nor the state of the finished run.
 
 ### More cases
 

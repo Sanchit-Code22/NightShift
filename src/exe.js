@@ -13,6 +13,7 @@ export function searchDirs(name, { windows = IS_WINDOWS, env = process.env } = {
   const under = (base, ...parts) => (base ? [join(base, ...parts)] : []);
   const fixed = {
     git: [...under(env.ProgramFiles, 'Git', 'cmd'), ...under(env.LOCALAPPDATA, 'Programs', 'Git', 'cmd')],
+    gh: under(env.ProgramFiles, 'GitHub CLI'),
     tirion: under(env.LOCALAPPDATA, 'Programs', 'tirion'),
   };
   const onPath = (env.PATH ?? '').split(delimiter).filter((d) => isAbsolute(d));

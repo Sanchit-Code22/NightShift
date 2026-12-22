@@ -1,6 +1,7 @@
 // One Tirion call, run as a supervised Omega subagent (recipe 52). Never --allow-network.
 import { fileURLToPath } from 'node:url';
 import { CommandSubagentRunner, InMemoryTraceSink, LocalSandbox, createShellSubagentProfile } from '@future-agi/omega-core';
+import { isSecretName } from '../util.js';
 
 const GUARD = fileURLToPath(new URL('tirion-guard.js', import.meta.url));
 
@@ -12,8 +13,9 @@ export const IDENTITY_ENV = [
   'SystemDrive', 'SystemRoot', 'ComSpec', 'PATHEXT', 'ProgramFiles', 'ProgramData',
 ];
 const IDENTITY = new Set(IDENTITY_ENV.map((n) => n.toUpperCase())); // names ignore case on Windows
-function passedEnv(extraNames = []) {
-  const names = Object.keys(process.env).filter((n) => n.startsWith('TIRION_') || IDENTITY.has(n.toUpperCase()) || extraNames.includes(n));
+// A GitHub or SonarQube login never gets through, not even when it is asked for by name.
+export function passedEnv(extraNames = []) {
+  const names = Object.keys(process.env).filter((n) => !isSecretName(n)).filter((n) => n.startsWith('TIRION_') || IDENTITY.has(n.toUpperCase()) || extraNames.includes(n));
   return Object.fromEntries(names.map((n) => [n, process.env[n]]));
 }
 

@@ -11,6 +11,10 @@ export const isRunId = (id) => typeof id === 'string' && RUN_ID.test(id);
 export const isShiftId = (id) => typeof id === 'string' && SHIFT_ID.test(id);
 export const isSupervisorId = (id) => typeof id === 'string' && SUPERVISOR_ID.test(id);
 
+// The log of a gate check that was made after the run had ended.
+export const gateLogId = (runId) => `${assertRunId(runId)}-gate`;
+export const isGateLogId = (id) => typeof id === 'string' && id.endsWith('-gate') && isRunId(id.slice(0, -'-gate'.length));
+
 export function assertCaseId(id) {
   if (!isCaseId(id)) throw new Error(`invalid case id ${JSON.stringify(id)}: expected case-NNN (for example case-003)`);
   return id;

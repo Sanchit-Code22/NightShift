@@ -1,6 +1,7 @@
 // reports/<id>.md: evidence, time of death, cause, fix, second opinion and the confidence score.
 import { git } from '../util.js';
 import { confidence } from './confidence.js';
+import { gateSection } from './gate-result.js';
 import { anyRequests, permissionLines } from './permissions.js';
 
 function timeOfDeathText(tod) {
@@ -60,6 +61,7 @@ function permissionsText(list) {
 
 export function buildReport(state, ws) {
   const score = confidence(state);
+  const gate = gateSection(state); // not in the score: it is a separate result
   const lines = [
     `# Report: ${state.caseId}`,
     '',
@@ -86,6 +88,7 @@ export function buildReport(state, ws) {
     '## Second opinion',
     secondOpinionText(state.secondOpinion),
     '',
+    ...(gate ? [gate, ''] : []),
     '## Tirion permissions',
     permissionsText(state.permissions),
     '',

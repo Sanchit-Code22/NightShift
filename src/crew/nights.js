@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { confidence } from './confidence.js';
 import { readJson, writeJsonAtomic } from './files.js';
+import { findingLines, gateNeedsYou, gateOf } from './gate-result.js';
 import { isRunId } from './ids.js';
 import { verifyLog } from './log.js';
 import { dedupeBlocks } from './report.js';
@@ -55,12 +56,15 @@ const DESCRIBE = {
   'run.resumed': (d) => [d.fromSuperstep === null ? 'Run started again' : 'Run picked up from its last checkpoint'],
   'tirion.retry': (d) => [`Lost the connection to the model, retry ${d.retry}`, true],
   'tirion.finished': (d) => {
-    const who = d.role === 'treat' ? 'Tirion fix attempt' : 'Tirion second opinion';
+    const who = { treat: 'Tirion fix attempt', 'gate-fix': 'Tirion fix for SonarQube' }[d.role] ?? 'Tirion second opinion';
     return d.status === 'succeeded' ? [`${who} finished`] : [`${who} failed (exit ${d.exitCode})`, true];
   },
   'verify.failed': (d) => [`Fix attempt ${d.attempt} did not pass the tests`, true],
   'case.ended': (d) => (d.outcome === 'solved' ? [`Fix passed the tests (${d.reason})`] : [`Case ${d.outcome}: ${d.reason}`, true]),
   'step.finished': (d) => (d.step === 'second-opinion' && d.summary?.verdict ? [`Second opinion: ${d.summary.verdict}`, d.summary.verdict !== 'HOLDS'] : undefined),
+  'gate.published': (d) => [`Fix published as a pull request: ${d.prUrl}`],
+  'gate.result': (d) => [`SonarQube gate: ${d.status}${d.reason ? ` (${d.reason})` : ''}`, d.status !== 'PASSED'],
+  'gate.fix_requested': (d) => [`SonarQube's findings (${d.findings}) went back to Tirion`],
   'report.written': () => ['Report written'],
   'run.failed': (d) => [`Run failed: ${d.error}`, true],
 };
@@ -93,6 +97,20 @@ function diffFromReport(root, state) {
   return /\n```diff\n([\s\S]*?)\n```/.exec(text)?.[1].trimEnd();
 }
 
+function gateEvidence(cfg, state, clean) {
+  const gate = gateOf(cfg.root, state);
+  return gate && {
+    status: gate.status,
+    prUrl: gate.prUrl,
+    sha: gate.sha,
+    checkedAt: gate.checkedAt,
+    reason: gate.reason && clean(gate.reason),
+    findings: findingLines(gate).map(clean),
+    firstStatus: state.gateChecks?.[0]?.status,
+    tirionFix: state.gateFix?.result,
+  };
+}
+
 function evidenceOf(cfg, state, clean) {
   const { score, parts } = confidence(state);
   const tod = state.timeOfDeath;
@@ -109,6 +127,7 @@ function evidenceOf(cfg, state, clean) {
       cause: clean(dedupeBlocks(state.attempts?.at(-1)?.summary ?? '')),
       diff: state.fix.diff ?? diffFromReport(cfg.root, state),
     },
+    gate: gateEvidence(cfg, state, clean),
     secondOpinion: state.secondOpinion && { verdict: state.secondOpinion.verdict, modified: Boolean(state.secondOpinion.modified), summary: clean(state.secondOpinion.summary) },
   };
 }
@@ -208,6 +227,9 @@ function wentWrong(run) {
   if (run.failedTirionRuns > 0) lines.push(`${id}: ${run.failedTirionRuns} of ${run.tirionRuns} Tirion runs failed.`);
   if (run.outcome !== 'solved' && run.outcome !== 'unfinished') lines.push(`${id}: ${run.outcome}. ${run.reason}`);
   if (run.evidence?.secondOpinion?.verdict === 'BROKEN') lines.push(`${id}: the second opinion broke the fix.`);
+  const gate = run.evidence?.gate;
+  if (gate?.status === 'FAILED') lines.push(`${id}: SonarQube did not accept the fix.`);
+  if (gate?.status === 'NOT_CHECKED') lines.push(`${id}: SonarQube did not check the fix (${gate.reason || 'no reason given'}).`);
   if (!run.log.ok) lines.push(`${id}: the log of ${run.runId} is damaged at line ${run.log.line}.`);
   return lines;
 }
@@ -219,7 +241,7 @@ function needsYou(bug) {
   if (bug.outcome !== 'solved') return `${id}: still broken. Decide if it is worth another night.`;
   const files = evidence?.fix?.changedFiles.length ?? 0;
   const doubt = evidence?.secondOpinion?.verdict === 'HOLDS' ? '' : ' The second opinion did not confirm it, so check it first.';
-  return `${id}: review the fix (${files} ${files === 1 ? 'file' : 'files'}, confidence ${evidence?.score ?? 0}).${doubt}`;
+  return `${id}: review the fix (${files} ${files === 1 ? 'file' : 'files'}, confidence ${evidence?.score ?? 0}).${doubt}${gateNeedsYou(evidence?.gate)}`;
 }
 
 export function buildNight(date, timeZone, runs) {
