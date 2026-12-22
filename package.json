@@ -13,6 +13,7 @@
     "crew": "node src/crew.js",
     "prepare-crew": "node src/crew.js prepare",
     "nightly": "node src/crew.js nightly",
+    "shift": "node src/crew.js nightly --until=06:00",
     "nights": "node src/crew.js nights",
     "verify": "node scripts/verify.js",
     "verify-log": "node src/crew.js verify-log",
@@ -20,6 +21,7 @@
     "unseal": "node src/crew.js unseal",
     "grade": "node src/crew.js grade",
     "e2e": "node test/e2e-case-003.js",
+    "console": "node src/ui/server.js",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

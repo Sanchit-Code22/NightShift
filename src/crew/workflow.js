@@ -94,17 +94,27 @@ function checkpointSaver(paths) {
   };
 }
 
+// "<prefix>-YYYYMMDDHHMMSS". Two ids in the same second would share their files, so a taken one moves on.
+export function stampedId(prefix, now, taken) {
+  for (let at = now; ; at += 1000) {
+    const id = `${prefix}-${new Date(at).toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}`;
+    if (!taken(id)) return id;
+  }
+}
+
 function newRunId(cfg, caseId) {
-  return `${caseId}-${new Date(cfg.now()).toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}`;
+  return stampedId(caseId, cfg.now(), (id) => existsSync(runPaths(cfg.root, id).dir) || existsSync(runPaths(cfg.root, id).log));
 }
 
 // Run a case, or resume it from its last checkpoint. Never throws for a failed step: the state says what happened.
-export async function runCase(cfg, { caseId, resume }) {
+// second: { previousRunId, notes } marks a new run as the second try of the shift.
+export async function runCase(cfg, { caseId, resume, second }) {
   assertCaseId(caseId);
   if (resume !== undefined) assertRunId(resume);
   if (!cfg.allowReadable) assertNothingReadable(cfg.root);
   const runId = resume ?? newRunId(cfg, caseId);
   const ctx = makeContext(cfg, runId, caseId);
+  if (!resume && second) Object.assign(ctx.state, { round: 2, previousRunId: second.previousRunId, previousNotes: second.notes });
   const saved = resume ? readJson(ctx.paths.checkpoint, undefined) : undefined;
   ctx.log(resume ? 'run.resumed' : 'run.started', { runId, caseId: ctx.state.caseId, fromSuperstep: saved?.checkpoint.superstep ?? null });
   ctx.save();
@@ -125,12 +135,27 @@ export async function runCase(cfg, { caseId, resume }) {
   return ctx.state;
 }
 
+// A damaged state file must not stop the work on every other case.
+function readableState(path) {
+  try {
+    return readJson(path, undefined);
+  } catch (error) {
+    console.error(`skipping ${path}: ${error.message}`);
+    return undefined;
+  }
+}
+
+export function caseIds(root) {
+  const casesDir = join(root, 'cases');
+  return readdirSync(casesDir).filter((id) => isCaseId(id) && existsSync(join(casesDir, id, 'case.json'))).sort();
+}
+
 // Runs of a case, newest first, with their state.
 export function runsOfCase(root, caseId) {
   const dir = join(root, 'runs');
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .map((name) => readJson(join(dir, name, 'state.json'), undefined))
+    .map((name) => readableState(join(dir, name, 'state.json')))
     .filter((s) => s?.caseId === caseId)
     .sort((a, b) => b.runId.localeCompare(a.runId));
 }
@@ -141,8 +166,7 @@ const isFinal = (run) => run.finished && run.reason !== steps.MODEL_UNAVAILABLE;
 // Nightly: every case that is not finished yet. An unfinished run is resumed, else a new one starts.
 // The night's report is saved after every case, so a crash later in the night loses nothing.
 export async function nightly(cfg) {
-  const casesDir = join(cfg.root, 'cases');
-  const ids = readdirSync(casesDir).filter((id) => isCaseId(id) && existsSync(join(casesDir, id, 'case.json'))).sort();
+  const ids = caseIds(cfg.root);
   const results = [];
   for (const caseId of ids) {
     const runs = runsOfCase(cfg.root, caseId);

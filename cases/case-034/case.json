@@ -1,0 +1,16 @@
+{
+  "id": "case-034",
+  "project": "marked",
+  "version": "18.1.3",
+  "summary": "Converting this Markdown to HTML does not give the expected output.",
+  "call": "new Marked(options).parse(input)",
+  "options": {
+    "renderExact": true,
+    "silent": true
+  },
+  "comparison": "exact",
+  "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+  "input": "![foo\\\nbar](a.png)\n\n![foo  \nbar](b.png)\n\n![foo\\\nbar][ref]\n\n[ref]: c.png\n",
+  "expectedOutput": "<p><img src=\"a.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"b.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"c.png\" alt=\"foo\nbar\"></p>\n",
+  "actualOutput": "<p><img src=\"a.png\" alt=\"foobar\"></p>\n<p><img src=\"b.png\" alt=\"foobar\"></p>\n<p><img src=\"c.png\" alt=\"foobar\"></p>\n"
+}
