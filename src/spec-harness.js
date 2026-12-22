@@ -7,12 +7,13 @@
 //   error     marked threw, or took more than 1 second (NOT a clean bug symptom)
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { testutilsEntry } from './testutils-entry.js';
 
 const [checkout, specDir] = process.argv.slice(2).map((p) => resolve(p));
 const load = (...parts) => import(pathToFileURL(join(checkout, ...parts)).href);
 
 const { Marked } = await load('lib', 'marked.esm.js');
-const { getTests, htmlIsEqual } = await load('node_modules', '@markedjs', 'testutils', 'lib', 'index.js');
+const { getTests, htmlIsEqual } = await import(pathToFileURL(testutilsEntry(checkout)).href);
 
 const [tests] = await getTests([specDir]);
 const results = [];
