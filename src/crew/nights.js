@@ -105,7 +105,7 @@ function gateEvidence(cfg, state, clean) {
     sha: gate.sha,
     checkedAt: gate.checkedAt,
     reason: gate.reason && clean(gate.reason),
-    findings: findingLines(gate).map(clean),
+    findings: findingLines(gate).map((line) => clean(line)),
     firstStatus: state.gateChecks?.[0]?.status,
     tirionFix: state.gateFix?.result,
   };
