@@ -12,7 +12,7 @@ export function latestShift(shifts = []) {
     return Number.isFinite(until) ? [{ until, start: Date.parse(startedAt), end: Date.parse(endedAt) }] : [];
   });
   if (all.length === 0) return undefined;
-  const { until } = all.reduce((a, b) => (b.start > a.start ? b : a));
+  const { until } = all.reduce((a, b) => (b.start > a.start ? b : a), all[0]);
   const same = all.filter((s) => s.until === until);
   return { startedAt: Math.min(...same.map((s) => s.start)), until, endedAt: Math.max(...same.map((s) => s.end)) };
 }
