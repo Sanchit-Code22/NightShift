@@ -1,0 +1,112 @@
+{
+  "runId": "case-038-20261222190056",
+  "caseId": "case-038",
+  "carriedMs": 51679,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-038-20261222190056",
+      "commit": "b188b975146a5229ce771e06dc9055206cfb0115",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes and exits 0. The spec suite passes all 1969 tests with none failing. My unit-test filter printed no pass or fail line, so I didn't confirm the unit tests.\n\n**Cause:** The task-list regexes in `src/rules.ts` (`listIsTask` and `listReplaceTask`) only accepted spaces after `[ ]`, `[x]` or `[X]`. After commit e136da7 started preserving tabs in list item content, an item like `- [ ]<tab>item` was no longer recognized as a task item.\n\n**Fix:** Both regexes now accept spaces or tabs after the checkbox (`+` became `[ \\t]+`).\n\nThe build, spec tests and unit tests now pass. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` as one command and it exited 0.\n\nThe earlier repro run also printed `PASS: output is as expected`.\n\nThe cause and fix are as I described before. The task-list regexes `listIsTask` and `listReplaceTask` in `src/rules.ts` only accepted spaces after the checkbox. They now accept spaces or tabs."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-038",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "# tab after the marker\n\n- [ ]\titem\n- [x]\titem\n\n# space and tab after the marker\n\n- [X] \titem\n",
+    "expectedOutput": "<h1>tab after the marker</h1>\n<ul>\n<li><input disabled=\"\" type=\"checkbox\"> item</li>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> item</li>\n</ul>\n<h1>space and tab after the marker</h1>\n<ul>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> item</li>\n</ul>\n",
+    "actualOutput": "<h1>tab after the marker</h1>\n<ul>\n<li>[ ]\titem</li>\n<li>[x]\titem</li>\n</ul>\n<h1>space and tab after the marker</h1>\n<ul>\n<li>[X] \titem</li>\n</ul>\n"
+  },
+  "baseCommit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h1>tab after the marker</h1>\\n<ul>\\n<li><input disabled=\\\"\\\" type=\\\"checkbox\\\"> item</li>\\n<li><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> item</li>\\n</ul>\\n<h1>space and tab after the marker</h1>\\n<ul>\\n<li><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> item</li>\\n</ul>\\n\"\nactual:   \"<h1>tab after the marker</h1>\\n<ul>\\n<li>[ ]\\titem</li>\\n<li>[x]\\titem</li>\\n</ul>\\n<h1>space and tab after the marker</h1>\\n<ul>\\n<li>[X] \\titem</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "e136da7c7dedcb58af046086005f89350020c416",
+    "subject": "fix: preserve internal tabs in list item content (#4086)",
+    "parent": "4eb2d97ca61e2f558aa0fb5860509f5399d74338",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "e7dcf52ddbf88171e630ec1b88d8242d67b29e0b",
+        "code": 1
+      },
+      {
+        "commit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "4eb2d97ca61e2f558aa0fb5860509f5399d74338",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "b188b975146a5229ce771e06dc9055206cfb0115",
+    "branch": "crew/case-038-20261222190056",
+    "changedFiles": [
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 18 inputs through `.crew/probe/a.mjs` with `{silent:true}`.\n\n- **Reported input:** `[ ]`, `[x]` and `[X] ` followed by a tab now render checkboxes. The body text is `item`.\n- **Tab combinations:** a tab after the dash, a double tab, and a tab before `**bold**`, a link or a code span all behave correctly. So do ordered-list items and task items inside a loose list.\n- **Nested task list:** a tab-marked item with a nested tab-marked sublist renders both checkboxes.\n- **Still plain text, as expected:** `- [ ]\\t` with nothing after it, `- [ ]x`, and `- [ ]` followed by a newline all render as literal `[ ]`.\n- **Unchanged:** the plain-space forms (`- [ ] item`, `- [ ]  item`) still render as before.\n- **Edge cases worth knowing:** `- [ ]\\t- [x]\\tnested` renders one checkbox with the text `- [x]\tnested`, which I take to be correct. The non-breaking-space variant (`- [ ]\\u00a0item`) renders as literal text. I didn't compare either against the unmodified build.\n\nI did not run the repo's test suite.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

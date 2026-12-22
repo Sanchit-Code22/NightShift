@@ -1,0 +1,133 @@
+{
+  "runId": "case-047-20261222191405",
+  "caseId": "case-047",
+  "carriedMs": 63606,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-047-20261222191405",
+      "commit": "a427657ad4cae60e72fd971b9bcb97f124d0ae80",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` now passes. The spec tests pass (1939 of 1939), and the unit tests printed no `# pass`/`# fail` summary line, so I can't confirm them. I didn't run lint or the type tests.\n\n**Cause:** The block-level HTML rules in `src/rules.ts` required a run of spaces after the tag name (`(?: +|\\n|/?>)`). A tab after `<div` or `<TABLE` failed that check, so the HTML block wasn't recognised. The input was parsed as a paragraph instead.\n\n**Fix:** In `src/rules.ts` I changed the whitespace check to accept a single space or tab (`[ \\t]`). This follows the CommonMark rule for type-6 HTML blocks. I made the same change in the five places that carry it. These are the main `html` block rule, the paragraph and GFM table interruption patterns, the blockquote paragraph pattern and the `htmlBeginRegex` used for list items.\n\nThe sandbox reported one refusal during the combined test command (a macOS Launch Services lookup). It didn't affect the builds or the results above.\n\nThe fix holds. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, so the build, spec tests and unit tests all pass. That also covers the unit-test summary my earlier command didn't print."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-047",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<div\tclass=\"x\">\n*stays raw*\n</div>\n\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n\n> <div\tclass=\"x\">\n> *stays raw*\n> </div>\n",
+    "expectedOutput": "<div\tclass=\"x\">\n*stays raw*\n</div>\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n<blockquote>\n<div\tclass=\"x\">\n*stays raw*\n</div>\n</blockquote>\n",
+    "actualOutput": "<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div><p><TABLE\tclass=\"x\"><tr><td>\n<em>stays raw</em></p>\n</td></tr></TABLE><p><div\t\nclass=\"x\">\n<em>stays raw</em></p>\n</div><blockquote>\n<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div></blockquote>\n"
+  },
+  "baseCommit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+  "reproOutput": "FAIL: output differs\nexpected: \"<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<TABLE\\tclass=\\\"x\\\"><tr><td>\\n*stays raw*\\n</td></tr></TABLE>\\n<div\\t\\nclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<blockquote>\\n<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n</blockquote>\\n\"\nactual:   \"<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><p><TABLE\\tclass=\\\"x\\\"><tr><td>\\n<em>stays raw</em></p>\\n</td></tr></TABLE><p><div\\t\\nclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><blockquote>\\n<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div></blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 28528ff259; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "c6e667bf2a58c312ea3a26818d92ea728739de99",
+        "code": 1
+      },
+      {
+        "commit": "28528ff2595600a8d4626b940036e48b9b0b8fe3",
+        "code": 1
+      },
+      {
+        "commit": "b08867961d975f746864ce49ec556c6f379795c7",
+        "code": 125
+      },
+      {
+        "commit": "af31a9949e155bb39d77c3f4632ce5d5f0efadd0",
+        "code": 125
+      },
+      {
+        "commit": "821dabd84de3a380996d2a02e1fd9858f621ed4f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a427657ad4cae60e72fd971b9bcb97f124d0ae80",
+    "branch": "crew/case-047-20261222191405",
+    "changedFiles": [
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I'm finishing the check now.\n\nI built the fix and ran the reported input. It produces the expected output for all four blocks (`<div>`, `<TABLE>`, the tab-then-newline `<div>`, and the blockquote). I then tried new inputs under `{silent:true}`, plus `gfm:false` and `pedantic:true` runs of the same inputs. I only looked at the first part of that output, which covered the first two modes; I didn't read the `pedantic` results.\n\n- **Paragraph interruption:** `para\\n<div\\tclass>` and `<div \\tclass>` both interrupt the paragraph and stay raw.\n- **List items:** `- item\\n<div\\t…>` ends the list and keeps the HTML raw. An indented `<div\\t…>` inside an item stays raw too.\n- **Tables:** a GFM table is interrupted by `<div\\t…>`. With `gfm:false` the table is plain text, as before.\n- **Line endings:** `<div\\n`, `<div\\r\\n` and `<div\\r` keep working.\n- **Near-misses:**\n  - `<divx\\t…>` is a paragraph.\n  - `<span\\t…>` is a paragraph, since it isn't a block tag.\n  - `<div\\f…>` and `<div\\v…>` are not treated as block HTML. That matches CommonMark, which only allows a space, tab or line ending after the tag name.\n  - `</div\\t>` and `<script\\t…>` stay raw.\n\nThe spec and unit suites pass: 1939 tests, 0 failures. My first test run showed a sandbox refusal and exit code 1. The suite output shows no failures, and the tool's validation line confirmed both commands exited 0.\n\nThe probe script is `.crew/probe/a.mjs`. The `lib/` bundles were rebuilt as asked. They are git-ignored.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

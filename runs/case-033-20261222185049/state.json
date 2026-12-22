@@ -1,0 +1,149 @@
+{
+  "runId": "case-033-20261222185049",
+  "caseId": "case-033",
+  "carriedMs": 330470,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-033-20261222185049",
+      "commit": "0c4120a09928ce106aeb5602cab525fa44c74ab8",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "I fixed the list parsing bug in `src/Tokenizer.ts` and `src/rules.ts`. A line following a nested heading, rule, fence or HTML block is no longer pulled into the list item, while real lazy continuation lines still are.\n\nThe full check chain still fails, only at its final lint step:\n\n- **Passing:** the build and the spec, unit, UMD, CJS and type tests. ESLint also passes on the whole project with `.crew/` excluded.\n- **Lint failure:** one style error at `.crew/repro.mjs` line 27 (space before function parentheses). It's in the crew's repro script, which I didn't edit and shouldn't, as it's a test file.\n- **Repro:** `node .crew/repro.mjs` also still exits 1. The output matches when whitespace next to tags is ignored (treating `<hr />` as `<hr>`). The script wants `<li>Setup\\n<ul>`, but existing exact-output specs require no newline there, as in `<li>outer<ul>`.\n\nTo clear both, the owner of `.crew/repro.mjs` would need to fix that style error (or exclude `.crew/` from lint) and have the script ignore whitespace between text and tags."
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-033-20261222185049",
+      "commit": "c6fa0261d3d457f414035fc5f253bbe62cea415a",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "**The repro still exits 1.** I couldn't make it pass without breaking existing tests, and I left the source as it was at the start of this session.\n\n**Cause and fix (already committed as `crew attempt 1`):** the list tokenizer treated an unindented line as a lazy continuation even when the line before it ended a block inside a nested list or quote (closing fence, heading or thematic break). Text such as \"Then run it.\" was therefore pulled into the list, which also made the list loose. The fix in `src/Tokenizer.ts` and `src/rules.ts` looks behind the list and quote markers for that block and ends the item there.\n\n**What still differs:** `<hr>` versus `<hr />` is ignored by the comparison. What fails it is the missing newline between item text and a following block, for example `<li>Setup<ul>` where the repro expects `<li>Setup\\n<ul>`.\n\n**Why I didn't change that:**\n- I tried adding the newline in `src/Parser.ts`, and the repro passed.\n- Two existing tests then failed: `list_content_tabs_nested_fence_gfm` and `list_content_tabs_nested_fence_commonmark`. They compare output exactly and require `<li>outer<ul>`, which is the same structure as `Setup`.\n- You asked for both a passing repro and passing existing tests, without editing test files. I kept the existing tests passing and reverted the newline change.\n\n**Decision for you:** if the newline is required, those two `.html` fixtures need to change to `<li>outer\\n<ul>`, and the `src/Parser.ts` change needs to go back in. If whitespace next to a tag shouldn't count, as your comparison rule suggests, the repro's `normalize` is stricter than intended and the current fix is enough.\n\nThe `src/Parser.ts` change, placed after `out += this.renderer.text(token);`:\n\n```ts\nconst next = tokens[i + 1]?.type;\nif (next && next !== 'text' && next !== 'space') {\n  out += '\\n';\n}\n```\n\n**Checks on the current tree:**\n- **Passing:** build, specs (1985/1985), unit tests (242/242), UMD, CJS and type checks.\n- **Lint:** one error, in `.crew/r"
+    },
+    {
+      "attempt": 3,
+      "branch": "crew/case-033-20261222185049",
+      "commit": "b81ed1b55600200c6648b0a2cf3cdf2d84b941ab",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**`.crew/repro.mjs` still exits 1, and I made no new source changes.** I couldn't make it pass without breaking existing tests.\n\n**Cause of the original bug:** a list item took in an unindented line as a continuation even when the previous line ended in a heading, code fence or rule inside a nested list or block quote. None of those leaves a paragraph open. So \"Then run it.\" and \"Not in the list.\" stayed inside the list, which also made the list loose and added the `<p>` tags.\n\n**Fix:** the previous attempt, already committed (in `src/Tokenizer.ts` and `src/rules.ts`), corrects this. On a fresh build:\n- The output matches your expected HTML under the project's own HTML comparer (`htmlIsEqual: true`).\n- The specs (1985) and unit tests (242) all pass, and the UMD and CJS tests ran without errors.\n\n**Why the repro still fails:** it wants a newline between item text and a following block (`Setup\\n<ul>`), but marked writes `Setup<ul>`. The repro only ignores whitespace between two tags, so whitespace after text counts as a difference.\n\nI tried adding the newline in `src/Parser.ts`. The repro passed, but three existing tests failed:\n- `list_content_tabs_nested_fence_gfm` and `list_content_tabs_nested_fence_commonmark` compare output exactly and require `<li>outer<ul>`, the same structure the repro wants with a newline.\n- The `text` test in `test/unit/Parser.test.js` also failed, though a narrower condition should avoid that one.\n\nYou asked for existing tests to keep passing and test files to stay unchanged, so I removed that change.\n\n**What would resolve it:**\n- **Keep marked's current output (my recommendation):** change the repro's comparison to ignore that newline. I left it alone because it's a test file.\n- **Change the output format:** allow updating those two expected `.html` files, then the newline can go in.\n\nLint on `src` reported nothing. Running `npm run test:lint` also flags one style error in `.crew/repro.mjs`, which I didn't touch."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true,
+    "treat-3": true,
+    "verify-3": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-033",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Setup\n  - Install it:\n    ```\n    npm install\n    ```\nThen run it.\n\n- Notes\n  > ## Warning\nNot in the list.\n\n- - # heading\nNot in the list.\n\n- > ***\nNot in the list.\n\n- item\n  - nested\nlazy line in the nested item\n",
+    "expectedOutput": "<ul>\n<li>Setup\n<ul>\n<li>Install it:\n<pre><code>npm install\n</code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>Then run it.</p>\n<ul>\n<li>Notes\n<blockquote>\n<h2>Warning</h2>\n</blockquote>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>\n<ul>\n<li>\n<h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>\n<blockquote>\n<hr />\n</blockquote>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>item\n<ul>\n<li>nested\nlazy line in the nested item</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Setup</p>\n<ul>\n<li>Install it:<pre><code>npm install\n</code></pre>\n</li>\n</ul>\n<p>Then run it.</p>\n</li>\n<li><p>Notes</p>\n<blockquote>\n<h2>Warning</h2>\n</blockquote>\n<p>Not in the list.</p>\n</li>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>Not in the list.</p>\n</li>\n<li><blockquote>\n<hr>\n</blockquote>\n<p>Not in the list.</p>\n</li>\n<li><p>item</p>\n<ul>\n<li>nested\nlazy line in the nested item</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "ed54c541ef75740634a09233c685a5bba1e92944",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>Setup\\n<ul>\\n<li>Install it:\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<ul>\\n<li>\\n<h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<blockquote>\\n<hr />\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Setup</p>\\n<ul>\\n<li>Install it:<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n</li>\\n<li><p>Notes</p>\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n<p>Not in the list.</p>\\n</li>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n</li>\\n<li><blockquote>\\n<hr>\\n</blockquote>\\n<p>Not in the list.</p>\\n</li>\\n<li><p>item</p>\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c07c05c15f; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "ef0704c58459e927c805b92a5cc7d0c629e6fe43",
+        "code": 1
+      },
+      {
+        "commit": "7fbf82e98085a8a3dcc151fbb92563174012e3d1",
+        "code": 1
+      },
+      {
+        "commit": "c07c05c15f108a3dc242ec648241ced9166da8ee",
+        "code": 1
+      },
+      {
+        "commit": "68d5b13b07bfc77b5ad1931744c54135bce87a7f",
+        "code": 125
+      },
+      {
+        "commit": "285c0e2da18c03a59491d5a92f8a79a6d69bdae9",
+        "code": 125
+      },
+      {
+        "commit": "ed18cd58218ed4ab98d3457bec2872ba1f71230e",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "feedback": "repro test did not pass (exit 1):\nFAIL: output differs\nexpected: \"<ul>\\n<li>Setup\\n<ul>\\n<li>Install it:\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<ul>\\n<li>\\n<h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<blockquote>\\n<hr />\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li>Setup<ul>\\n<li>Install it:<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li><blockquote>\\n<hr>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "outcome": "unsolved",
+  "reason": "verification failed after 2 retries",
+  "finished": true
+}

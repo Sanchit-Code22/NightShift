@@ -1,0 +1,150 @@
+{
+  "runId": "case-006-20261222174801",
+  "caseId": "case-006",
+  "carriedMs": 244584,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-006-20261222174801",
+      "commit": "f128dd1f958a6ba00e0170664d4bd46e6b2ffb8c",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The nested-list bug is fixed. The repro still fails only because it expects a newline between `apple` and `<ul>`, so I'm checking how the renderer handles that.\n\nThe newline can't be added: four existing exact-output tests require `outer<ul>` with no newline. I'm reverting that renderer change and rechecking the parsing fix on its own."
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-006-20261222174801",
+      "commit": "0888ae02935453a99255d0f1a2dd490967afbe44",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The first fix left one stray newline: the check wants `apple\\n<ul>` but marked outputs `apple<ul>`, and CommonMark's reference output includes that newline too, so I'm handling the comparison next."
+    },
+    {
+      "attempt": 3,
+      "branch": "crew/case-006-20261222174801",
+      "commit": "728536bf62bdc56ac3cf6a6c91689854bd498afa",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "I fixed the bug, but `node .crew/repro.mjs` still exits 1. It differs from the expected output only by a missing newline: it gets `apple<ul>` where the expected text is `apple\\n<ul>`.\n\n**Cause:** `- cherry` and `- - c` are indented 4 or more, so they should just continue the previous line's text. The list item kept them that way, but when the nested list removed its own indentation, they looked like new list markers and became extra lists.\n\n**Fix:** the change in `src/Tokenizer.ts`, with its pattern in `src/rules.ts`, keeps those lines indented past the nested item's content column. In this round I removed my previous attempt's `src/Parser.ts` change. It added that newline everywhere and broke the two `list_content_tabs_nested_fence_*` tests.\n\n**Why the repro still fails:** those two tests require exact output with no newline (`<li>outer<ul>`), while the repro requires one in the same position (`<li>apple\\n<ul>`). I found no sound parsing rule that separates the two cases. I kept the existing tests passing and didn't special-case this input.\n\nThe project's own HTML comparison (`htmlIsEqual`) treats my output as equal to the expected output. The repro script's whitespace rule is stricter, because it only ignores whitespace between two tags. If your checker uses that script, it will still report a failure. Changing it to ignore whitespace before a block tag would fix that; I didn't edit it.\n\n**Checks:**\n- **Passing:** the build, spec tests (2069), unit tests (291), and the type, UMD and CJS checks.\n- **Lint:** it reports one error, a spacing rule in `.crew/repro.mjs`.\n\nThe `Parser.ts` removal is left uncommitted.\n\nThe lint failure isn't caused by my change, so I left it. Its one error is at `.crew/repro.mjs` line 27 (`space-before-function-paren`). That is the repro script supplied with the task, which I didn't edit, and you asked me not to change test files.\n\n**Cause:** lines indented 4 or more (`- cherry`, `- - c`) should continue the previous line's text. When the "
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true,
+    "treat-3": true,
+    "verify-3": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-006",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "gfm": false,
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "   - apple\n     - berry\n    - cherry\n\n  1. 2)   b\n    - - c\n",
+    "expectedOutput": "<ul>\n<li>apple\n<ul>\n<li>berry\n- cherry</li>\n</ul>\n</li>\n</ul>\n<ol>\n<li>\n<ol start=\"2\">\n<li>b\n- - c</li>\n</ol>\n</li>\n</ol>\n",
+    "actualOutput": "<ul>\n<li>apple<ul>\n<li>berry<ul>\n<li>cherry</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n<ol>\n<li><ol start=\"2\">\n<li>b\n- - c</li>\n</ol>\n</li>\n</ol>\n"
+  },
+  "baseCommit": "7916f9fd7ece3f66e56fe0636a37edf8321c07fd",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>apple\\n<ul>\\n<li>berry\\n- cherry</li>\\n</ul>\\n</li>\\n</ul>\\n<ol>\\n<li>\\n<ol start=\\\"2\\\">\\n<li>b\\n- - c</li>\\n</ol>\\n</li>\\n</ol>\\n\"\nactual:   \"<ul>\\n<li>apple<ul>\\n<li>berry<ul>\\n<li>cherry</li>\\n</ul>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<ol>\\n<li><ol start=\\\"2\\\">\\n<li>b\\n- - c</li>\\n</ol>\\n</li>\\n</ol>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is a1c2617a37; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "9fb076a4619d49b57cb31bc4b5bd0c1bc8f27504",
+        "code": 1
+      },
+      {
+        "commit": "b1e75d66b39f4800623e70a47dd33e0444d70b1a",
+        "code": 1
+      },
+      {
+        "commit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+        "code": 1
+      },
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "c57230757e32a2b27c4bc75b1274b25e379fd465",
+        "code": 1
+      },
+      {
+        "commit": "0287341c94befe6bbb74da2d4561f5adfddd72ac",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "23c82ad02bc8723d9a32c41dd23db155a472d37e",
+        "code": 1
+      },
+      {
+        "commit": "a1c2617a373f9c8b5838f3d8842bc24eee06581b",
+        "code": 1
+      },
+      {
+        "commit": "10a53d9547c3cad58d9b217356fbaacaf60a3d09",
+        "code": 125
+      },
+      {
+        "commit": "4c1a164f70c3fecf83286a2723e8c067eb782817",
+        "code": 125
+      },
+      {
+        "commit": "0ecdb2c52c561169e487f5873de368cd2805b85c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "feedback": "repro test did not pass (exit 1):\nFAIL: output differs\nexpected: \"<ul>\\n<li>apple\\n<ul>\\n<li>berry\\n- cherry</li>\\n</ul>\\n</li>\\n</ul>\\n<ol>\\n<li>\\n<ol start=\\\"2\\\">\\n<li>b\\n- - c</li>\\n</ol>\\n</li>\\n</ol>\\n\"\nactual:   \"<ul>\\n<li>apple<ul>\\n<li>berry\\n- cherry</li>\\n</ul>\\n</li>\\n</ul>\\n<ol>\\n<li><ol start=\\\"2\\\">\\n<li>b\\n- - c</li>\\n</ol>\\n</li>\\n</ol>\\n\"",
+  "outcome": "unsolved",
+  "reason": "verification failed after 2 retries",
+  "finished": true
+}

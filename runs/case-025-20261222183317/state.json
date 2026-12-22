@@ -1,0 +1,133 @@
+{
+  "runId": "case-025-20261222183317",
+  "caseId": "case-025",
+  "carriedMs": 122902,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-025-20261222183317",
+      "commit": "3543b7dbd787c1b47e28ebeb2d9ecf4a1d4b0db8",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "I fixed the bug, and `.crew/repro.mjs` now exits 0. `npm run test:unit && npm run test:lint` still fails, but only at the lint step.\n\n**Cause:** when a block quote ended in a list, `blockquote()` in `src/Tokenizer.ts` kept going even if the list didn't take the next line. A line such as `foo` was then parsed inside the block quote.\n\n**Fix:** the loop now continues only if the next leftover line starts with `>`; otherwise the block quote ends. This also moves `foo` outside the block quote when it follows `> - # h` or an unclosed code fence in a list item, which I believe matches CommonMark.\n\n**Checks:**\n- **Tests and types:** the unit tests (243), spec tests (2013) and TypeScript check (`tsc --noEmit`) pass.\n- **Lint:** `npm run test:lint` reports one error, a `space-before-function-paren` spacing problem at line 27 of `.crew/repro.mjs`. That is the supplied repro test, which I didn't edit and you asked me not to change.\n- **Lint without `.crew/`:** ESLint passes on the rest of the project.\n\nIf you want the full lint command to pass, you'd need to fix that spacing or exclude `.crew/` from ESLint."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-025",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> -\nfoo\n\n> 1.\nbar\n\n> > *\nbaz\n\n> -\nqux\n> quux\n",
+    "expectedOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>foo</p>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n</blockquote>\n<p>bar</p>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n</blockquote>\n<p>baz</p>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>qux</p>\n<blockquote>\n<p>quux</p>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>foo</p>\n</blockquote>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n<p>bar</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>baz</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>qux\nquux</p>\n</blockquote>\n"
+  },
+  "baseCommit": "0b8b3b33863822681a1cb5a365baec684c368230",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>foo</p>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n</blockquote>\\n<p>bar</p>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n</blockquote>\\n<p>baz</p>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>qux</p>\\n<blockquote>\\n<p>quux</p>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>foo</p>\\n</blockquote>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n<p>bar</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>baz</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>qux\\nquux</p>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 533f4f734c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "81592c3fddc4b9179295f2482be6663d39c6f2f6",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "699a969fe30855bce777364e9692df2279e8a65b",
+        "code": 1
+      },
+      {
+        "commit": "681373ccc058b5dc93c1f63291d755d7d714c2fa",
+        "code": 1
+      },
+      {
+        "commit": "533f4f734cf04f2e913a2815b16e1a0ed4f8b553",
+        "code": 1
+      },
+      {
+        "commit": "9d7b7287495d719e0a9c5d4def403a6d0284a20d",
+        "code": 125
+      },
+      {
+        "commit": "e43753b365369dc82321950c58d8e65c45738dea",
+        "code": 125
+      },
+      {
+        "commit": "63454d245761cee16302919f8daa35971a1f062f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3543b7dbd787c1b47e28ebeb2d9ecf4a1d4b0db8",
+    "branch": "crew/case-025-20261222183317",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input, but trailing spaces after an empty list marker still produce the same bug.\n\n**Still broken**\n\n| Input | Actual (the old code gave the same) | Expected (commonmark.js) |\n|---|---|---|\n| `\"> -  \\nfoo\\n\"` (two or more spaces) | `foo` inside the blockquote | `foo` after the blockquote |\n| `\"> 1.   \\nfoo\\n\"` | same fault | same |\n| `\"> *    \\nfoo\\n\"` | same fault | same |\n| `\"> > -  \\nfoo\\n\"` | same fault | same |\n| `\">  -  \\nfoo\\n\"` | same fault | same |\n\nThe lexer splits `> -  ` into a `list` token followed by a `space` token. The fix only handles the case where the blockquote's last token is a list or nested blockquote. Here it is `space`, so `foo` is still pulled into the blockquote. One trailing space, and the top-level `-  \\nfoo`, both work.\n\n**Behaviour the fix made worse**\n\nIn these inputs commonmark.js keeps the last line inside the blockquote. The old output did too, though not in the right place within it. The new output moves the line outside:\n\n- `\"> - a\\n      foo\\nbar\\n\"`: `<p>bar</p>` now comes after the blockquote.\n- `\"> 1. a\\n       x\\ny\\n> z\\n\"`: one blockquote now becomes blockquote, `<p>y</p>`, then a second blockquote containing `z`.\n- `\"> - a\\n>       code\\nfoo\\n\"`, `\"> - a\\n    # h\\nc\\n\"`, `\"> - a\\n    ***\\nc\\n\"`: the last line now lands outside.\n\nBoth old and new output are wrong for these, so the root fault predates the fix. It seems to be that the list doesn't take the lazy line after an indented continuation.\n\n**What held**\n- The spec tests (2013) and unit tests (243) pass.\n- In 3,844 generated inputs, none went from matching commonmark.js to not matching it. That comparison can't see the changes above, because the old output didn't match either.\n- Some other changed outputs differ from commonmark.js only because it has no GFM tables, or because of list-item handling that was already wrong.\n- The empty-marker cases also come out right with `pedantic`, `breaks` and `gfm: false` (checked against the old output,"
+  },
+  "finished": true
+}

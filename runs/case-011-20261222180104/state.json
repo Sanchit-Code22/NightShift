@@ -1,0 +1,133 @@
+{
+  "runId": "case-011-20261222180104",
+  "caseId": "case-011",
+  "carriedMs": 125494,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-011-20261222180104",
+      "commit": "93baf75d37f2a1f35ae9a0c3bd1b1563ce6c7635",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the crash in `src/Tokenizer.ts`, and `node .crew/repro.mjs` now passes.\n\n**Cause:** when a blockquote contains a list and is followed by a line without `>` (a lazy line), `blockquote()` calls `list()` again to take in that line. Inside a list item, the lexer still thought the previous token was the item's text (`a`). A list can't interrupt text unless it is non-empty and starts with a bullet or `1`. So for `2.`, `0.` or an empty item, `list()` returned `undefined`, and reading `.raw` from it crashed.\n\n**Fix:** around that second `list()` call:\n- The previous token is now the one before the original list inside the blockquote, so the list is accepted again.\n- `state.top` is saved and restored. Lexing the list items changed it, which wrapped the trailing `c` in an unwanted `<p>` once the crash was gone.\n\n**Checks:**\n\n| Check | Result |\n|---|---|\n| Spec tests | 2059 of 2059 pass |\n| Unit tests | 288 of 288 pass |\n| Type check | passes after a full `npm run build` (the fast build doesn't generate the type files it needs) |\n| Lint on `src/Tokenizer.ts` | passes |\n| `npm run test:lint` (whole project) | fails on one style error in `.crew/repro.mjs`, which I left alone |\n\nI didn't add a new spec test, since you asked me not to change test files. `src/Tokenizer.ts` is the only change shown by `git status`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-011",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- a\n  > 2. b\nc\n\n---\n\n- a\n  > 0. b\nc\n\n---\n\n- a\n  > > 2. b\nc\n\n---\n\n- a\n  > -\n  c\n\n---\n\n- a\n  > 2.\n  c\n\n---\n\n- a\n  > 2. b\n  > c\nd\n",
+    "expectedOutput": "<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"0\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<blockquote>\n<ol start=\"2\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\nc</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li></li>\n</ol>\n</blockquote>\nc</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li>b\nc\nd</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n",
+    "actualOutput": "<p>An error occurred:</p><pre>Cannot read properties of undefined (reading &#39;raw&#39;)\nPlease report this to https://github.com/markedjs/marked.</pre>"
+  },
+  "baseCommit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"0\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\nc</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li></li>\\n</ol>\\n</blockquote>\\nc</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc\\nd</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n\"\nactual:   \"<p>An error occurred:</p><pre>Cannot read properties of undefined (reading &#39;raw&#39;)\\nPlease report this to https://github.com/markedjs/marked.</pre>\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3993763cf5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "201bfce495e6e57be6f2c91e822e65f33a546040",
+        "code": 1
+      },
+      {
+        "commit": "04f1c6e5189076d38b00d41acf9bff235532123a",
+        "code": 1
+      },
+      {
+        "commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+        "code": 1
+      },
+      {
+        "commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+        "code": 1
+      },
+      {
+        "commit": "cead8de96f2ee32d79e1de187bd099929f7409a8",
+        "code": 1
+      },
+      {
+        "commit": "3993763cf535d941e7252852a6342919e0e6ca96",
+        "code": 1
+      },
+      {
+        "commit": "69e78453df725bd61aadad3e9457498d8d43ded6",
+        "code": 125
+      },
+      {
+        "commit": "d1f13195dd98260cbe84f977fe0b70ca924024fd",
+        "code": 125
+      },
+      {
+        "commit": "06968a8a14ffcbf171cac2242069c04d11b9008c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "93baf75d37f2a1f35ae9a0c3bd1b1563ce6c7635",
+    "branch": "crew/case-011-20261222180104",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I could not break the fix. Your example input now gives the expected output under the comparison rule, and the spec tests (2059) and unit tests (288) pass.\n\n**Fuzzing:** I ran 85,260 generated variations of list, blockquote and nested-list inputs, comparing the build before the fix with the fixed one, using commonmark 0.31.2 as reference.\n- **Crashes:** there were none, either with the default options or with `gfm:false`, `breaks:true` or `pedantic:true`.\n- **Regressions:** no input that used to match CommonMark stopped matching it.\n- **Changed outputs:** 346 inputs that didn't crash before now give different output, and 144 of them now match CommonMark. The other 202 all have a heading or code fence inside the quoted list item (`- # h` or `- ```).\n\n**One leftover difference, not a regression:** `\"> - a\\n>   > - # h\\n  c\"` keeps `c` inside the list item, while CommonMark puts it in a paragraph after the outer blockquote. The old output was also wrong here (`<p>c</p>` inside the item). I only sampled the 202, so I can't say they all differ from CommonMark for this same reason.\n\n**Other checks:** `- [ ] a\\n  > 2. b\\nc` used to crash and now renders a task checkbox, which differs from CommonMark only because tasks are a GFM feature. Timing with up to 2,000 continuation lines was about the same as the old build on a comparable bullet list.\n\nI added only scripts under `.crew/probe/`. `npm run build:esbuild` also rebuilt the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

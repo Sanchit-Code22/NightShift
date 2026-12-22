@@ -1,0 +1,133 @@
+{
+  "runId": "case-019-20261222182002",
+  "caseId": "case-019",
+  "carriedMs": 179194,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-019-20261222182002",
+      "commit": "b537cbfcabe00caa0c63781fd86e62ebde3ed828",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The Markdown in your example now converts to the expected HTML.\n\n**Cause:** in GFM mode, the paragraph rule in `src/rules.ts` ended a paragraph at anything shaped like a table header followed by a delimiter row. A regex can't check that both rows have the same number of columns, but the table tokenizer does. So `b|c` / `-|-|-` (2 columns against 3) was rejected as a table after it had already split the paragraph.\n\n**Fix:** all the changes are in `src/Tokenizer.ts`. When a paragraph stops at a table-shaped pair of lines whose column counts differ, it now carries on past them. It still stops for headings, lists, HTML blocks and other interrupters. Delimiter rows without `|` or `:` behave as before, since they can be setext heading underlines. Valid tables still interrupt paragraphs.\n\n**Checks:** after `npm run build:esbuild`, `.crew/repro.mjs` passes, as do the spec tests (2029), unit tests (251), `eslint src` and `tsc`. I didn't run `npm run test:types`, `test:umd`, `test:cjs` or the benchmarks. I didn't add a spec test because you asked me not to change test files."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-019",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "a\nb|c\n-|-|-\n\na\n|\n|---\n\n> a\n> b|c\n> -|-|-\n\na\nb|c\n-|-\n",
+    "expectedOutput": "<p>a\nb|c\n-|-|-</p>\n<p>a\n|\n|---</p>\n<blockquote>\n<p>a\nb|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n",
+    "actualOutput": "<p>a</p>\n<p>b|c\n-|-|-</p>\n<p>a</p>\n<p>|\n|---</p>\n<blockquote>\n<p>a</p>\n<p>b|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n"
+  },
+  "baseCommit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>a\\nb|c\\n-|-|-</p>\\n<p>a\\n|\\n|---</p>\\n<blockquote>\\n<p>a\\nb|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"\nactual:   \"<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n<p>a</p>\\n<p>|\\n|---</p>\\n<blockquote>\\n<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e0311759cd; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "0c6b2a671bbdab82e13c47c0ebc428b8eb08087d",
+        "code": 1
+      },
+      {
+        "commit": "e0311759cdb06521349f5c66f45307d36eded322",
+        "code": 1
+      },
+      {
+        "commit": "df71f1481f58859ecbd76424df505cdaffffff17",
+        "code": 125
+      },
+      {
+        "commit": "da8f1d19ef5c9a26385b564c8d25219bb087520c",
+        "code": 125
+      },
+      {
+        "commit": "8f1917e8144fa90a7ca82ed6fd0c943cec1955e2",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "b537cbfcabe00caa0c63781fd86e62ebde3ed828",
+    "branch": "crew/case-019-20261222182002",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The reported input now gives the expected output, but similar inputs still split the paragraph when a `---`, `--` or `-` line follows the mismatched rows.\n\n**Still wrong** (none of these is a regression; the old code was wrong on them too):\n\n| Input | Output now |\n|---|---|\n| `a\\nb\\|c\\n-\\|-\\|-\\n---` | `<p>a\\nb\\|c</p><p>-\\|-\\|-</p><hr>` |\n| `a\\nb\\|c\\n-\\|-\\|-\\n--` (or ending in `-`) | `<p>a\\nb\\|c</p><p>-\\|-\\|-\\n--</p>` |\n| `a\\n\\|\\n\\|---\\n---` | `<p>a\\n\\|</p><p>\\|---</p><hr>` |\n| the first input inside a `>` block quote | the same split inside the block quote |\n\n- **Expected:** by the CommonMark/GFM setext heading rule, each of these should be a single `<h2>` holding all the lines above the underline. `gfm:false` does that. I had no GFM reference parser to confirm it.\n- **Likely cause:** `-|-|-` followed by `---` looks like a table header and delimiter row to the paragraph regex, so the paragraph stops there. `extendParagraph` then gives up because `---` has no `|` or `:`.\n- **Related:** `a\\nb|c\\n-|-|-\\n===` now gives one paragraph containing `===`, where it should be an `<h1>`.\n\n**What held**\n- `.crew/repro.mjs` passes, and the spec tests (2029) and unit tests (251) pass.\n- Random inputs compared with the pre-fix build: no exceptions, and no tables changed. The differences in other blocks that I sampled came from paragraphs no longer splitting, such as a bare `*` or `1.` no longer starting a list mid-paragraph.\n- Block quotes, list items, `breaks`, `pedantic`, `gfm:false`, CRLF line endings and block extensions showed no new faults.\n- Timing on long runs of mismatched rows was no worse than before at the larger sizes.\n\nI only added scripts under `.crew/probe/` (including a bundle of the pre-fix source) and rebuilt `lib/`.\n\nVERDICT: BROKEN — `a\\nb|c\\n-|-|-\\n---`, `a\\nb|c\\n-|-|-\\n--`, `a\\nb|c\\n-|-|-\\n-`, `a\\n|\\n|---\\n---`, `> a\\n> b|c\\n> -|-|-\\n> ---`, `a\\nb|c\\n-|-|-\\n===`"
+  },
+  "finished": true
+}
