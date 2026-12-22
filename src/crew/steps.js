@@ -12,6 +12,7 @@ import { secondOpinionPrompt, treatPrompt } from './prompts.js';
 import { checkoutClean, cleanTree, removeProbe, reproOnce, runExisting, writeRepro } from './project.js';
 import { buildReport } from './report.js';
 import { callTirion } from './tirion.js';
+import { reportName } from './workflow.js';
 
 export const MAX_ATTEMPTS = 3; // the first fix and 2 retries
 export const MODEL_UNAVAILABLE = 'model unavailable';
@@ -220,7 +221,7 @@ export async function secondOpinion(ctx) {
 export function report(ctx) {
   const { state } = ctx;
   state.outcome ??= 'unsolved';
-  const path = join(ctx.cfg.root, 'reports', `${state.caseId}.md`);
+  const path = join(ctx.cfg.root, 'reports', reportName(state));
   writeFileAtomic(path, buildReport(state, ctx.ws));
   state.finished = true;
   ctx.log('report.written', { path, outcome: state.outcome });

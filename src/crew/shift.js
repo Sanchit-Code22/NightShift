@@ -1,12 +1,14 @@
 // Shift mode of "nightly": work unattended until a local time.
 // Round 1: every case without a finished run. Round 2, while time remains: one new run for
 // each case whose newest finished run is "unsolved". There is never a third round.
+// Runs that a kill interrupted are resumed before anything else.
+// With recheck, instead: one more fresh run of every case an earlier run solved.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { appendEvent } from './log.js';
 import { assertNothingReadable } from './seal.js';
 import { MODEL_UNAVAILABLE } from './steps.js';
-import { caseIds, runCase, runsOfCase, stampedId } from './workflow.js';
+import { caseIds, runCase, runsOfCase, stampedId, wasInterrupted } from './workflow.js';
 
 const MINUTE = 60_000;
 // A case is only started when its whole wall limit and this much more is left.
@@ -37,6 +39,25 @@ export function notesFrom(previous) {
   return parts.join('\n\n') || undefined;
 }
 
+function interrupted(cfg, ids) {
+  return ids.flatMap((caseId) => {
+    const [latest] = runsOfCase(cfg.root, caseId);
+    return latest && wasInterrupted(cfg.root, latest.runId) ? [{ caseId, resume: latest.runId, round: latest.round ?? 1 }] : [];
+  });
+}
+
+// A case is re-checked once. A re-check that was cut off is resumed.
+function recheckRound(cfg, ids) {
+  return ids.flatMap((caseId) => {
+    const runs = runsOfCase(cfg.root, caseId);
+    const again = runs.find((r) => r.round === 'recheck');
+    if (again) return again.finished ? [] : [{ caseId, resume: again.runId }];
+    const previous = runs.find((r) => r.finished);
+    if (previous?.outcome !== 'solved') return [];
+    return [{ caseId, second: { previousRunId: previous.runId, round: 'recheck' } }];
+  });
+}
+
 function firstRound(cfg, ids) {
   return ids.flatMap((caseId) => {
     const runs = runsOfCase(cfg.root, caseId);
@@ -47,7 +68,7 @@ function firstRound(cfg, ids) {
 // A second try that was cut off is resumed; a case that had one never gets another.
 function secondRound(cfg, ids) {
   return ids.flatMap((caseId) => {
-    const runs = runsOfCase(cfg.root, caseId);
+    const runs = runsOfCase(cfg.root, caseId).filter((r) => r.round !== 'recheck');
     const second = runs.find((r) => r.round === 2);
     if (second) return second.finished ? [] : [{ caseId, resume: second.runId }];
     const previous = runs.find((r) => r.finished);
@@ -78,7 +99,7 @@ export function summaryOf({ shiftId, totals, reason }) {
   ].join('\n');
 }
 
-export async function shift(cfg, { until }) {
+export async function shift(cfg, { until, recheck = false }) {
   const end = nextOccurrence(until, cfg.now());
   if (!cfg.allowReadable) assertNothingReadable(cfg.root);
   const shiftId = stampedId('shift', cfg.now(), (id) => existsSync(join(cfg.root, 'runs', `${id}.jsonl`)));
@@ -87,7 +108,7 @@ export async function shift(cfg, { until }) {
   const ids = caseIds(cfg.root);
   const results = [];
   let notStarted = [];
-  log('shift.started', { until: new Date(end).toISOString(), untilLocal: until, cases: ids.length });
+  log('shift.started', { until: new Date(end).toISOString(), untilLocal: until, cases: ids.length, ...(recheck && { recheck }) });
 
   const stop = (reason, message) => {
     const totals = totalsOf(results, notStarted);
@@ -111,8 +132,10 @@ export async function shift(cfg, { until }) {
     }
   };
 
-  for (const [round, plan] of [[1, firstRound], [2, secondRound]]) {
-    const queue = plan(cfg, ids);
+  const rounds = recheck ? [['recheck', recheckRound]] : [[1, firstRound], [2, secondRound]];
+  for (const [round, plan] of [['resume', interrupted], ...rounds]) {
+    // A resumed run that failed again is not tried once more by the first round.
+    const queue = plan(cfg, ids).filter((q) => round !== 1 || !results.some((r) => r.caseId === q.caseId));
     for (const [i, item] of queue.entries()) {
       const left = end - cfg.now();
       if (left < cfg.limits.wallMs + MARGIN_MS) {
@@ -128,7 +151,7 @@ export async function shift(cfg, { until }) {
         stop(error.message, error.message);
       }
       if (i === 0) log('shift.round', { round, cases: queue.length, caseIds: queue.map((q) => q.caseId) });
-      const state = await work(round, item);
+      const state = await work(item.round ?? round, item);
       if (state?.reason === MODEL_UNAVAILABLE) {
         notStarted = queue.slice(i + 1).map((q) => q.caseId);
         stop(MODEL_UNAVAILABLE, `model unavailable (case ${item.caseId}, run ${state.runId}): the provider failed after all retries; stopping the shift with ${notStarted.length} case(s) of round ${round} not started. Check Tirion's provider/sign-in, then run the shift again.`);

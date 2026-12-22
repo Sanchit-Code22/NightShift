@@ -4,10 +4,12 @@ import { isAbsolute, relative, resolve } from 'node:path';
 const CASE_ID = /^case-\d{3}$/;
 const RUN_ID = /^case-\d{3}-\d{14}$/;
 const SHIFT_ID = /^shift-\d{14}$/;
+const SUPERVISOR_ID = /^supervisor-\d{14}$/;
 
 export const isCaseId = (id) => typeof id === 'string' && CASE_ID.test(id);
 export const isRunId = (id) => typeof id === 'string' && RUN_ID.test(id);
 export const isShiftId = (id) => typeof id === 'string' && SHIFT_ID.test(id);
+export const isSupervisorId = (id) => typeof id === 'string' && SUPERVISOR_ID.test(id);
 
 export function assertCaseId(id) {
   if (!isCaseId(id)) throw new Error(`invalid case id ${JSON.stringify(id)}: expected case-NNN (for example case-003)`);

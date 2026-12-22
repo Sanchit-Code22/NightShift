@@ -1,5 +1,8 @@
 // One Tirion call, run as a supervised Omega subagent (recipe 52). Never --allow-network.
+import { fileURLToPath } from 'node:url';
 import { CommandSubagentRunner, InMemoryTraceSink, LocalSandbox, createShellSubagentProfile } from '@future-agi/omega-core';
+
+const GUARD = fileURLToPath(new URL('tirion-guard.js', import.meta.url));
 
 // Only these settings from the crew's own environment reach Tirion. USER and LOGNAME are
 // not secrets; Tirion's Claude plan sign-in needs them.
@@ -18,8 +21,9 @@ export async function callTirion(cfg, { prompt, workspace, timeoutSecs }) {
   const profile = createShellSubagentProfile({
     id: 'tirion',
     name: 'Tirion',
-    command,
-    args: [...args, '--prompt', prompt, '--cd', workspace, '--format', 'result-json', '--timeout', String(timeoutSecs), '--prompt-permission-mode', 'fail-on-ask', '--access', 'workspace'],
+    // The guard kills Tirion when the crew process dies (see tirion-guard.js).
+    command: process.execPath,
+    args: [GUARD, String(process.pid), command, ...args, '--prompt', prompt, '--cd', workspace, '--format', 'result-json', '--timeout', String(timeoutSecs), '--prompt-permission-mode', 'fail-on-ask', '--access', 'workspace'],
     cwd: workspace,
     env: { ...passedEnv(passEnv), ...env },
     timeoutMs: (timeoutSecs + 30) * 1000,

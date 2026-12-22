@@ -1,11 +1,12 @@
 // The Omega workflow of one case (recipe 39): one tool step per crew step, a checkpoint
 // saved to runs/<run-id>/checkpoints after each one, and resume from the last checkpoint.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AgentWorkflowRunner, OmegaRuntime, ProviderRegistry, ToolRegistry, defineWorkflow, inputStep, outputStep, tool, toolStep } from '@future-agi/omega-core';
 import { assertCaseId, assertRunId, isCaseId, workspacePath } from './ids.js';
 import { readJson, writeJsonAtomic } from './files.js';
 import { appendEvent } from './log.js';
+import { recoverWorkspace } from './project.js';
 import { assertNothingReadable } from './seal.js';
 import * as steps from './steps.js';
 
@@ -59,14 +60,20 @@ async function runStep(ctx, name, work) {
   if (name === 'second-opinion' && !state.fix) return { skipped: 'no fix to check' };
   const started = ctx.cfg.now();
   ctx.log('step.started', { step: name });
+  // Still there on resume only when the process was killed inside this step.
+  state.running = { step: name, tirionRuns: state.tirionRuns };
+  ctx.save();
   try {
+    recoverWorkspace(ctx.ws);
     const summary = await work(ctx);
     state.done[name] = true;
+    delete state.running;
     ctx.save();
     ctx.log('step.finished', { step: name, ms: ctx.cfg.now() - started, summary });
     return summary ?? {};
   } catch (error) {
     ctx.lastError = `${name}: ${error?.message ?? error}`;
+    delete state.running; // a failed step is not a killed one: its Tirion calls stay counted
     ctx.log('step.failed', { step: name, error: ctx.lastError });
     throw error;
   }
@@ -105,19 +112,57 @@ function newRunId(cfg, caseId) {
   return stampedId(caseId, cfg.now(), (id) => existsSync(runPaths(cfg.root, id).dir) || existsSync(runPaths(cfg.root, id).log));
 }
 
+// A step that was killed never finished, so its Tirion calls are NOT counted: the step runs
+// again with the same budget as before. (Otherwise one kill during a treat would use up the
+// call that the second opinion needs.) The interrupted calls are logged.
+function forgetInterrupted(ctx) {
+  const { state } = ctx;
+  const { running } = state;
+  if (!running) return;
+  const calls = state.tirionRuns - running.tirionRuns;
+  if (calls > 0) {
+    ctx.log('attempt.interrupted', { step: running.step, tirionRunsNotCounted: calls });
+    state.tirionRuns = running.tirionRuns;
+    state.permissions = state.permissions?.filter((p) => p.run <= running.tirionRuns);
+  }
+  delete state.running;
+}
+
+// Where the report of a run goes. A re-check keeps the report of the run that solved the case.
+export function reportName(state) {
+  return state.round === 'recheck' ? `${state.caseId}-recheck.md` : `${state.caseId}.md`;
+}
+
+// True when a run's log does not end with the end of the run: its process was killed.
+export function wasInterrupted(root, runId) {
+  const path = runPaths(root, runId).log;
+  if (!existsSync(path)) return true;
+  const lines = readFileSync(path, 'utf8').split('\n').slice(0, -1).filter(Boolean);
+  return !/"event":"run\.(finished|failed)"/.test(lines.at(-1) ?? '');
+}
+
 // Run a case, or resume it from its last checkpoint. Never throws for a failed step: the state says what happened.
-// second: { previousRunId, notes } marks a new run as the second try of the shift.
+// second: { previousRunId, notes, round } marks a new run as the second try of the shift,
+// or with round 'recheck' as the re-check of a solved case.
 export async function runCase(cfg, { caseId, resume, second }) {
   assertCaseId(caseId);
   if (resume !== undefined) assertRunId(resume);
   if (!cfg.allowReadable) assertNothingReadable(cfg.root);
   const runId = resume ?? newRunId(cfg, caseId);
   const ctx = makeContext(cfg, runId, caseId);
-  if (!resume && second) Object.assign(ctx.state, { round: 2, previousRunId: second.previousRunId, previousNotes: second.notes });
+  if (!resume && second) Object.assign(ctx.state, { round: second.round ?? 2, previousRunId: second.previousRunId, previousNotes: second.notes });
   const saved = resume ? readJson(ctx.paths.checkpoint, undefined) : undefined;
-  ctx.log(resume ? 'run.resumed' : 'run.started', { runId, caseId: ctx.state.caseId, fromSuperstep: saved?.checkpoint.superstep ?? null });
+  // Saved before the first log line: a run that has a log can always be resumed.
   ctx.save();
-  if (ctx.state.finished) return ctx.state;
+  ctx.log(resume ? 'run.resumed' : 'run.started', { runId, caseId: ctx.state.caseId, fromSuperstep: saved?.checkpoint.superstep ?? null });
+  if (ctx.state.finished) {
+    // Killed between writing the report and closing the log.
+    if (resume && wasInterrupted(cfg.root, runId)) ctx.log('run.finished', { outcome: ctx.state.outcome });
+    return ctx.state;
+  }
+  forgetInterrupted(ctx);
+  delete ctx.state.error;
+  ctx.save();
   const { workflow, registry } = buildWorkflow(ctx);
   const runtime = new OmegaRuntime({ tools: registry, providers: new ProviderRegistry() });
   const runner = new AgentWorkflowRunner({ runtime, journal: false, onEvent: checkpointSaver(ctx.paths) });

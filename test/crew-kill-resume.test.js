@@ -45,7 +45,7 @@ describe('kill in the middle of a step, then resume', () => {
     assert.strictEqual(resumed.status, 0, resumed.stderr);
     const after = readJson(paths.state);
     assert.strictEqual(after.outcome, 'solved');
-    assert.strictEqual(after.tirionRuns, 3); // the killed call counts
+    assert.strictEqual(after.tirionRuns, 2); // the killed call never finished, so it does not count
 
     const log = readFileSync(paths.log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const started = (step) => log.filter((e) => e.event === 'step.started' && e.data.step === step).length;

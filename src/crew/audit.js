@@ -47,7 +47,8 @@ const NOT_BLOCKED = /"(?:denied|denials)":\s*0\b|instead of being denied/g;
 export function auditRun({ tirionDir, workspace, forbidden }) {
   const sessions = [];
   if (!existsSync(tirionDir)) return sessions;
-  for (const name of readdirSync(tirionDir).sort()) {
+  // A kill during a write can leave a temporary file next to the transcripts.
+  for (const name of readdirSync(tirionDir).filter((n) => n.endsWith('.json')).sort()) {
     const saved = JSON.parse(readFileSync(join(tirionDir, name), 'utf8'));
     const text = [saved.stdout, saved.stderr].join('\n').replace(NOT_BLOCKED, '');
     const permissions = saved.permissions ?? parsePermissions(saved.stdout);

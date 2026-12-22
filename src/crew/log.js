@@ -1,6 +1,6 @@
 // Append-only event log. Every line holds the hash of the line before it, so
 // editing, removing or reordering a line is found by verifyLog().
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, truncateSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 
@@ -17,7 +17,17 @@ function readLines(path) {
   return readFileSync(path, 'utf8').split('\n').filter(Boolean);
 }
 
+// A kill in the middle of a write can leave half a line without its newline. It was never
+// an entry, so it is cut off before the next one is appended.
+function dropTornLine(path) {
+  if (!existsSync(path)) return;
+  const bytes = readFileSync(path);
+  const complete = bytes.lastIndexOf(10) + 1;
+  if (complete < bytes.length) truncateSync(path, complete);
+}
+
 export function appendEvent(path, event, data = {}, now = () => new Date()) {
+  dropTornLine(path);
   const lines = readLines(path);
   const prev = lines.length > 0 ? JSON.parse(lines.at(-1)).hash : GENESIS;
   const body = { seq: lines.length, ts: now().toISOString(), event, data };

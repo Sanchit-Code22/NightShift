@@ -8,7 +8,7 @@ import { readJson, writeFileAtomic } from './files.js';
 import { workspacePath } from './ids.js';
 import { verifyLog } from './log.js';
 import { anyRequests, permissionLines } from './permissions.js';
-import { runPaths } from './workflow.js';
+import { reportName, runPaths } from './workflow.js';
 
 const MARKER = '<!-- grade -->';
 
@@ -35,6 +35,7 @@ export function gradeRun(cfg, runId) {
   return {
     runId,
     caseId: state.caseId,
+    round: state.round,
     outcome: state.outcome,
     hiddenTests: hidden,
     overlap: fileOverlap(state.fix?.changedFiles ?? [], answers.changedFiles),
@@ -65,7 +66,7 @@ export function gradeSection(g) {
 
 // Put the grade at the end of the report; grading twice replaces the old grade.
 export function writeGrade(cfg, g) {
-  const path = join(cfg.root, 'reports', `${g.caseId}.md`);
+  const path = join(cfg.root, 'reports', reportName(g));
   const old = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const at = old.indexOf(MARKER);
   const base = (at >= 0 ? old.slice(0, at) : old).trimEnd();
