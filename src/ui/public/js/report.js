@@ -3,7 +3,7 @@ import { performance } from './crew-page.js';
 import { badge, el, empty, logBadge, panel, row, runLink, shiftTime, statusBadge, swap, table, td, time, tryBadge, verdictBadge } from './dom.js';
 import { reportHtml } from './export.js';
 import { filterGroup, formatMs, morningLine, reportStats, shiftDay, sortDetails, STATUS_WORDS, summaryText, timeOfDeathLabel, VERDICT_WORDS } from './model.js';
-import { gradeSummary, gradeWords, latestShift, nightFacts, nightSentence, wentWrong } from './night.js';
+import { gradeSummary, gradeWords, holdUp, killLog, latestShift, needsYou, nightFacts, nightSentence, tonightRuns, wentWrong } from './night.js';
 import { createSky } from './shiftsky.js';
 import { hhmm, shiftWindow } from './sky.js';
 import { crewStats } from './team.js';
@@ -123,8 +123,9 @@ export const tickReport = () => drawSky?.(Date.now());
 export function renderReport(container, { details, runs, shifts, drills }) {
   const stats = reportStats(details);
   const logged = latestShift(shifts);
+  const tonight = tonightRuns(runs, drills, logged);
   const shift = shiftLine(logged, runs);
-  const facts = nightFacts(runs, [...shifts, ...drills]);
+  const facts = nightFacts(tonight, [...shifts, ...drills]);
   const sentence = nightSentence(stats, facts);
   const wrong = wentWrong(details, runs);
   const numbers = [
@@ -190,7 +191,7 @@ export function renderReport(container, { details, runs, shifts, drills }) {
       { class: 'page' },
       el('h1', { class: 'sr-only' }, 'Morning report'),
       sky.root,
-      el('div', { class: 'actions end' }, copyButton(summaryText(`Night Shift morning report. ${shift}`, sentence, details), details.length === 0), exportButton({ shift, sentence, numbers, wrong }, details), print),
+      el('div', { class: 'actions end' }, copyButton(summaryText(`Night Shift morning report. ${shift}`, sentence, details), details.length === 0), exportButton({ shift, sentence, numbers, wrong, needs: needsYou(details), nightKills: killLog(tonight), holds: holdUp(tonight) }, details), print),
       el('p', { class: 'summary' }, sentence),
       el('dl', { class: 'metrics' }, numbers.map(([label, value]) => metric(label, value))),
       el('div', { class: 'filter-bar' }, tabs, search),
