@@ -1,0 +1,138 @@
+{
+  "runId": "case-045-20261223095410",
+  "caseId": "case-045",
+  "carriedMs": 87431,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-045-20261223095410",
+      "commit": "3df648e1d4512ce40c74fc33dc7b3b45dd029b3f",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Image alt text now comes out as plain text, and `.crew/repro.mjs` exits 0.\n\n**Cause:** `_TextRenderer` is what flattens image alt text. Its `strong`, `em`, `del`, `link` and `image` methods returned each token's raw `text`. Raw text still held markers like `**a *b***` or `[a **b**](url)`, so the markers leaked into the alt attribute. `_TextRenderer` had no access to the parser, so it couldn't render nested tokens.\n\n**Fix:**\n- In `src/Parser.ts`, the constructor now sets `textRenderer.parser = this`.\n- In `src/TextRenderer.ts`, those five methods now render their child `tokens` through a `parser.parseInline(tokens, this)` helper. They fall back to the raw `text` when a token has no children.\n- Code spans still return their literal text, so `` **a `*b*`** `` gives `a *b*`, as expected.\n\nAfter a rebuild, the spec tests (1945) and unit tests (213) pass. `tsc --noEmit` and `eslint src` also pass. I didn't run the full `npm test`.\n\nThe full check chain now passes on the final code. The earlier failure was the `no-explicit-any` lint error in `src/TextRenderer.ts`, which I fixed by typing the parser as `_Parser<unknown, RendererOutput>`.\n\nThe chain was `tsc --noEmit`, `eslint src`, `build:esbuild`, `test:specs` and `test:unit`. Spec tests passed 1945 of 1945 and unit tests passed 213 of 213. `.crew/repro.mjs` exits 0. I didn't run the full `npm test`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-045-20261223084440",
+  "pass": 4,
+  "case": {
+    "id": "case-045",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "![**a *b***](image.png)\n\n![*a **b***](image.png)\n\n![**a `b`**](image.png)\n\n![~~a **b**~~](image.png)\n\n![[a **b**](url)](image.png)\n\n![![a **b**](inner)](image.png)\n\n![**a `*b*`**](image.png)\n",
+    "expectedOutput": "<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a *b*\"></p>\n",
+    "actualOutput": "<p><img src=\"image.png\" alt=\"a *b*\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a `b`\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a `*b*`\"></p>\n"
+  },
+  "baseCommit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a *b*\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"image.png\\\" alt=\\\"a *b*\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a `b`\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a `*b*`\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is f9fa5bb70b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "3b386eafcd4a2cd8bac93dc1757e5e1c11c8e391",
+        "code": 1
+      },
+      {
+        "commit": "3363c9992123c5d5514a9251fcb01f75d811e660",
+        "code": 1
+      },
+      {
+        "commit": "8f432f0ef219439cb1b5efdb86018aee0e44a141",
+        "code": 1
+      },
+      {
+        "commit": "4063c638cb621c09091d41b26f323ff074416bb9",
+        "code": 1
+      },
+      {
+        "commit": "f9fa5bb70b00f103d0710e21a0914394e5dffcf3",
+        "code": 1
+      },
+      {
+        "commit": "cbf0b1d56c148b60aad8e8f2f7e6d18529e8fd4f",
+        "code": 125
+      },
+      {
+        "commit": "bb3ad60a9813e87d2dff0295e274e69ed87f25b6",
+        "code": 125
+      },
+      {
+        "commit": "4ddbe81c562f6321f2fe70db5fd67d0586c1c433",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3df648e1d4512ce40c74fc33dc7b3b45dd029b3f",
+    "branch": "crew/case-045-20261223095410",
+    "changedFiles": [
+      "src/Parser.ts",
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/Parser.ts b/src/Parser.ts\nindex 1fa984a2..e4949042 100644\n--- a/src/Parser.ts\n+++ b/src/Parser.ts\n@@ -18,6 +18,7 @@ export class _Parser<ParserOutput = string, RendererOutput = string> {\n     this.renderer.options = this.options;\n     this.renderer.parser = this;\n     this.textRenderer = new _TextRenderer<RendererOutput>();\n+    this.textRenderer.parser = this;\n   }\n \n   /**\ndiff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex 15f724f9..e0fbda83 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -1,25 +1,32 @@\n import type { Tokens } from './Tokens.ts';\n+import type { _Parser } from './Parser.ts';\n \n /**\n  * TextRenderer\n  * returns only the textual part of the token\n  */\n export class _TextRenderer<RendererOutput = string> {\n+  parser!: _Parser<unknown, RendererOutput>;\n+\n+  private inline(tokens: Tokens.Generic['tokens'], fallback: string): RendererOutput {\n+    return (tokens && this.parser ? this.parser.parseInline(tokens, this) : fallback) as RendererOutput;\n+  }\n+\n   // no need for block level renderers\n-  strong({ text }: Tokens.Strong): RendererOutput {\n-    return text as RendererOutput;\n+  strong({ text, tokens }: Tokens.Strong): RendererOutput {\n+    return this.inline(tokens, text);\n   }\n \n-  em({ text }: Tokens.Em): RendererOutput {\n-    return text as RendererOutput;\n+  em({ text, tokens }: Tokens.Em): RendererOutput {\n+    return this.inline(tokens, text);\n   }\n \n   codespan({ text }: Tokens.Codespan): RendererOutput {\n     return text as RendererOutput;\n   }\n \n-  del({ text }: Tokens.Del): RendererOutput {\n-    return text as RendererOutput;\n+  del({ text, tokens }: Tokens.Del): RendererOutput {\n+    return this.inline(tokens, text);\n   }\n \n   html({ text }: Tokens.HTML | Tokens.Tag): RendererOutput {\n@@ -30,12 +37,12 @@ export class _TextRenderer<RendererOutput = string> {\n     return text as RendererOutput;\n   }\n \n-  link({ text }: Tokens.Link): RendererOutput {\n-    return '' + text as RendererOutput;\n+  link({ text, tokens }: Tokens.Link): RendererOutput {\n+    return this.inline(tokens, '' + text);\n   }\n \n-  image({ text }: Tokens.Image): RendererOutput {\n-    return '' + text as RendererOutput;\n+  image({ text, tokens }: Tokens.Image): RendererOutput {\n+    return this.inline(tokens, '' + text);\n   }\n \n   br(): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built it with `npm run build:esbuild` and ran about 26 extra inputs under three option sets: `{silent:true}`, `gfm:false` and `pedantic:true`. The probe script is `.crew/probe/p.mjs`.\n\n- **Reported input:** all 7 cases now give the expected output.\n- **Variants that also pass:**\n  - Alt text with mixed emphasis, strikethrough, nested links and nested images.\n  - Reference-style images (`![**a**][r]`, `![a **b**][]` and `![**a**]`).\n  - Escapes, entities and `<https://…>` autolinks inside alt text.\n  - A linked image (`[![**a** b](i.png)](u)`).\n  - An empty image (`![](i.png)`) and an unmatched `**`.\n- **Existing tests:** `test:specs` and `test:unit` pass (1945 pass, 0 fail).\n- **One oddity, not part of this bug:** a hard line break in alt text (`![a  \\nb](i.png)`) gives `alt=\"ab\"`, because `TextRenderer.br()` returns an empty string. It was like that before the fix.\n- **`gfm:false` and `pedantic:true`:** `![~~a **b**~~](...)` gives `alt=\"~~a b~~\"`. That is correct, since `~~` is not strikethrough in those modes.\n- **`lib/` rebuilt:** the build rewrote the git-ignored files in `lib/`. I made no other changes to the folder.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

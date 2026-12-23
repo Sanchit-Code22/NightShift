@@ -1,0 +1,137 @@
+{
+  "runId": "case-039-20261223072209",
+  "caseId": "case-039",
+  "carriedMs": 74725,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-039-20261223072209",
+      "commit": "9ab756419ce0631d3b00228283451deb29fbebb7",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now passes, and the 1967 tests in the `test:specs` and `test:unit` runs all pass. The `test:specs` tail showed no failures, and `test:unit` reported 0 failed.\n\n**Cause:** `Tokenizer.blockquote` handles a lazy line (one with no `>`) by splitting the blockquote's lines into groups. When the last token inside the blockquote was a `table`, no branch handled that case, so the loop kept going. The lazy line `not quoted` was then lexed into the blockquote as a paragraph. A table can't take lazy continuation lines, so that line should end the blockquote.\n\n**Fix:** in `src/Tokenizer.ts`, I added `table` to the token types that end the blockquote loop (`code`, `heading`, `hr`, `html`). The lazy line is then left for the outer lexer, which makes it a separate paragraph.\n\nI didn't run the full `npm test` (lint, types, UMD/CJS checks).\n\nThe bug is fixed. I re-ran the checks as a single command (`npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs`), and it exited 0. That covers the build, the spec tests, the unit tests and `.crew/repro.mjs`. I didn't run lint, the type check or the UMD/CJS checks from the full `npm test`.\n\n**Cause:** in `Tokenizer.blockquote`, a lazy line (one with no `>`) after a table inside a blockquote was lexed back into the blockquote as a paragraph. A table can't take lazy continuation lines, so that line should end the blockquote.\n\n**Fix:** in `src/Tokenizer.ts`, I added `table` to the token types that end the blockquote loop (`code`, `heading`, `hr`, `html`). The lazy line is now left for the outer lexer, which makes it a separate paragraph."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-039-20261222232842",
+  "pass": 2,
+  "case": {
+    "id": "case-039",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> | abc | def |\n> | --- | --- |\n> | bar | baz |\nnot quoted\n\n> abc | def\n> --- | ---\n> bar | baz\nnot quoted\n\n> > | abc | def |\n> > | --- | --- |\n> > | bar | baz |\nnot quoted\n",
+    "expectedOutput": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>abc</th>\n<th>def</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>bar</td>\n<td>baz</td>\n</tr>\n</tbody>\n</table>\n</blockquote>\n<p>not quoted</p>\n<blockquote>\n<table>\n<thead>\n<tr>\n<th>abc</th>\n<th>def</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>bar</td>\n<td>baz</td>\n</tr>\n</tbody>\n</table>\n</blockquote>\n<p>not quoted</p>\n<blockquote>\n<blockquote>\n<table>\n<thead>\n<tr>\n<th>abc</th>\n<th>def</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>bar</td>\n<td>baz</td>\n</tr>\n</tbody>\n</table>\n</blockquote>\n</blockquote>\n<p>not quoted</p>\n",
+    "actualOutput": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>abc</th>\n<th>def</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>bar</td>\n<td>baz</td>\n</tr>\n</tbody></table>\n<p>not quoted</p>\n</blockquote>\n<blockquote>\n<table>\n<thead>\n<tr>\n<th>abc</th>\n<th>def</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>bar</td>\n<td>baz</td>\n</tr>\n</tbody></table>\n<p>not quoted</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<table>\n<thead>\n<tr>\n<th>abc</th>\n<th>def</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>bar</td>\n<td>baz</td>\n</tr>\n</tbody></table>\n<p>not quoted</p>\n</blockquote>\n</blockquote>\n"
+  },
+  "baseCommit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+  "reproOutput": "iffers\nexpected: \"<blockquote>\\n<table>\\n<thead>\\n<tr>\\n<th>abc</th>\\n<th>def</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>bar</td>\\n<td>baz</td>\\n</tr>\\n</tbody>\\n</table>\\n</blockquote>\\n<p>not quoted</p>\\n<blockquote>\\n<table>\\n<thead>\\n<tr>\\n<th>abc</th>\\n<th>def</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>bar</td>\\n<td>baz</td>\\n</tr>\\n</tbody>\\n</table>\\n</blockquote>\\n<p>not quoted</p>\\n<blockquote>\\n<blockquote>\\n<table>\\n<thead>\\n<tr>\\n<th>abc</th>\\n<th>def</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>bar</td>\\n<td>baz</td>\\n</tr>\\n</tbody>\\n</table>\\n</blockquote>\\n</blockquote>\\n<p>not quoted</p>\\n\"\nactual:   \"<blockquote>\\n<table>\\n<thead>\\n<tr>\\n<th>abc</th>\\n<th>def</th>\\n</tr>\\n</thead>\\n<tbody><tr>\\n<td>bar</td>\\n<td>baz</td>\\n</tr>\\n</tbody></table>\\n<p>not quoted</p>\\n</blockquote>\\n<blockquote>\\n<table>\\n<thead>\\n<tr>\\n<th>abc</th>\\n<th>def</th>\\n</tr>\\n</thead>\\n<tbody><tr>\\n<td>bar</td>\\n<td>baz</td>\\n</tr>\\n</tbody></table>\\n<p>not quoted</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<table>\\n<thead>\\n<tr>\\n<th>abc</th>\\n<th>def</th>\\n</tr>\\n</thead>\\n<tbody><tr>\\n<td>bar</td>\\n<td>baz</td>\\n</tr>\\n</tbody></table>\\n<p>not quoted</p>\\n</blockquote>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 244941a192; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+        "code": 1
+      },
+      {
+        "commit": "6dd5b3c892d5dd06046b8a52c1cefb3335613fea",
+        "code": 1
+      },
+      {
+        "commit": "2a66071bfd453c9e38aad37fa2bb8cb35a0c70f6",
+        "code": 1
+      },
+      {
+        "commit": "6bce57d266f22ca77cfad142a0bfb9bdd231dbf8",
+        "code": 1
+      },
+      {
+        "commit": "244941a19225303f94aa60cb728373dc56e1dadf",
+        "code": 1
+      },
+      {
+        "commit": "4f17dd1e128866a1ca5b1877a8c4b83cb50c84bc",
+        "code": 125
+      },
+      {
+        "commit": "f2f99690196f75bce14ec6b39f33ce96e8b1b11f",
+        "code": 125
+      },
+      {
+        "commit": "2571795d56e44ced67c2435e7c3e70e61d048a87",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9ab756419ce0631d3b00228283451deb29fbebb7",
+    "branch": "crew/case-039-20261223072209",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 10b98710..d765a093 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -260,7 +260,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n \n         const lastToken = tokens.at(-1);\n \n-        if (lastToken?.type === 'code' || lastToken?.type === 'heading' || lastToken?.type === 'hr' || lastToken?.type === 'html') {\n+        if (lastToken?.type === 'code' || lastToken?.type === 'heading' || lastToken?.type === 'hr' || lastToken?.type === 'html' || lastToken?.type === 'table') {\n           // blockquote continuation cannot be preceded by a code block, heading, hr or html block\n           break;\n         } else if (lastToken?.type === 'blockquote') {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against everything I tried, apart from one oddity in list items. It already existed for other block types and isn't related to the fix.\n\n- **Reported input:** it now gives the expected HTML. Each table sits in its blockquote with `<tbody>` and `</table>` intact, and \"not quoted\" is a paragraph after the blockquote. Only the whitespace between tags differs, which the comparison ignores.\n- **Plain table without a blockquote:** `not table` after the last row becomes a table row, as GFM specifies.\n- **Lazy `> more` line:** it becomes a row inside the blockquote, which is correct.\n- **Table followed by something other than a plain line:** `> para` after a `> ` blank line, `---`, `# h`, `- x`, a code fence, and a blank line each end the table correctly.\n- **Table rows:** four-row tables, a table with no leading pipes, and `>|` with no space after `>` all render correctly.\n- **Nested blockquotes:**\n  - `> > table` followed by a plain line gives a table inside two blockquotes, with the line after them.\n  - `> > table` followed by `> foo` puts `foo` in the outer blockquote only.\n  - A nested `> > nested` followed by a plain line gives the same output as an ordinary paragraph would.\n- **Odd case:** in `- > | a | b |…` followed by a plain `foo` line, `foo` lands inside the list item. The same happens with a code fence in a blockquote in a list item, and `- > a\\n  > b\\nfoo` also pulls `foo` into the blockquote paragraph. So this comes from how list items handle lazy lines, not from the table fix.\n\nThe probe scripts are in `.crew/probe/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

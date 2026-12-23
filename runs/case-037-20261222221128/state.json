@@ -1,0 +1,134 @@
+{
+  "runId": "case-037-20261222221128",
+  "caseId": "case-037",
+  "carriedMs": 60189,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-037-20261222221128",
+      "commit": "fd66d61327148ffdbb5123a4eb223560ddaba628",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed: the repro now passes and the spec suite is clean (1971 tests, 0 failures). I didn't capture the `test:unit` output, so unit tests are unconfirmed.\n\n**Cause:** the `fences` regex in `src/rules.ts` allowed the closing fence to be followed by any mix of `~` and backticks (`\\1[~`]*`). A line like \"```~~~\" or \"~~~```\" was wrongly accepted as a closing fence. That split the code blocks incorrectly.\n\n**Fix:** after the opening fence text, the closing fence may now only repeat the same character as the opening fence. The pattern is `\\1(?:(?<=`)`*|(?<=~)~*)`.\n\nI didn't run lint or the type check.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the build, spec tests and unit tests all pass. The repro printed \"PASS\" in the earlier run. I didn't re-run `.crew/repro.mjs` on its own after this last build.\n\nThe cause and fix are as in my earlier answer, in the `fences` regex in `src/rules.ts`. A closing fence may now only repeat the opening fence's character, so \"```~~~\" and \"~~~```\" no longer close a block. I didn't run lint or the type check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-037",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "```\ncode\n```~~~\nstill code\n```\n\n~~~\ncode\n~~~```\nstill code\n~~~\n\n```\ncode\n`````\n\nafter\n",
+    "expectedOutput": "<pre><code>code\n```~~~\nstill code\n</code></pre>\n\n<pre><code>code\n~~~```\nstill code\n</code></pre>\n\n<pre><code>code\n</code></pre>\n\n<p>after</p>\n",
+    "actualOutput": "<pre><code>code\n</code></pre>\n<p>still code</p>\n<pre><code>\n~~~\ncode\n~~~```\nstill code\n~~~\n</code></pre>\n<p>code</p>\n<pre><code>\nafter\n</code></pre>\n"
+  },
+  "baseCommit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>code\\n```~~~\\nstill code\\n</code></pre>\\n\\n<pre><code>code\\n~~~```\\nstill code\\n</code></pre>\\n\\n<pre><code>code\\n</code></pre>\\n\\n<p>after</p>\\n\"\nactual:   \"<pre><code>code\\n</code></pre>\\n<p>still code</p>\\n<pre><code>\\n~~~\\ncode\\n~~~```\\nstill code\\n~~~\\n</code></pre>\\n<p>code</p>\\n<pre><code>\\nafter\\n</code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 23b9d0137f; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "e7dcf52ddbf88171e630ec1b88d8242d67b29e0b",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "3a01ac45464f2397f67f88ff113dcdd704c219e7",
+        "code": 1
+      },
+      {
+        "commit": "2f90743801b8dfee146b8fc0e78b5f1719e2854c",
+        "code": 1
+      },
+      {
+        "commit": "e136da7c7dedcb58af046086005f89350020c416",
+        "code": 1
+      },
+      {
+        "commit": "d8573496d732a796193170a9e22c14185aff3aee",
+        "code": 1
+      },
+      {
+        "commit": "23b9d0137fb260ff0033d3c56cdce386201d5fa6",
+        "code": 1
+      },
+      {
+        "commit": "8e7fe06eed0f7ac04ff08f08321e747a74032036",
+        "code": 125
+      },
+      {
+        "commit": "b32896dd88dcf2de126c1330e9d35c9d63e57508",
+        "code": 125
+      },
+      {
+        "commit": "e2aadef8fafc63ed7b328f1e15c937798d24df6b",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "fd66d61327148ffdbb5123a4eb223560ddaba628",
+    "branch": "crew/case-037-20261222221128",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex aa23c9b4..dfbc45a4 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -118,7 +118,7 @@ export const other = {\n \n const newline = /^(?:[ \\t]*(?:\\n|$))+/;\n const blockCode = /^((?: {4}| {0,3}\\t)[^\\n]+(?:\\n(?:[ \\t]*(?:\\n|$))*)?)+/;\n-const fences = /^ {0,3}(`{3,}(?=[^`\\n]*(?:\\n|$))|~{3,})([^\\n]*)(?:\\n|$)(?:|([\\s\\S]*?)(?:\\n|$))(?: {0,3}\\1[~`]* *(?=\\n|$)|$)/;\n+const fences = /^ {0,3}(`{3,}(?=[^`\\n]*(?:\\n|$))|~{3,})([^\\n]*)(?:\\n|$)(?:|([\\s\\S]*?)(?:\\n|$))(?: {0,3}\\1(?:(?<=`)`*|(?<=~)~*) *(?=\\n|$)|$)/;\n const hr = /^ {0,3}((?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/;\n const heading = /^ {0,3}(#{1,6})(?=\\s|$)(.*)(?:\\n+|$)/;\n const bullet = / {0,3}(?:[*+-]|\\d{1,9}[.)])/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I ran 20 edge-case inputs under the default, `pedantic` and `gfm:false` options, and every output was correct. I also ran the spec suite, which passes (1971 of 1971).\n\n- **Reported input:** the output now matches the expected HTML.\n- **Closing fence length:** a longer closing fence (`~~~~` or `` ````` ``) closes the block. A shorter one (`~~`, `~~~` against a four-tilde opener) stays inside it.\n- **Mixed characters:** a closing line like `` ```~~~ `` or `~~~``` `` is treated as code. So are `~~~`` ` and `` ```x ``.\n- **Containers and indent:** fences inside lists and blockquotes work, and so does 3-space indentation. Four-space indentation is treated as an indented code block, not a fence.\n- **Unterminated fences:** these run to the end of the input without error.\n- **Backtick in the info string:** `` ```a`b `` is not treated as a fence opener, as before.\n\nOne oddity: a closing `~~~` followed by a tab (`~~~ \\t`) is not recognised as a closer. The original regex had the same ` *` (spaces only) pattern, so the fix didn't introduce it.\n\nThe fix changes only the `fences` regex in `src/rules.ts`. It adds a `(?<=…)` lookbehind, and `src/rules.ts` already had three lookbehinds before it.\n\nMy probe script is `.crew/probe/a.mjs`. Rebuilding with `npm run build:esbuild` rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

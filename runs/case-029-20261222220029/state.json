@@ -1,0 +1,134 @@
+{
+  "runId": "case-029-20261222220029",
+  "caseId": "case-029",
+  "carriedMs": 45894,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-029-20261222220029",
+      "commit": "9c4b09dffb15fab69c879b2e30cf700f5f82b5bc",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` now prints \"PASS: output is as expected\" and exits 0. All 1995 spec tests and 243 unit tests also pass. I did not run lint, the type check or `test:recheck`.\n\n**Cause:** The block-level HTML rules in `src/rules.ts` only treated a literal space as whitespace inside tags. A tab between the tag name and its attributes, or around `=`, therefore stopped `<z\\ta>` from matching as an HTML block. The tab also stopped `<div\\tclass=\"a\">` from interrupting a paragraph or list item.\n\n**Fix:** In `src/rules.ts`, I changed the space-only patterns to `[ \\t]`:\n- the type-7 open-tag rule and its attribute pattern (spacing before attributes, around `=`, and before `/>`);\n- the paragraph and GFM table \"html interrupt\" patterns;\n- `htmlBeginRegex`, which decides whether an HTML block can start inside a list item.\n\nI left `lib/` alone, since it's generated build output."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-029",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<z\ta>\n\n<z\ta=\"b\">\n\n<z a=\"b\"\tc>\n\n<z\ta\t=\t\"b\">\n\n<z\t/>\n\nfoo\n<div\tclass=\"a\">\n\n- a\n<div\tb>\n",
+    "expectedOutput": "<z\ta>\n<z\ta=\"b\">\n<z a=\"b\"\tc>\n<z\ta\t=\t\"b\">\n<z\t/>\n<p>foo</p>\n<div\tclass=\"a\">\n<ul>\n<li>a</li>\n</ul>\n<div\tb>\n",
+    "actualOutput": "<p><z\ta></p>\n<p><z\ta=\"b\"></p>\n<p><z a=\"b\"\tc></p>\n<p><z\ta\t=\t\"b\"></p>\n<p><z\t/></p>\n<p>foo\n<div\tclass=\"a\"></p>\n<ul>\n<li>a<div\tb></li>\n</ul>\n"
+  },
+  "baseCommit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+  "reproOutput": "FAIL: output differs\nexpected: \"<z\\ta>\\n<z\\ta=\\\"b\\\">\\n<z a=\\\"b\\\"\\tc>\\n<z\\ta\\t=\\t\\\"b\\\">\\n<z\\t/>\\n<p>foo</p>\\n<div\\tclass=\\\"a\\\">\\n<ul>\\n<li>a</li>\\n</ul>\\n<div\\tb>\\n\"\nactual:   \"<p><z\\ta></p>\\n<p><z\\ta=\\\"b\\\"></p>\\n<p><z a=\\\"b\\\"\\tc></p>\\n<p><z\\ta\\t=\\t\\\"b\\\"></p>\\n<p><z\\t/></p>\\n<p>foo\\n<div\\tclass=\\\"a\\\"></p>\\n<ul>\\n<li>a<div\\tb></li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 220b32b56f; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "6fd880c3106990d197190a17ede789e8f9a10346",
+        "code": 1
+      },
+      {
+        "commit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "4bd252811fb24ca6b7e22f60c39b89efc2b265d2",
+        "code": 1
+      },
+      {
+        "commit": "452f1ed6a7429e05f00d788bcd9867440d7dc750",
+        "code": 1
+      },
+      {
+        "commit": "220b32b56f9c0ab3eb6f4b4d36e35caf64e1e29b",
+        "code": 1
+      },
+      {
+        "commit": "2124b5de1e37416cf60d568f9822c11ef3b2fc89",
+        "code": 125
+      },
+      {
+        "commit": "42673439017b6db73e650f71d74ca921c3745e2d",
+        "code": 125
+      },
+      {
+        "commit": "4a641a9072ed938699db414f63beaca3f771d4f7",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9c4b09dffb15fab69c879b2e30cf700f5f82b5bc",
+    "branch": "crew/case-029-20261222220029",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex f388280a..984db376 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -109,7 +109,7 @@ export const other = {\n   pedanticHeadingBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}#`)),\n   // a list item ends where a paragraph would be interrupted, so this mirrors the\n   // html start conditions in the paragraph rule below; type 7 is excluded there\n-  htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?: +|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n+  htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?:[ \\\\t]+|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n   blockquoteBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}>`)),\n   // list item and blockquote markers that open nested blocks at the start of a line, as in `- > # heading`\n   nestedContainerMarkers: /^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)])[ \\t]+|>[ \\t]?))+/,\n@@ -179,12 +179,12 @@ const html = edit(\n + '|<![A-Z][\\\\s\\\\S]*?(?:>[^\\\\n]*\\\\n*|$)' // (4)\n + '|<!\\\\[CDATA\\\\[[\\\\s\\\\S]*?(?:\\\\]\\\\]>[^\\\\n]*\\\\n*|$)' // (5)\n + '|</?(tag)(?:[ \\\\t]+|\\\\n|/?>|$)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n-+ '|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*? */?>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) open tag\n++ '|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*?[ \\t]*/?>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) open tag\n + '|</[a-z][a-z0-9-]*\\\\s*>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) closing tag\n + ')', 'i')\n   .replace('comment', _comment)\n   .replace('tag', _tag)\n-  .replace('attribute', / +[a-zA-Z:_][\\w.:-]*(?: *= *\"[^\"\\n]*\"| *= *'[^'\\n]*'| *= *[^\\s\"'=<>`]+)?/)\n+  .replace('attribute', /[ \\t]+[a-zA-Z:_][\\w.:-]*(?:[ \\t]*=[ \\t]*\"[^\"\\n]*\"|[ \\t]*=[ \\t]*'[^'\\n]*'|[ \\t]*=[ \\t]*[^\\s\"'=<>`]+)?/)\n   .getRegex();\n \n const createParagraph = (listInterrupt: RegExp) => edit(_paragraph)\n@@ -195,7 +195,7 @@ const createParagraph = (listInterrupt: RegExp) => edit(_paragraph)\n   .replace('blockquote', ' {0,3}>')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', listInterrupt)\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -248,7 +248,7 @@ const gfmTable = edit(\n   .replace('code', '(?: {4}| {0,3}\\t)[^\\\\n]')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]') // any bullet ends the table rows\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // tables can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -264,7 +264,7 @@ const blockGfm: Record<BlockKeys, RegExp> = {\n     .replace('blockquote', ' {0,3}>')\n     .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n     .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]+[^ \\\\t\\\\n]') // only non-empty lists starting from 1 can interrupt\n-    .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+    .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n     .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n     .getRegex(),\n };\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The tab-separated tag cases behave the same as their space-separated versions.\n\nI rebuilt with `npm run build:esbuild` and ran about 25 new inputs through `new Marked({silent:true}).parse`.\n\n- **Reported input:** the output now matches the expected HTML. The five `<z …>` lines are raw HTML blocks. `foo` is a paragraph. `<div\\tclass=\"a\">` and `<div\\tb>` stay raw, and the list is intact.\n- **Tab after known block tags** (`div`, `pre`, `script`, `style`, `details`, `table`): all render as raw HTML blocks.\n- **Other tab cases:** an uppercase `<Z\\ta>`, `<z\\t>` and `<z\\ta>text` (a paragraph, as expected for inline text after a tag) all behave sensibly. So do `<a\\thref=x>` inline and a `<div\\tb>` inside a blockquote.\n- **Previously working inputs:** `<z a>\\nfoo` and `<z\\ta>\\nfoo` give identical output.\n- **Odd cases:** `<z\\ta='b\\n'>` becomes a paragraph. A tag split across lines, such as `<z\\ta\\n>` or `<z class=\"a\"\\n>`, comes out the same way with spaces and with tabs, so the tab fix didn't cause it. That behaviour already existed.\n\nMy probe scripts are `.crew/probe/p.mjs` and `.crew/probe/q.mjs`. I changed no other files, apart from the rebuilt, git-ignored `lib/` bundles from the build.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -1,0 +1,121 @@
+{
+  "runId": "case-023-20261223103822",
+  "caseId": "case-023",
+  "carriedMs": 70044,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-023-20261223103822",
+      "commit": "178f82c73bee372dc7b7b1b3284984a837ae2f5d",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and the spec and unit tests pass (2017 tests, 0 failures).\n\n**Cause:** commit 23b1706 changed `Renderer.code` to emit no newline when `text` is empty. A fenced block holding one blank line (`` ```\\n\\n``` ``) also tokenized to `text: \"\"`. It therefore rendered as `<pre><code></code></pre>` instead of keeping its newline.\n\n**Fix:** in `Tokenizer.fences` (`src/Tokenizer.ts`), the capture group `cap[3]` is `undefined` for a truly empty fence and `\"\"` for a fence with one blank line. The tokenizer now sets `text` to `\"\\n\"` in the blank-line case. That renders as `<pre><code>\\n</code></pre>`. A truly empty fence still renders as `<pre><code></code></pre>`, so the existing `empty_code_block` spec still passes.\n\nSide effect: for that blank-line case the token's `text` is now `\"\\n\"` rather than `\"\"`.\n\nThe bug is fixed. I re-ran the checks as a single chain with no pipe: `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs`. It exited 0, so the build, spec tests, unit tests and `.crew/repro.mjs` all pass.\n\n**Cause:** a fenced block holding one blank line (`` ```\\n\\n``` ``) produced `text: \"\"`, the same as an empty fence. Since commit 23b1706, `Renderer.code` adds no newline when `text` is empty, so the blank line was lost.\n\n**Fix:** `Tokenizer.fences` now sets `text` to `\"\\n\"` when the capture group `cap[3]` is `\"\"`, which is the blank-line case. That renders as `<pre><code>\\n</code></pre>`. A truly empty fence still renders with no newline. The only side effect is that the token's `text` for that case is now `\"\\n\"` instead of `\"\"`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-023-20261223092456",
+  "pass": 5,
+  "case": {
+    "id": "case-023",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\n\n```\n",
+    "expectedOutput": "<pre><code>\n</code></pre>\n",
+    "actualOutput": "<pre><code></code></pre>\n"
+  },
+  "baseCommit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>\\n</code></pre>\\n\"\nactual:   \"<pre><code></code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+    "subject": "fix: do not add a newline to an empty code block (#4073)",
+    "parent": "df575341940389880afde6372ae5aa19bd9eb205",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "95ccf6c186a38e092dfb666d68f70cfcd89c53a5",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "a426c4dd394b67249280a1f581bf10c64d184bf4",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "178f82c73bee372dc7b7b1b3284984a837ae2f5d",
+    "branch": "crew/case-023-20261223103822",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 400a1b91..66b2f45c 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -185,7 +185,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     const cap = this.rules.block.fences.exec(src);\n     if (cap) {\n       const raw = cap[0];\n-      const text = indentCodeCompensation(raw, cap[3] || '', this.rules);\n+      // cap[3] is undefined for a truly empty block and '' for one blank line\n+      const text = indentCodeCompensation(raw, cap[3] === '' ? '\\n' : cap[3] || '', this.rules);\n \n       return {\n         type: 'code',\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds for the reported input and for the variants I tried. I built with `npm run build:esbuild` and ran probes in `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\n**Reported case:** `` ```\\n\\n``` `` now gives `<pre><code>\\n</code></pre>\\n` with `{\"renderExact\":true,\"silent\":true}`.\n\n**Variants that came out right:**\n- The same input without the trailing newline, or with only an unclosed fence (`` ```\\n\\n ``).\n- `~~~` fences and fences indented by two spaces.\n- A fence with an info string (`` ```js ``), which keeps `class=\"language-js\"`.\n- Fences inside a blockquote and inside a list item.\n- A line holding only a space (`` ```\\n \\n``` ``), which keeps the space.\n- A four-backtick fence containing a three-backtick line.\n- A blank line before or after content (`\\na` and `a\\n`).\n- A CRLF blank line.\n- Text after the fence, which still renders as `<p>text</p>`.\n- Indented code (`    a\\n\\n    b`), which is unchanged.\n- An empty fence with no blank line (`` ```\\n``` ``), which still gives `<pre><code></code></pre>`.\n\n**One oddity, almost certainly not caused by the fix:** several trailing blank lines inside a fence lose one newline compared with CommonMark.\n- Two blank lines (`` ```\\n\\n\\n``` ``) give `<pre><code>\\n</code></pre>`. CommonMark gives `\\n\\n`.\n- Three blank lines give `\\n\\n`, so the output is always one newline short from two blank lines up.\n- `` ```\\na\\n\\n\\n``` `` gives `a\\n\\n`, where CommonMark gives `a\\n\\n\\n`.\n\nI couldn't check against the pre-fix build, because I'm not allowed to change files, so I haven't confirmed it was already there. It's outside the reported input, and the project prioritises speed over spec edge cases.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

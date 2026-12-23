@@ -1,0 +1,114 @@
+{
+  "runId": "case-030-20261222220115",
+  "caseId": "case-030",
+  "carriedMs": 45247,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-030-20261222220115",
+      "commit": "ea3114e7654c642b01d8d852b5e8da3b177b9346",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** `blockquoteMarkerWhitespace` in `src/rules.ts` matched any run of spaces and tabs after `>`. For `> \\tfoo`, a space followed by a tab, the whole run got tab-expanded. The tab turned into spaces before the code block saw it, so the output was `  foo` instead of `\\tfoo`.\n\n**Fix:** The regex now only matches when the whitespace after the marker starts with a tab: `/^( {0,3}>)(\\t[ \\t]*)/gm`. That is the case commit 2d3899b targeted (`>\\tfoo`). When the marker is followed by a space, that space is stripped as the optional marker space, and any later tab stays literal.\n\n**Checks:** `node .crew/repro.mjs` now passes and exits 0. The spec tests pass (1993 of 1993) and the unit tests pass (243 of 243). I did not run lint, the type tests or the other `npm test` steps.\n\nThe build rewrote the git-ignored `lib/` bundles, so those files changed locally but aren't part of the fix."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-030",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "> ```\n> \tfoo\n> ```\n",
+    "expectedOutput": "<blockquote>\n<pre><code>\tfoo\n</code></pre>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n</blockquote>\n"
+  },
+  "baseCommit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<pre><code>\\tfoo\\n</code></pre>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+    "subject": "fix: expand a tab after the block quote marker to the next tab stop (#4110)",
+    "parent": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "9e64a6a3fe6b826d113fc337c21ebe345455a842",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "ea3114e7654c642b01d8d852b5e8da3b177b9346",
+    "branch": "crew/case-030-20261222220115",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 5c799d08..f388280a 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -63,7 +63,7 @@ export const other = {\n   // has to be recognized here or a lazy `===\\t` becomes a heading.\n   blockquoteSetextReplace: /\\n {0,3}((?:=+|-+)[ \\t]*)(?=\\n|$)/g,\n   blockquoteSetextReplace2: /^ {0,3}>[ \\t]?/gm,\n-  blockquoteMarkerWhitespace: /^( {0,3}>)([ \\t]+)/gm,\n+  blockquoteMarkerWhitespace: /^( {0,3}>)(\\t[ \\t]*)/gm,\n   listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,\n   listIsTask: /^\\[[ xX]\\][ \\t]+\\S/,\n   listReplaceTask: /^\\[[ xX]\\][ \\t]+/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I ran 17 new inputs through `new Marked({silent:true}).parse` after a fresh `npm run build:esbuild`. The script is `.crew/probe/a.mjs`.\n\n- **Reported case:** `> ` followed by a tab inside a fenced block now keeps the tab (`\\tfoo`), as expected.\n- **Similar inputs:** these also keep the tab correctly:\n  - two tabs\n  - a tab in the middle of a line\n  - `~~~` fences\n  - nested blockquotes (`> > `)\n  - blank lines inside the fence\n  - a tab on a later line\n- **Inputs that used to work:** these are unchanged:\n  - A plain fence with a tab, outside any blockquote, keeps the tab.\n  - An indented-code line in a blockquote (`> \\tfoo` or `>     foo`) gives `foo`.\n  - A paragraph continuation with a tab inside a blockquote behaves as before.\n  - `>\\tfoo` with no space after `>` gives `  foo`, which matches CommonMark's tab expansion.\n  - A fenced block in a list item with `  \\tfoo` gives `  foo`, which also matches CommonMark.\n- **Ambiguous case:** `>  \\tfoo` (two spaces, then a tab) gives ` \\tfoo`, with the tab kept raw. CommonMark would probably expand it to `  foo`. This is an obscure edge case and isn't the reported bug.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -1,0 +1,137 @@
+{
+  "runId": "case-031-20261223082206",
+  "caseId": "case-031",
+  "carriedMs": 48580,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-031-20261223082206",
+      "commit": "6796d7f26810f69a04abca0970ff6bd93d5f7194",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. `.crew/repro.mjs` now passes, and the spec suite (1989 tests, 0 failures) and unit tests exit 0.\n\n**Cause:** In `emStrong` (`src/Tokenizer.ts`), the character before an opener is checked for punctuation with `rules.inline.punctuation`. That regex deliberately excludes `*` and `_`. After a failed `*` opener, the next opener (`_#a_`, `__#__`) saw `*` as its previous character. It then counted as non-punctuation next to punctuation (`#`, `(`, `[`), so the opener was not left-flanking and the emphasis was rejected.\n\n**Fix:** When computing `prevPunct`, a previous `*` or `_` that differs from the current delimiter character now counts as punctuation. This matches how the code already treats `runPrevPunct`. The same-character case is left as before, so runs like `**` still work as they did.\n\nI did not run lint or the type checks."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-031-20261223070816",
+  "pass": 3,
+  "case": {
+    "id": "case-031",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*_#a_\n\n**_(a)_\n\nsee *_[link]_\n\n*__#__\n\n_*#*\n",
+    "expectedOutput": "<p>*<em>#a</em></p>\n<p>**<em>(a)</em></p>\n<p>see *<em>[link]</em></p>\n<p>*<strong>#</strong></p>\n<p>_<em>#</em></p>\n",
+    "actualOutput": "<p>*_#a_</p>\n<p>**_(a)_</p>\n<p>see *_[link]_</p>\n<p>*_<em>#</em>_</p>\n<p>_<em>#</em></p>\n"
+  },
+  "baseCommit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<em>#a</em></p>\\n<p>**<em>(a)</em></p>\\n<p>see *<em>[link]</em></p>\\n<p>*<strong>#</strong></p>\\n<p>_<em>#</em></p>\\n\"\nactual:   \"<p>*_#a_</p>\\n<p>**_(a)_</p>\\n<p>see *_[link]_</p>\\n<p>*_<em>#</em>_</p>\\n<p>_<em>#</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 12e52af8d2; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "1d3229a4cc423dbfef9dc2d1e325f7a9231ad60b",
+        "code": 1
+      },
+      {
+        "commit": "12e52af8d2874e9219989e135f77ab48dfab640d",
+        "code": 1
+      },
+      {
+        "commit": "750e8a308e4ad05fb8b828a85c3a71c29dcdff99",
+        "code": 125
+      },
+      {
+        "commit": "c554f932239bf94b1f9363582ba0bcbc050abf91",
+        "code": 125
+      },
+      {
+        "commit": "45a9c4ae5dad5d5fefb29538c6915c22d191ebeb",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "6796d7f26810f69a04abca0970ff6bd93d5f7194",
+    "branch": "crew/case-031-20261223082206",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 5e3f6944..2badff7b 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -920,7 +920,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     if (runStart < srcStart) {\n       prevChar = runPrevChar;\n     }\n-    const prevPunct = runStart < srcStart ? runPrevPunct : !!this.rules.inline.punctuation.exec(prevChar);\n+    const prevPunct = runStart < srcStart ? runPrevPunct\n+      : (prevChar !== delimChar && (prevChar === '*' || prevChar === '_')) || !!this.rules.inline.punctuation.exec(prevChar);\n \n     // _ can't be between two alphanumerics. \\p{L}\\p{N} includes non-english alphabet/numbers as well\n     if (match[4] && prevChar.match(this.rules.other.unicodeAlphaNumeric)) return;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 26 inputs through `new Marked({silent:true}).parse` (script: `.crew/probe/a.mjs`).\n\n- **Reported cases:** all five now give the expected output.\n- **New inputs:** these were `*_a_`, `**_#a_`, `*__a__`, `_*_a_`, `__*#a_`, `_*#a*`, `*_#a_*`, `*_a_b`, `*_` followed by a code span, `a*_#a_` and `*a _#b_`. Each result matches what I get by applying the CommonMark delimiter-flanking rules by hand.\n- **Inputs that used to work:** `**_a_**` still gives strong plus em. `_*a*_` and `*_a_*` still give nested em, and `__*#__` and `*__#a__*` still give the expected output. The intraword `*_a_b` stays plain text, as it should.\n\nI made no changes apart from the probe script. I did not run the spec or unit test suites.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

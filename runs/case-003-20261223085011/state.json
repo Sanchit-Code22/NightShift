@@ -1,0 +1,142 @@
+{
+  "runId": "case-003-20261223085011",
+  "caseId": "case-003",
+  "carriedMs": 64768,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-003-20261223085011",
+      "commit": "89f1677d3815c2a8386fb2bf0ad7fefa051829e5",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Repro passes and the existing tests pass (2229 pass, 0 fail in the final run). I didn't run the lint or type-check scripts.\n\n**Cause:** the GFM extended-autolink trimming regex, `_backpedal` in `src/rules.ts`, treated `(` as a stop character. It only accepted `(...)` groups that contained no `)`. That broke nested parentheses like `(time:(from:…))`, which lost their final `)`. It also cut the URL at an unmatched `(`, as in `a(b`. Its trailing-punctuation rule stripped every trailing `)`, even ones that balance an earlier `(`.\n\n**Fix:**\n- In `src/rules.ts`, `_backpedal` no longer special-cases parentheses. `(` and `)` are now ordinary characters in the middle of a URL, and they are no longer stripped as trailing punctuation.\n- In `src/Tokenizer.ts`, `url()` drops a trailing `)` only when the URL has more `)` than `(`. This runs inside the existing backpedal loop, so punctuation after the parenthesis, such as `).`, is still trimmed.\n\nFor `http://example.com/a)b(c)`, the expected output drops the final `)`. The URL has two `)` and one `(`, so the count rule trims it.\n\nThe bug is fixed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` as one chain, and it exited 0. That covers the build, the spec tests, the unit tests and `.crew/repro.mjs`. I didn't run the lint or type-check scripts."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-003-20261223073629",
+  "pass": 4,
+  "case": {
+    "id": "case-003",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+    "expectedOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\n\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\n\n<p><a href=\"http://example.com/a(b\">http://example.com/a(b</a></p>\n\n<p><a href=\"http://www.example.com/a(b\">www.example.com/a(b</a> c</p>\n\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n\n<p><a href=\"http://example.com/a)b(c\">http://example.com/a)b(c</a>)</p>\n",
+    "actualOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\n<p><a href=\"http://example.com/a\">http://example.com/a</a>(b</p>\n<p><a href=\"http://www.example.com/a\">www.example.com/a</a>(b c</p>\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n<p><a href=\"http://example.com/a)b(c)\">http://example.com/a)b(c)</a></p>\n"
+  },
+  "baseCommit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "f3636156ea0d00fbefe326d5243a285dd86fb14e",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "766397206a9425251023cc44220a2c6ad880ca0f",
+        "code": 1
+      },
+      {
+        "commit": "cab85edbec5c8b038588f72b9d44bd786502d271",
+        "code": 1
+      },
+      {
+        "commit": "966cede1975a3df8fb2255894c5c7611b161cc9f",
+        "code": 1
+      },
+      {
+        "commit": "8df34d2e1f65f8f04db35453c9f516b2b0a8563e",
+        "code": 1
+      },
+      {
+        "commit": "533e323c2587e10cfe71f5a284c3fac42d54f7d0",
+        "code": 1
+      },
+      {
+        "commit": "48ed3994ca8f4ec34820a4447a44514920217b8e",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "7b1842b3682323a117f8a557749351f8b5bcf6ce",
+        "code": 1
+      },
+      {
+        "commit": "998ba99848a9bef2b2e2a6306dea86dbb5838d74",
+        "code": 125
+      },
+      {
+        "commit": "211b9f9a201df6846c3943a403064ab9d13ac146",
+        "code": 125
+      },
+      {
+        "commit": "f4b6ef4b10fe531b92a30b4ebd9c0c1e3869d9ab",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "89f1677d3815c2a8386fb2bf0ad7fefa051829e5",
+    "branch": "crew/case-003-20261223085011",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 4816db3e..de9bd1c6 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1495,6 +1495,18 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         do {\n           prevCapZero = cap[0];\n           cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';\n+          // drop trailing unbalanced parentheses\n+          if (cap[0].endsWith(')')) {\n+            let balance = 0;\n+            for (let i = 0; i < cap[0].length; i++) {\n+              const c = cap[0].charCodeAt(i);\n+              if (c === 40) balance++;\n+              else if (c === 41) balance--;\n+            }\n+            if (balance < 0) {\n+              cap[0] = cap[0].slice(0, -1);\n+            }\n+          }\n         } while (prevCapZero !== cap[0]);\n         text = cap[0];\n         if (cap[1] === 'www.') {\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 857c8bea..348e1b4c 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -684,7 +684,7 @@ const inlineGfm: Record<InlineKeys, RegExp> = {\n     .replace('protocol', _caseInsensitiveProtocol)\n     .replace('email', edit(_extendedEmail).replace('@', '(@)').getRegex())\n     .getRegex(),\n-  _backpedal: /(?:[^?!.,:;*_'\"~()&]+|\\([^)]*\\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'\"~)]+(?!$))+/,\n+  _backpedal: /(?:[^?!.,:;*_'\"~&]+|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'\"~]+(?!$))+/,\n   // Retained for Lexer.rules backwards compatibility; Tokenizer.del uses delLDelim/delRDelim.\n   del: /^(~~?)(?=[^\\s~])((?:\\\\[\\s\\S]|[^\\\\])*?(?:\\\\[\\s\\S]|[^\\s~\\\\]))\\1(?=[^~]|$)/,\n   text: gfmText(true),\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I ran the full original input, and every paragraph matched the expected output. I also ran 26 new inputs through `new Marked({silent:true}).parse(...)` after `npm run build:esbuild`. The script is `.crew/probe/a.mjs`. I didn't change any other file.\n\nThe new inputs behaved as follows:\n- **Unbalanced parens at the end:** `a(b)).`, `a(b))))`, `a(b)c)`, `x(y))` and `(http://…/a)` each trim only the extra closing parens. `www.a.com/x(y))` is the same.\n- **Wrappers and trailing punctuation:** `*…a(b)*`, `_…a(b_`, `a(b?`, `a(b;`, `a(b)*`, `a(b)_` and `a(b).` all keep the parens balanced in the link and leave the punctuation outside it.\n- **Unbalanced opening paren:** `a(b`, `a((b)`, `a(b)(c`, `/(` and `a)b(c))` all link as GFM expects.\n- **Nesting:** `x.com/(a(b)c)d)` keeps `(a(b)c)d` in the link and leaves the last `)` outside.\n- **Other link forms:** `[x](…a(b))`, `<…a(b>`, an email followed by `(x)`, and a URL broken across a newline all behave normally.\n- **Unchanged bare-URL cases:** `…/a)` and `…/)` still drop the stray `)` as before.\n\nOne oddity: `http://example.com/a(&amp;)` renders the href as `a(&amp;amp;)`. It involves an entity, not paren balancing, and I didn't compare it against the pre-fix build. It looks pre-existing and unrelated.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

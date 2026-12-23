@@ -1,0 +1,134 @@
+{
+  "runId": "case-021-20261222215003",
+  "caseId": "case-021",
+  "carriedMs": 59659,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-021-20261222215003",
+      "commit": "5851e95c3d0687a6917402af087e92fb1255f72a",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `src/rules.ts`, the inline link regex's href had a fallback branch, `[^ \\t\\n\\x00-\\x1f]+`, that could start with `<`. When the angle-bracketed form failed, as in `<b<c>`, `<b>c>` or `<b>>`, the fallback took the whole `<…>` text as a bare destination and produced a link. The `def` regex had the same problem, because its `<.*?>` branch accepted `<x<y>`.\n\n**Fix** (both in `src/rules.ts`):\n- **Link href:** the bare-destination branch now starts with `(?!<)`. A destination that begins with `<` must therefore be a valid `<…>` form. That form is `<(?:\\\\.|[^\\n<>\\\\])*>`, which allows an empty `<>` and escaped characters, so `<b\\<c> \"t\"` still links.\n- **Definitions:** the `<.*?>` branch now uses the same bracketed pattern, `<(?:\\\\.|[^\\n<>\\\\])*>`.\n\n`node .crew/repro.mjs` exits 0 and `npm run test:specs` passes (2023 tests, 0 failures). I ran `npm run test:unit` after the first edit, when it passed. I did not re-run it after the second edit, which only changed `+` to `*` in the link href. I didn't run lint or the type check.\n\nThe fix is in and the checks pass. The chained `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0 on its own, after the last edit. Earlier, `node .crew/repro.mjs` printed \"PASS: output is as expected\" and exited 0.\n\nThe cause and the fix are as in my earlier answer. Both changes are in `src/rules.ts`: the link href no longer lets a bare destination start with `<`, and the definition regex now requires a well-formed `<…>`.\n\nI didn't run lint (`npm run lint`) or the type check (`npm run test:types`)."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-021",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[a](<b<c>)\n\n[a](<b>c>)\n\n[a](<b>>)\n\n![i](<x<y>)\n\n[a](<b\\<c> \"t\")\n\n[r]: <x<y>\n\n[r]\n",
+    "expectedOutput": "<p>[a](&lt;b<c>)</p>\n<p>[a](<b>c&gt;)</p>\n<p>[a](<b>&gt;)</p>\n<p>![i](&lt;x<y>)</p>\n<p><a href=\"b%3Cc\" title=\"t\">a</a></p>\n<p>[r]: &lt;x<y></p>\n<p>[r]</p>\n",
+    "actualOutput": "<p><a href=\"b%3Cc\">a</a></p>\n<p><a href=\"b%3Ec\">a</a></p>\n<p><a href=\"b%3E\">a</a></p>\n<p><img src=\"x%3Cy\" alt=\"i\"></p>\n<p><a href=\"b%3Cc\" title=\"t\">a</a></p>\n<p><a href=\"x%3Cy\">r</a></p>\n"
+  },
+  "baseCommit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>[a](&lt;b<c>)</p>\\n<p>[a](<b>c&gt;)</p>\\n<p>[a](<b>&gt;)</p>\\n<p>![i](&lt;x<y>)</p>\\n<p><a href=\\\"b%3Cc\\\" title=\\\"t\\\">a</a></p>\\n<p>[r]: &lt;x<y></p>\\n<p>[r]</p>\\n\"\nactual:   \"<p><a href=\\\"b%3Cc\\\">a</a></p>\\n<p><a href=\\\"b%3Ec\\\">a</a></p>\\n<p><a href=\\\"b%3E\\\">a</a></p>\\n<p><img src=\\\"x%3Cy\\\" alt=\\\"i\\\"></p>\\n<p><a href=\\\"b%3Cc\\\" title=\\\"t\\\">a</a></p>\\n<p><a href=\\\"x%3Cy\\\">r</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1a5b124c0c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "0b8b3b33863822681a1cb5a365baec684c368230",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "2784acce375c8529071c04ae90a05814d02fad7a",
+        "code": 1
+      },
+      {
+        "commit": "e250e31f3e1de80e41baf6f83ac8d3123d1e114f",
+        "code": 1
+      },
+      {
+        "commit": "1a5b124c0ce87a51f358df06262da58ae2a833b9",
+        "code": 1
+      },
+      {
+        "commit": "3406f617062653b6d0fb375d644fab29f76e029c",
+        "code": 125
+      },
+      {
+        "commit": "d2ab4745c20726407520adf1ede415a827310497",
+        "code": 125
+      },
+      {
+        "commit": "a4c9c8466be81d08f915d3ae1780925719a23613",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "5851e95c3d0687a6917402af087e92fb1255f72a",
+    "branch": "crew/case-021-20261222215003",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 46e95143..6447eb2b 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -163,7 +163,7 @@ const lheadingGfm = edit(lheadingCore)\n const _paragraph = /^([^\\n]+(?:\\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \\t]+\\n)[^\\n]+)*)/;\n const blockText = /^[^\\n]+/;\n const _blockLabel = /(?!\\s*\\])(?:\\\\[\\s\\S]|[^\\[\\]\\\\\\n]|\\n(?![ \\t]*\\n))+/;\n-const def = edit(/^ {0,3}\\[(label)\\]: *(?:\\n[ \\t]*)?([^<\\s][^\\s]*|<.*?>)(?:(?: +(?:\\n[ \\t]*)?| *\\n[ \\t]*)(title))? *(?:\\n+|$)/)\n+const def = edit(/^ {0,3}\\[(label)\\]: *(?:\\n[ \\t]*)?([^<\\s][^\\s]*|<(?:\\\\.|[^\\n<>\\\\])*>)(?:(?: +(?:\\n[ \\t]*)?| *\\n[ \\t]*)(title))? *(?:\\n+|$)/)\n   .replace('label', _blockLabel)\n   // An escaped delimiter is part of the title, so a backslash must consume the\n   // next character. An optional closer (`\\\"?`) lets that character backtrack\n@@ -488,7 +488,7 @@ const _inlineLabel = edit(/(?:\\[(?:brackets|\\\\[\\s\\S]|[^\\[\\]\\\\])*\\]|\\\\[\\s\\S]|`+(?\n \n const link = edit(/^!?\\[(label)\\]\\([ \\t\\n]*(href)(?:(?:[ \\t]+(?:\\n[ \\t]*)?|\\n[ \\t]*)(title))?[ \\t\\n]*\\)/)\n   .replace('label', _inlineLabel)\n-  .replace('href', /<(?:\\\\.|[^\\n<>\\\\])+>|[^ \\t\\n\\x00-\\x1f]+|(?=\\))/)\n+  .replace('href', /<(?:\\\\.|[^\\n<>\\\\])*>|(?!<)[^ \\t\\n\\x00-\\x1f]+|(?=\\))/)\n   // Same as the definition title: the escaped character is not the closer.\n   .replace('title', /\"(?:\\\\[\\s\\S]|[^\"\\\\])*\"|'(?:\\\\[\\s\\S]|[^'\\\\])*'|\\((?:\\\\[\\s\\S]|[^)\\\\])*\\)/)\n   .getRegex();\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix does not match the stated expected output. The exact input from the report, run through `new Marked({silent:true}).parse` after `npm run build:esbuild`, gives this:\n\n```\n<p>[a](&lt;b<c>)</p>\n<p>[a](<b>c&gt;)</p>\n<p>[a](<b>&gt;)</p>\n<p>![i](&lt;x<y>)</p>\n<p><a href=\"b%3Cc\" title=\"t\">a</a></p>\n<p>[r]: &lt;x<y></p>\n<p>[r]</p>\n```\n\nThe structure is right in all seven blocks. The links for `<b<c>`, `<b>c>`, `<b>>`, `<x<y>` and the `[r]:` definition are now plain text, and `[a](<b\\<c> \"t\")` is still a link.\n\n**The mismatch.** In the first, fourth and sixth blocks the expected output has `&amp;lt;`, and the actual output has `&lt;`. Compared as HTML, the expected text shows a literal `&lt;` and the actual text shows `<`. These three blocks therefore differ.\n\nThe expected `&amp;lt;` looks like a double escape, so it may be an unintended quirk of the reference. I can't tell which side is right, and I didn't change any source files.\n\n**Other inputs I tried.** None of these looked wrong:\n\n| Input | Result |\n|---|---|\n| `[a](<b c>)` | link to `b%20c` |\n| `[a](<b c> \"t\")` | link with title |\n| `![i](<x y>)` | image |\n| `[a](<>)` | empty href |\n| `[a](<b>c)` | text |\n| `[a](<b\\>c>)` | link to `b%3Ec` |\n| `[a](<b<c> \"t\")` | text |\n| `[r]: <x y>` | working definition |\n| `[r]: <x<y> \"t\"` | text |\n| `[a](b<c)` | link |\n| `[a](<b>  )` | link |\n| `[a](<b\\\\>)` | link to `b%5C` |\n\nVERDICT: BROKEN — `[a](<b<c>)`, `![i](<x<y>)` and `[r]: <x<y>` followed by `[r]` give `&lt;` where the expected output has `&amp;lt;`."
+  },
+  "finished": true
+}

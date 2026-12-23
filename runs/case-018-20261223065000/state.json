@@ -1,0 +1,138 @@
+{
+  "runId": "case-018-20261223065000",
+  "caseId": "case-018",
+  "carriedMs": 97556,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-018-20261223065000",
+      "commit": "e065a72394e01568168c6d8cd9edd90514e46b98",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now exits 0. The spec tests (2031) and unit tests (256) all pass, and `tsc --noEmit` is clean. I didn't run lint, `test:types` or `test:recheck`.\n\n**Cause:** The `blockCode` regex matches indented lines across blank lines. In `Lexer.blockTokens`, indented code that follows a paragraph or text token is merged in as a lazy continuation. That merge took the whole match, including the blank line and the code after it. So `c` and `npm install` were folded into the preceding paragraph text instead of becoming a code block.\n\n**Fix:**\n- **`src/Lexer.ts`:** When indented code is merged into a preceding paragraph or text token, the code match is now cut at the first blank line (re-tokenized from the shortened source). Only the lines before the blank line continue the paragraph. The rest is lexed normally and becomes a code block.\n- **`src/rules.ts`:** Added `other.blankLineInside` (`/\\n[ \\t]*\\n/`) to find that blank line.\n\nI re-ran the full chain as one `&&` command, with no pipe and no trailing statement, and it exited 0. That covered `npm run build:esbuild && npm run test:specs && npm run test:unit && npx tsc --noEmit && node .crew/repro.mjs`.\n\n- **Repro:** `.crew/repro.mjs` prints `PASS: output is as expected`.\n- **Unit tests:** 256 passed, 0 failed.\n- **Spec tests:** the preview dropped the middle of the output, so I didn't see the spec summary line. The visible `ℹ fail 0` is most likely the spec run's, but I couldn't confirm that from what was kept. The chain only exits 0 if the spec run passed. The 2031 spec passes I reported earlier were the same suite on the same code.\n- **Typecheck:** `tsc --noEmit` is clean.\n\nI still haven't run lint, `test:types` or `test:recheck`. The fix doesn't touch regex backtracking: the one new regex, `blankLineInside` (`/\\n[ \\t]*\\n/`), has no nested quantifiers."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-018-20261222230009",
+  "pass": 2,
+  "case": {
+    "id": "case-018",
+    "project": "marked",
+    "version": "18.2.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Run this\n      after wrapping\n\n      npm install\n\n- a\n      b\n\n      c\n\n  d\n",
+    "expectedOutput": "<ul>\n<li><p>Run this\nafter wrapping</p>\n<pre><code>npm install\n</code></pre>\n</li>\n<li><p>a\nb</p>\n<pre><code>c\n</code></pre>\n<p>d</p>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Run this\nafter wrapping\n\nnpm install\n</p>\n</li>\n<li><p>a\nb\n\nc</p>\n<p>d</p>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p>Run this\\nafter wrapping</p>\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n<li><p>a\\nb</p>\\n<pre><code>c\\n</code></pre>\\n<p>d</p>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Run this\\nafter wrapping\\n\\nnpm install\\n</p>\\n</li>\\n<li><p>a\\nb\\n\\nc</p>\\n<p>d</p>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is bced6159d3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "73d5116de4e183be2fc59ca45f567da0bfca41a3",
+        "code": 1
+      },
+      {
+        "commit": "b4eeb40b5473b932f518d99bf890ee7609d98eea",
+        "code": 1
+      },
+      {
+        "commit": "0287341c94befe6bbb74da2d4561f5adfddd72ac",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "bced6159d37753a6cff2b2d31d34a08d46e6c999",
+        "code": 1
+      },
+      {
+        "commit": "dfcbc604e6dd98d790c4e6a59762ee56c0ab647c",
+        "code": 125
+      },
+      {
+        "commit": "ea01b9ff17a6eb3657570d6d390cdc59a146523a",
+        "code": 125
+      },
+      {
+        "commit": "65febe408e54b496e952084a30d5e25d56af63c4",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "e065a72394e01568168c6d8cd9edd90514e46b98",
+    "branch": "crew/case-018-20261223065000",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 07c55eff..015bd656 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -172,9 +172,17 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n \n       // code\n       if (token = this.tokenizer.code(src)) {\n-        src = src.substring(token.raw.length);\n         const lastToken = tokens.at(-1);\n         // An indented code block cannot interrupt a paragraph.\n+        if (lastToken?.type === 'paragraph' || lastToken?.type === 'text') {\n+          // Only the lines before a blank line continue the paragraph;\n+          // what follows the blank line is a new block.\n+          const blank = token.raw.search(this.tokenizer.rules.other.blankLineInside);\n+          if (blank >= 0) {\n+            token = this.tokenizer.code(src.substring(0, blank))!;\n+          }\n+        }\n+        src = src.substring(token.raw.length);\n         if (lastToken?.type === 'paragraph' || lastToken?.type === 'text') {\n           lastToken.raw += (lastToken.raw.endsWith('\\n') ? '' : '\\n') + token.raw;\n           lastToken.text += '\\n' + token.text;\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 4a547df2..6c8cbfda 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -47,6 +47,7 @@ export const other = {\n   codeRemoveIndent: /^(?: {0,3}\\t| {1,4})/gm,\n   listInterruptsParagraph: /^ {0,3}(?:[*+-]|1[.)])[ \\t]+[^ \\t\\n]/,\n   outputLinkReplace: /\\\\([\\[\\]])/g,\n+  blankLineInside: /\\n[ \\t]*\\n/,\n   indentCodeCompensation: /^(\\s+)(?:```)/,\n   beginningSpace: /^\\s+/,\n   endingHash: /#$/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix.\n\n- **Reported input:** it now gives the expected output, with the `<p>` followed by `<pre><code>`, and `d` as a paragraph.\n- **Comparison with the previous commit:** I built both versions and diffed the output on my probe inputs. Only the targeted case changed (a paragraph, a blank line, then a 6-space-indented line). That case now gives a code block, which matches CommonMark. Ordered lists, nested lists, blockquote-wrapped lists, a trailing second item, and several code lines all work.\n- **Unchanged inputs:** these all matched the previous commit:\n  - 4-space and 5-space continuations\n  - tab continuation\n  - the over-indented continuation `- a\\n          b`\n  - `-   a` with deep indentation\n  - fenced code in an item\n  - `- a\\n\\n      code`\n  - lazy continuation\n  - a plain `- a\\n  b\\n\\n  c`\n\n  I didn't check these against CommonMark. The tab case and the over-indented continuation keep leading spaces (`  b`, `  c`, `    b`), which looks like an old quirk the fix didn't touch.\n\nMy scripts are in `.crew/probe/` (`a.mjs`, `b.mjs`, plus the `base.txt` and `new.txt` outputs). I built the previous commit's `src/` temporarily for the comparison and restored the fixed `src/` afterwards. `git status` shows `src/` unchanged. The `lib/` bundles were rebuilt, but they're git-ignored.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

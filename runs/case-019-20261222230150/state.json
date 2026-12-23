@@ -1,0 +1,137 @@
+{
+  "runId": "case-019-20261222230150",
+  "caseId": "case-019",
+  "carriedMs": 106239,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-019-20261222230150",
+      "commit": "0dc5a1c1210f3b8f04f7a6b6abea83f1efa3b94a",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The bug is fixed, but the combined check still fails at its last step. `npm run test:lint` reports one error, and it isn't from my change.\n\n- **Fix:** `Tokenizer.paragraph` in `src/Tokenizer.ts` now keeps a paragraph going when the table-looking line after it isn't a real table. That covers header and delimiter rows with different column counts.\n- **Repro:** `.crew/repro.mjs` prints PASS and exits 0.\n- **Specs and unit tests:** 2029 spec tests and 251 unit tests pass.\n- **Lint:** the one error is in `.crew/repro.mjs` at 27:8 (`@stylistic/space-before-function-paren`). That file is the provided repro and I'm not allowed to edit it.\n- **Lint scope:** `git status` shows only `src/Tokenizer.ts` modified, and lint reports nothing in `src/`.\n\n`npm run test:lint` still fails, and the failure is not caused by my change.\n\n- **What fails:** one error, `Unexpected space before function parentheses` (`@stylistic/space-before-function-paren`) at 27:8 of `.crew/repro.mjs`.\n- **Why I left it:** that is the provided repro file, and the rules say not to change test files. `git status` shows only `src/Tokenizer.ts` modified, and lint reports nothing in `src/`. I didn't run lint before my edit, so I can't show the error was already there. The file is not mine.\n- **Task result:** `Tokenizer.paragraph` now keeps a paragraph going when the table-looking line after it isn't a real table. That happens when the header and delimiter rows have different column counts.\n- **Other checks:** the build succeeds, `.crew/repro.mjs` passes, and all 2029 spec tests and 251 unit tests pass.\n\nTo get lint to pass, someone needs to fix or exclude the formatting in `.crew/repro.mjs`. I can't do that under the task rules."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-019-20261222214744",
+  "pass": 1,
+  "case": {
+    "id": "case-019",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "a\nb|c\n-|-|-\n\na\n|\n|---\n\n> a\n> b|c\n> -|-|-\n\na\nb|c\n-|-\n",
+    "expectedOutput": "<p>a\nb|c\n-|-|-</p>\n<p>a\n|\n|---</p>\n<blockquote>\n<p>a\nb|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n",
+    "actualOutput": "<p>a</p>\n<p>b|c\n-|-|-</p>\n<p>a</p>\n<p>|\n|---</p>\n<blockquote>\n<p>a</p>\n<p>b|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n"
+  },
+  "baseCommit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>a\\nb|c\\n-|-|-</p>\\n<p>a\\n|\\n|---</p>\\n<blockquote>\\n<p>a\\nb|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"\nactual:   \"<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n<p>a</p>\\n<p>|\\n|---</p>\\n<blockquote>\\n<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e0311759cd; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "0c6b2a671bbdab82e13c47c0ebc428b8eb08087d",
+        "code": 1
+      },
+      {
+        "commit": "e0311759cdb06521349f5c66f45307d36eded322",
+        "code": 1
+      },
+      {
+        "commit": "df71f1481f58859ecbd76424df505cdaffffff17",
+        "code": 125
+      },
+      {
+        "commit": "da8f1d19ef5c9a26385b564c8d25219bb087520c",
+        "code": 125
+      },
+      {
+        "commit": "8f1917e8144fa90a7ca82ed6fd0c943cec1955e2",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "0dc5a1c1210f3b8f04f7a6b6abea83f1efa3b94a",
+    "branch": "crew/case-019-20261222230150",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex f2707de6..244cdbd3 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -812,12 +812,27 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n   paragraph(src: string): Tokens.Paragraph | undefined {\n     const cap = this.rules.block.paragraph.exec(src);\n     if (cap) {\n-      const text = cap[1].charAt(cap[1].length - 1) === '\\n'\n-        ? cap[1].slice(0, -1)\n-        : cap[1];\n+      // the paragraph rule stops before any table-like line; if that line is not a real\n+      // table (e.g. header/delimiter column counts differ) the paragraph continues\n+      let end = cap[0].length;\n+      while (src.charAt(end) === '\\n') {\n+        const rest = src.slice(end + 1);\n+        if (!this.rules.block.table.exec(rest) || this.table(rest)) {\n+          break;\n+        }\n+        const next = this.rules.block.paragraph.exec(rest);\n+        if (!next) {\n+          break;\n+        }\n+        end += 1 + next[0].length;\n+      }\n+      const raw = end === cap[0].length ? cap[0] : src.slice(0, end);\n+      const text = raw.charAt(raw.length - 1) === '\\n'\n+        ? raw.slice(0, -1)\n+        : raw;\n       return {\n         type: 'paragraph',\n-        raw: cap[0],\n+        raw,\n         text,\n         tokens: this.lexer.inline(text),\n       };\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I tried 29 new inputs against the fix and found nothing that breaks it. The fix is the paragraph-continuation change in `src/Tokenizer.ts`. I rebuilt with `npm run build:esbuild` first.\n\n- **Target input:** it now gives exactly the expected output.\n- **Mismatched header and delimiter columns:** `a\\nb|c\\n-|-|-` and `a\\nb|c|d\\n-|-` stay one paragraph. This also holds inside a block quote, inside a list item, and at end of input with no trailing newline.\n- **What follows a mismatched pair:** `d`, an `# h` heading, a `> q` quote, a code fence, `- li`, `***` and a `\\` line each end or continue the paragraph correctly.\n- **Valid tables after a paragraph:** a real table after `a` still splits into `<p>a</p>` plus the table, and it carries its body rows. Delimiters like `:-|-:`, `|b|c|` rows and `---|---|` still work. A table inside a block quote still works.\n- **Fake table followed by a real one:** `a\\nb|c\\n-|-|-\\nd|e\\n-|-` gives a paragraph, then the `d|e` table. A fake pair inside a quote followed by a real table also gives paragraph then table.\n- **Things that used to work:** a table alone, a table with a body, `\\|a` followed by a table, and `a\\n\\nb|c\\n-|-|-\\nx|y` (still a paragraph) are unchanged.\n\nI only added scripts under `.crew/probe/` (`p.mjs`, `q.mjs` and `out.txt`, the saved output of `p.mjs`).\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

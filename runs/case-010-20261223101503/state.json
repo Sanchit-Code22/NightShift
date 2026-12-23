@@ -1,0 +1,137 @@
+{
+  "runId": "case-010-20261223101503",
+  "caseId": "case-010",
+  "carriedMs": 80330,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-010-20261223101503",
+      "commit": "621a477155981a5546aa586d9ecc4c11802194b9",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `Tokenizer.emStrong` (`src/Tokenizer.ts`), the CommonMark rule 9–10 check (skip a closer when the opener and closer lengths sum to a multiple of 3) ran for every closer once the opener could also close, such as `x**b`. It therefore skipped inner closers like the `*` in `*c*`, even though an inner `*c` opener had already used them up. The outer `**` then never closed, so the output came out as `x*<em>…`.\n\n**Fix:** The rule-9/10 branch now applies to an opener-can-close run only when the closer is longer than the delimiters opened inside it. The change is `rLength > delimTotal - lLength`, so a closer that balances an inner opener is no longer skipped. Cases like `a*b**` and `)*.*ab**` behave as before.\n\n**Checks:** `.crew/repro.mjs` exits 0. The spec tests (2061) and unit tests (288) all pass. I didn't run lint, type checks or `test:recheck`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-010-20261223090355",
+  "pass": 5,
+  "case": {
+    "id": "case-010",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "x**b *c* d**\n\n这是**加粗 *斜体* 文本**。\n\nx*a **b** c*\n\nx**a *b* c*d**\n\n)*.*ab**\n\nx**b *c*\n",
+    "expectedOutput": "<p>x<strong>b <em>c</em> d</strong></p>\n<p>这是<strong>加粗 <em>斜体</em> 文本</strong>。</p>\n<p>x<em>a <strong>b</strong> c</em></p>\n<p>x<strong>a <em>b</em> c*d</strong></p>\n<p>)*.<em>ab</em>*</p>\n<p>x**b <em>c</em></p>\n",
+    "actualOutput": "<p>x*<em>b <em>c</em> d*</em></p>\n<p>这是*<em>加粗 <em>斜体</em> 文本*</em>。</p>\n<p>x*a <strong>b</strong> c*</p>\n<p>x**a <em>b</em> c*d**</p>\n<p>)*.<em>ab</em>*</p>\n<p>x**b <em>c</em></p>\n"
+  },
+  "baseCommit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>x<strong>b <em>c</em> d</strong></p>\\n<p>这是<strong>加粗 <em>斜体</em> 文本</strong>。</p>\\n<p>x<em>a <strong>b</strong> c</em></p>\\n<p>x<strong>a <em>b</em> c*d</strong></p>\\n<p>)*.<em>ab</em>*</p>\\n<p>x**b <em>c</em></p>\\n\"\nactual:   \"<p>x*<em>b <em>c</em> d*</em></p>\\n<p>这是*<em>加粗 <em>斜体</em> 文本*</em>。</p>\\n<p>x*a <strong>b</strong> c*</p>\\n<p>x**a <em>b</em> c*d**</p>\\n<p>)*.<em>ab</em>*</p>\\n<p>x**b <em>c</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 59386ad0d4; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+        "code": 1
+      },
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "dd9fbbe8e4e0b839f3bf0b534660fbfafe3bc320",
+        "code": 1
+      },
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "1e1190241b4a8f16d6bfa232e183f581eb617964",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "c7ee43abecd6a9e024f8bb6818be2da05e5793cb",
+        "code": 1
+      },
+      {
+        "commit": "59386ad0d4903183ebe7cc9db5d4c7932b1fff21",
+        "code": 1
+      },
+      {
+        "commit": "cc078928e000066a784abae3e65793f4ca82e140",
+        "code": 125
+      },
+      {
+        "commit": "3acbb7f9abe0edffc0b86197573da47e7845421e",
+        "code": 125
+      },
+      {
+        "commit": "fd18ca5c5f4052106752d14b331b6f39ec08a95c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "621a477155981a5546aa586d9ecc4c11802194b9",
+    "branch": "crew/case-010-20261223101503",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 083abce0..fcec021c 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1104,7 +1104,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         if (match[3] || match[4]) { // found another Left Delim\n           delimTotal += rLength;\n           continue;\n-        } else if (match[5] || match[6] || openerCanClose) { // either Left or Right Delim\n+        } else if (match[5] || match[6] || (openerCanClose && rLength > delimTotal - lLength)) { // either Left or Right Delim\n           if (runLength % 3 && !((runLength + rLength) % 3)) { // CommonMark Emphasis Rules 9-10\n             if (midRun && (match[5] || match[6])) {\n               // A delimiter that can also open and cannot close this run\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix breaks on inputs where the closing `**` falls inside an unmatched `*` span.\n\nThe six cases from the report now give the expected HTML. I also ran about 30 variants, and most were fine. These included nested `*` and `**`, `_` and `__`, CJK text, `***x***`, `**foo*` and `*foo**`.\n\nTwo inputs gave wrong HTML (probe script: `.crew/probe/a.mjs`):\n\n- **`**a *b** c*`** gives `<p><em><em>a <em>b</em></em> c</em></p>`. CommonMark gives `<p><strong>a *b</strong> c*</p>`. The `**` is dropped and the output is nested `<em>` tags with no `<strong>`.\n- **`*a **b* c**`** gives `<p><em>a <em><em>b</em> c</em></em></p>`. This one is not CommonMark-conformant either, and again has doubled `<em>` where a `<strong>` or literal `*` belongs.\n\nI didn't check whether these two also failed before the fix. `git status` showed no uncommitted changes, so the fix is already committed.\n\nVERDICT: BROKEN — `**a *b** c*` and `*a **b* c**`"
+  },
+  "finished": true
+}

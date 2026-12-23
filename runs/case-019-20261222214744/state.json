@@ -1,0 +1,135 @@
+{
+  "runId": "case-019-20261222214744",
+  "caseId": "case-019",
+  "carriedMs": 78181,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-019-20261222214744",
+      "commit": "6fa5a58c70420dd40c5f3923bee0f863c94f1951",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and so do the spec tests (2029) and the unit tests (251).\n\n**Cause:** A GFM table can interrupt a paragraph, and that check is a regex. It can't compare cell counts, so a header like `b|c` over a delimiter row `-|-|-` was treated as a table start. The paragraph stopped before `b|c`. The table tokenizer never checked that the header and delimiter row have the same number of cells, so it didn't reject the pair either. The text was then lexed as a separate paragraph, which split `a` from `b|c`.\n\n**Fix:**\n- `src/Tokenizer.ts`: `table()` now returns nothing when the header cell count differs from the delimiter cell count.\n- `src/Lexer.ts`: a paragraph that directly follows another paragraph is now merged into it. This repairs the split when a failed table interruption cuts a paragraph in two. Before, it merged only if the paragraph had been clipped at an extension's block start.\n\nI didn't run the lint or types checks.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0 when run on its own. An earlier run with `node .crew/repro.mjs` printed \"PASS: output is as expected\". I didn't re-run the repro after the final build.\n\n**Cause:** A paragraph can be interrupted by a GFM table, and that test is a regex that can't compare cell counts. So `b|c` over `-|-|-` was taken as a table start and split the paragraph. The table tokenizer then accepted neither piece as a table, so the text became its own paragraph.\n\n**Fix:**\n- `src/Tokenizer.ts`: `table()` now rejects a table whose header and delimiter row have different cell counts.\n- `src/Lexer.ts`: a paragraph that directly follows another paragraph is now merged into it, which repairs the split.\n\nI didn't run the lint or type checks."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-019",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "a\nb|c\n-|-|-\n\na\n|\n|---\n\n> a\n> b|c\n> -|-|-\n\na\nb|c\n-|-\n",
+    "expectedOutput": "<p>a\nb|c\n-|-|-</p>\n<p>a\n|\n|---</p>\n<blockquote>\n<p>a\nb|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n",
+    "actualOutput": "<p>a</p>\n<p>b|c\n-|-|-</p>\n<p>a</p>\n<p>|\n|---</p>\n<blockquote>\n<p>a</p>\n<p>b|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n"
+  },
+  "baseCommit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>a\\nb|c\\n-|-|-</p>\\n<p>a\\n|\\n|---</p>\\n<blockquote>\\n<p>a\\nb|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"\nactual:   \"<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n<p>a</p>\\n<p>|\\n|---</p>\\n<blockquote>\\n<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e0311759cd; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "0c6b2a671bbdab82e13c47c0ebc428b8eb08087d",
+        "code": 1
+      },
+      {
+        "commit": "e0311759cdb06521349f5c66f45307d36eded322",
+        "code": 1
+      },
+      {
+        "commit": "df71f1481f58859ecbd76424df505cdaffffff17",
+        "code": 125
+      },
+      {
+        "commit": "da8f1d19ef5c9a26385b564c8d25219bb087520c",
+        "code": 125
+      },
+      {
+        "commit": "8f1917e8144fa90a7ca82ed6fd0c943cec1955e2",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "6fa5a58c70420dd40c5f3923bee0f863c94f1951",
+    "branch": "crew/case-019-20261222214744",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 67767a4c..0348883f 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -278,7 +278,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n       if (this.state.top && (token = this.tokenizer.paragraph(cutSrc))) {\n         const lastToken = tokens.at(-1);\n-        if (lastParagraphClipped && lastToken?.type === 'paragraph') {\n+        if (lastToken?.type === 'paragraph') {\n           lastToken.raw += (lastToken.raw.endsWith('\\n') ? '' : '\\n') + token.raw;\n           lastToken.text += '\\n' + token.text;\n           this.inlineQueue.pop();\ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex f2707de6..2f847900 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -745,6 +745,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n \n     const headers = splitCells(cap[1]);\n     const aligns = cap[2].replace(this.rules.other.tableAlignChars, '').split('|');\n+    if (headers.length !== aligns.length) {\n+      // header and delimiter row must have the same number of cells\n+      return;\n+    }\n     const rows = cap[3]?.trim() ? cap[3].replace(this.rules.other.tableRowBlankLine, '').split('\\n') : [];\n \n     const item: Tokens.Table = {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The input from the report now gives the expected HTML. I built with `npm run build:esbuild` and ran 18 inputs through `.crew/probe/p.mjs`.\n\nVariants that still behave correctly:\n- **Column-count mismatch:** `a\\nb|c|d\\n-|-` and `b|c\\n-|-|-` stay paragraphs, and a mismatch inside a list item stays list text.\n- **Valid tables after a paragraph line:** `a\\nb|c\\n-|-\\n1|2`, the `:-:|-:` alignment case, the `> `-quoted version and the `a\\n| b |\\n| - |\\n| c |` case all give `<p>a</p>` plus a table with its body rows.\n- **Pipe-only line before a delimiter:** `a\\n|\\n|-|` stays one paragraph.\n- **Leading and trailing pipes:** `a\\n|b|c|\\n|-|-|-|` (mismatch) stays a paragraph, and `a\\n|b|c|\\n|-|-|` (matching) gives a table.\n- **Header with no body rows:** `a\\nb|c\\n-|-\\n\\nz` gives a table with no body, then `<p>z</p>`.\n- **Plain tables:** `b|c\\n-|-\\n1|2` still renders as a table with no paragraph in front.\n\nTwo cases look odd but I think they are correct. `a\\nb\\n|-|` gives `<p>a</p>` plus a one-column table with header `b`, which matches GFM. `a\\n|b|c|\\n|-|-` (delimiter without a trailing pipe) gives a table, which I believe is also fine.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

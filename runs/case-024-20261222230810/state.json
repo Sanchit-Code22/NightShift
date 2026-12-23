@@ -1,0 +1,137 @@
+{
+  "runId": "case-024-20261222230810",
+  "caseId": "case-024",
+  "carriedMs": 132976,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-024-20261222230810",
+      "commit": "849bb3e8e72558aede4f171943409eb3cc56105a",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro now exits 0, all 2015 spec tests and 243 unit tests pass, and eslint on `src/rules.ts` is clean.\n\n**Cause:** The setext-heading regex (`lheading` in `src/rules.ts`) treated any `<...>` line as block HTML that blocks a heading. That covered autolinks (`<http://example.com>`) and inline tags like `<span>`. So `<http://example.com>\\n===` was never parsed as a heading.\n\n**Fix:**\n- The `html` part of `lheadingCore` now matches only real CommonMark block-HTML starts (types 1–6: `div`, `script`, comments and so on). This is the same pattern the paragraph rule already uses. `foo\\n<div>\\n===` therefore still isn't a heading.\n- I moved `_tag` above `lheadingCore` so the rule can use it.\n- The `html` placeholder is now replaced last in both `lheading` variants, and `lheading` is substituted last in the pedantic paragraph rule. The tag list contains words like `table` and `blockquote`, which later `replace` calls would otherwise corrupt. That caused a spec failure along the way, now fixed.\n\nI didn't run `npm run test:types` or the umd/cjs checks. The earlier `test:lint` failure was a different error from a prior run. I only re-ran eslint on `src/rules.ts` afterwards.\n\nThe setext-heading bug is fixed. The repro `.crew/repro.mjs` now exits 0.\n\nThe chained check `npm run build:esbuild && npm run test:specs && npm run test:unit && npx eslint src/rules.ts` exited 0 on its own, with no pipe. I did not run `npm run test:types` or the umd/cjs test scripts.\n\nThe earlier failing chains all ran before the last two ordering fixes in `src/rules.ts`, which clear the spec failure and the lint error seen in those runs. The last full run covers the spec and unit tests.\n\nThe `lheading` regex treated any `<...>` line as block HTML, so `<http://example.com>` or `<span>` followed by `===` never became a heading. It now blocks a heading only for real block-HTML starts such as `<div>`. The change is in `src/rules.ts`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-024-20261222215315",
+  "pass": 1,
+  "case": {
+    "id": "case-024",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<http://example.com>\n===\n\n<user@example.com>\n---\n\nfoo\n<span>\n===\n\nfoo\n<div>\n===\n",
+    "expectedOutput": "<h1><a href=\"http://example.com\">http://example.com</a></h1>\n<h2><a href=\"mailto:user@example.com\">user@example.com</a></h2>\n<h1>foo\n<span></h1>\n<p>foo</p>\n<div>\n===\n",
+    "actualOutput": "<p><a href=\"http://example.com\">http://example.com</a>\n===</p>\n<p><a href=\"mailto:user@example.com\">user@example.com</a></p>\n<hr>\n<p>foo\n<span>\n===</p>\n<p>foo</p>\n<div>\n===\n"
+  },
+  "baseCommit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h1><a href=\\\"http://example.com\\\">http://example.com</a></h1>\\n<h2><a href=\\\"mailto:user@example.com\\\">user@example.com</a></h2>\\n<h1>foo\\n<span></h1>\\n<p>foo</p>\\n<div>\\n===\\n\"\nactual:   \"<p><a href=\\\"http://example.com\\\">http://example.com</a>\\n===</p>\\n<p><a href=\\\"mailto:user@example.com\\\">user@example.com</a></p>\\n<hr>\\n<p>foo\\n<span>\\n===</p>\\n<p>foo</p>\\n<div>\\n===\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 6b585065fc; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "0b8b3b33863822681a1cb5a365baec684c368230",
+        "code": 1
+      },
+      {
+        "commit": "81592c3fddc4b9179295f2482be6663d39c6f2f6",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "9552b6bbca7f587f96b7249c5833358a17a18e2b",
+        "code": 1
+      },
+      {
+        "commit": "6b585065fc501a78af47be7666d8d42f188a6d48",
+        "code": 1
+      },
+      {
+        "commit": "0309c2f6f00324c18563d1e503107e56517c05a9",
+        "code": 125
+      },
+      {
+        "commit": "60c3b7f8cc9b48e253e0c88c67b293deb61ccb9f",
+        "code": 125
+      },
+      {
+        "commit": "ec38dd1d0b2920bd01ee1d5ee5e89b98acabaa96",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "849bb3e8e72558aede4f171943409eb3cc56105a",
+    "branch": "crew/case-024-20261222230810",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 8fe88ca5..8341a6f1 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -129,6 +129,14 @@ const bullet = / {0,3}(?:[*+-]|\\d{1,9}[.)])/;\n // The underline may end with spaces or tabs (CommonMark §4.3). Internal\n // spaces or tabs still fail to match, and more than three spaces of indent\n // still do not.\n+const _tag = 'address|article|aside|base|basefont|blockquote|body|caption'\n+  + '|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption'\n+  + '|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe'\n+  + '|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option'\n+  + '|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title'\n+  + '|tr|track|ul';\n+// html blocks of types (1) to (6) can interrupt a paragraph; other tags (e.g. `<span>`, autolinks) cannot\n+const lheadingHtml = ' {0,3}(?:</?(?:' + _tag + ')(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)';\n const lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\\n(?!\\s*?\\n|bull |fences|blockquote|heading|hr|html|table))+?)\\n {0,3}(=+|-+)[ \\t]*(?:\\n+|$)/;\n const lheading = edit(lheadingCore)\n   .replace(/bull/g, bullet) // lists can interrupt\n@@ -137,8 +145,8 @@ const lheading = edit(lheadingCore)\n   .replace(/blockquote/g, / {0,3}>/) // blockquote can interrupt\n   .replace(/heading/g, / {0,3}#{1,6}(?:\\s|$)/) // ATX heading can interrupt\n   .replace(/hr/g, / {0,3}(?:(?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/) // thematic break can interrupt\n-  .replace(/html/g, / {0,3}<[^\\n>]+>\\n/) // block html can interrupt\n   .replace(/\\|table/g, '') // table not in commonmark\n+  .replace(/html/g, lheadingHtml) // block html can interrupt; replaced last since the tag list contains rule names\n   .getRegex();\n const lheadingGfm = edit(lheadingCore)\n   .replace(/bull/g, bullet) // lists can interrupt\n@@ -147,8 +155,8 @@ const lheadingGfm = edit(lheadingCore)\n   .replace(/blockquote/g, / {0,3}>/) // blockquote can interrupt\n   .replace(/heading/g, / {0,3}#{1,6}(?:\\s|$)/) // ATX heading can interrupt\n   .replace(/hr/g, / {0,3}(?:(?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/) // thematic break can interrupt\n-  .replace(/html/g, / {0,3}<[^\\n>]+>\\n/) // block html can interrupt\n   .replace(/table/g, / {0,3}\\|?(?:[:\\- ]*\\|)+[\\:\\- ]*\\n/) // table can interrupt\n+  .replace(/html/g, lheadingHtml) // block html can interrupt; replaced last since the tag list contains rule names\n   .getRegex();\n const _paragraph = /^([^\\n]+(?:\\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \\t]+\\n)[^\\n]+)*)/;\n const blockText = /^[^\\n]+/;\n@@ -165,12 +173,6 @@ const list = edit(/^(bull)([ \\t][^\\n]*?)?(?:\\n|$)/)\n   .replace(/bull/g, bullet)\n   .getRegex();\n \n-const _tag = 'address|article|aside|base|basefont|blockquote|body|caption'\n-  + '|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption'\n-  + '|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe'\n-  + '|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option'\n-  + '|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title'\n-  + '|tr|track|ul';\n const _comment = /<!--(?:-?>|[\\s\\S]*?(?:-->|$))/;\n const html = edit(\n   '^ {0,3}(?:' // optional indentation\n@@ -293,13 +295,13 @@ const blockPedantic: Record<BlockKeys, RegExp> = {\n   paragraph: edit(_paragraph)\n     .replace('hr', hr)\n     .replace('heading', ' *#{1,6} *[^\\n]')\n-    .replace('lheading', lheading)\n     .replace('|table', '')\n     .replace('blockquote', ' {0,3}>')\n     .replace('|fences', '')\n     .replace('|list', '')\n     .replace('|html', '')\n     .replace('|tag', '')\n+    .replace('lheading', lheading) // last: its html tag list contains other rule names\n     .getRegex(),\n };\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I ran about 40 new inputs, each with `{silent:true}`. Some also ran with `gfm:false`, and the results matched. Every output I checked matches CommonMark. The scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. I didn't change any other file.\n\n- **Reported input:** it now gives the expected output exactly, with `gfm:true` and `gfm:false`.\n- **Autolinks:**\n  - `<http://a.b>\\nbar\\n===` gives an h1.\n  - `foo\\n<http://a.b>\\n---` gives an h2.\n- **Type-7 HTML blocks:** these are a complete open tag alone on a line.\n  - At the start of a block, `<span>\\n===`, `<a href=x>\\n===` and `<b>\\n---` stay HTML blocks with the underline kept as text.\n  - After a paragraph line, `foo\\n<custom-el>\\n===`, `foo\\n<a>\\n===` and `foo\\n<a href=\"x\">\\n---` become headings.\n  - Inside a blockquote or list, `foo\\n<span>\\n===` still becomes a heading.\n- **Type-6 blocks:** `foo\\n<div>\\n---`, `foo\\n<table>\\n===`, `foo\\n<pre>\\n---` and `foo\\n</div>\\n===` still interrupt the paragraph. The underline stays literal.\n- **Other block types:**\n  - A comment followed by `===` gives the comment, then `<p>===</p>`.\n  - `<?php ?>\\n---` gives the processing instruction, then an `<hr>`.\n  - `foo\\n<![CDATA[\\n===` stays an HTML block.\n- **Inline HTML:** `foo <b>\\n===`, `<b>x</b> y\\n===`, `<b>x</b>\\n===`, `foo\\n<a\\nhref=x>\\n===` and `foo\\n<b\\n===` give headings with the inline HTML intact or escaped as expected.\n- **Blank line before the underline:** `foo\\n<span>\\n\\n===` gives a paragraph, then `<p>===</p>`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

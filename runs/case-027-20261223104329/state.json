@@ -1,0 +1,138 @@
+{
+  "runId": "case-027-20261223104329",
+  "caseId": "case-027",
+  "carriedMs": 115888,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-027-20261223104329",
+      "commit": "e9ac1e5d3bc6c2a8caead993d28db06badfe50c2",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed: `.crew/repro.mjs` now passes. The spec suite (1999) and unit suite (243) pass, and lint is clean.\n\n**Cause:** In `Tokenizer.list`, a lazy continuation line (like \"not in the list\") was added to the item's paragraph. The check for whether the previous line already opened a non-paragraph block only looked for a nested fence, heading or hr. It missed three cases where the nested item or blockquote is empty or starts with indented code:\n- an empty nested marker with nothing after it, such as `- -`, `1. - ` or `- >`\n- an empty nested marker like `- 1.`\n- a nested marker followed by 5 or more spaces, as in `- -     code`\n\n**Fix:**\n- **`src/rules.ts`:** `nestedContainerMarkers` now also matches a list marker at end of line. I added a `nestedIndentedCode` regex for a nested marker followed by 5 or more spaces (or a tab) and then text.\n- **`src/Tokenizer.ts`:** the lazy-line check now ends the item when the previous line is an empty nested container or opens nested indented code.\n\nI did not run `test:types`, `test:recheck` or the full `npm test`.\n\nThe unpiped run `npm run build:esbuild && npm run test:specs && npm run test:unit && npm run lint` exited 0, so the build, spec tests, unit tests and lint all pass. I didn't run `test:types`, `test:recheck` or the full `npm test`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-027-20261223093020",
+  "pass": 5,
+  "case": {
+    "id": "case-027",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- -\nnot in the list\n\n1. - \nnot in the list\n\n- 1.\nnot in the list\n\n- > \nnot in the list\n\n- - # heading\nnot in the list\n\n- - ```\nnot in the list\n\n- - ***\nnot in the list\n\n- -     code\nnot in the list\n\n- - item\nin the nested item\n",
+    "expectedOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ol>\n<li><ul>\n<li></li>\n</ul>\n</li>\n</ol>\n<p>not in the list</p>\n<ul>\n<li><ol>\n<li></li>\n</ol>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><blockquote>\n</blockquote>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code></code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><hr>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li>item\nin the nested item</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>not in the list</p>\n</li>\n</ul>\n<ol>\n<li><ul>\n<li></li>\n</ul>\n<p>not in the list</p>\n</li>\n</ol>\n<ul>\n<li><ol>\n<li></li>\n</ol>\n<p>not in the list</p>\n</li>\n<li><blockquote>\n</blockquote>\n<p>not in the list</p>\n</li>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code></code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><hr>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not in the list</p>\n</li>\n<li><ul>\n<li>item\nin the nested item</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+  "reproOutput": "ckquote>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code></code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><hr>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li>item\\nin the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n</ol>\\n<ul>\\n<li><ol>\\n<li></li>\\n</ol>\\n<p>not in the list</p>\\n</li>\\n<li><blockquote>\\n</blockquote>\\n<p>not in the list</p>\\n</li>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code></code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><hr>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n<li><ul>\\n<li>item\\nin the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 163c06298c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "e4ab77f6e46d478cfed8697c308dddc60b9ddf99",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+        "code": 1
+      },
+      {
+        "commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+        "code": 1
+      },
+      {
+        "commit": "8e858a4f8e7f53ffeae7392a4c9f455e693aa737",
+        "code": 1
+      },
+      {
+        "commit": "163c06298c4a630586d8ddeb4c8f763c84382c19",
+        "code": 1
+      },
+      {
+        "commit": "2ff0547e878ee82cd05913fc40fb2471d4a7a61d",
+        "code": 125
+      },
+      {
+        "commit": "d0e97fb26e2f4a2ef6c273a63f22eac4b8e6869c",
+        "code": 125
+      },
+      {
+        "commit": "fa31e3dd6d2df52a873bbc71618499cfef5bde0e",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "e9ac1e5d3bc6c2a8caead993d28db06badfe50c2",
+    "branch": "crew/case-027-20261223104329",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 6db8c9be..4ea7952f 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -488,7 +488,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n                 // the item indent is. A nested list item or blockquote on it, as in `- # heading` or `> ---`, holds\n                 // a block that a lazy line cannot continue either, so check what follows those markers too.\n                 const lastBlockLine = line.replace(this.rules.other.nestedContainerMarkers, '');\n-                if (this.rules.block.fences.test(lastBlockLine) || this.rules.block.heading.test(lastBlockLine) || this.rules.block.hr.test(lastBlockLine)) {\n+                // an empty nested item or blockquote, as in `- -` or `- >`, holds no paragraph to continue\n+                if ((lastBlockLine !== line && (!lastBlockLine.trim() || this.rules.other.nestedIndentedCode.test(line))) || this.rules.block.fences.test(lastBlockLine) || this.rules.block.heading.test(lastBlockLine) || this.rules.block.hr.test(lastBlockLine)) {\n                   break;\n                 }\n               }\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 45e21992..c6b132de 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -112,7 +112,8 @@ export const other = {\n   htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?:[ \\\\t]+|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n   blockquoteBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}>`)),\n   // list item and blockquote markers that open nested blocks at the start of a line, as in `- > # heading`\n-  nestedContainerMarkers: /^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)])[ \\t]+|>[ \\t]?))+/,\n+  nestedIndentedCode: /^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)]) {1,4}|>[ \\t]?))* {0,3}(?:[*+-]|\\d{1,9}[.)])(?: {5,}|\\t)\\S/,\n+  nestedContainerMarkers: /^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)])(?:[ \\t]+|$)|>[ \\t]?))+/,\n };\n \n /**\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I couldn't break it with the new inputs I tried.\n\n- **Reported input:** the full input now produces the expected HTML.\n- **Spec suite:** `npm run test:specs` passes, 1999 of 1999.\n- **Nearby cases that came out right:**\n  - `- -` followed by a blank line and a paragraph.\n  - `- -` with an indented continuation line (`  continued`); the paragraph goes in the outer item.\n  - `- a` then `- -`, and `- -` then `- b`.\n  - `- - -` is a horizontal rule.\n  - `> - -` followed by a lazy line.\n  - `- 1)`, `- - 1.` and `- - > ` followed by a lazy line, which stays outside the list.\n  - `- > a` followed by a lazy line still continues the blockquote paragraph, as it did before.\n  - `- - a` with an indented continuation stays inside the nested item.\n- **Not checked:** `- ><b>` followed by a lazy line gives odd HTML. I didn't compare it with the unfixed build, so I can't say whether the fix caused it or it was already there.\n\nMy probe scripts are in `.crew/probe/`. I changed nothing else in the repo, apart from the `lib/` files that `npm run build:esbuild` regenerated.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

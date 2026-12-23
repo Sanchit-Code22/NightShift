@@ -1,0 +1,137 @@
+{
+  "runId": "case-047-20261223095639",
+  "caseId": "case-047",
+  "carriedMs": 43912,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-047-20261223095639",
+      "commit": "db80b4541362b6dd388f454c42b438fdd40b9646",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** Block HTML start condition 6 (e.g. `<div>`, `<table>`) only accepted spaces after the tag name. A tab after the name, as in `<div\tclass=\"x\">`, wasn't recognised as an HTML block, so the text became a paragraph with inline markup.\n\n**Fix:** In `src/rules.ts` I changed ` +` to `[ \\t]+` after the tag name. This covers the block `html` rule, the paragraph, table and GFM interrupt patterns, and `htmlBeginRegex`.\n\n`.crew/repro.mjs` now exits 0, and `npm run test:specs` passes all 1939 tests. I didn't run the unit tests, lint or `test:redos`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-047-20261223084709",
+  "pass": 4,
+  "case": {
+    "id": "case-047",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<div\tclass=\"x\">\n*stays raw*\n</div>\n\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n\n> <div\tclass=\"x\">\n> *stays raw*\n> </div>\n",
+    "expectedOutput": "<div\tclass=\"x\">\n*stays raw*\n</div>\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n<blockquote>\n<div\tclass=\"x\">\n*stays raw*\n</div>\n</blockquote>\n",
+    "actualOutput": "<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div><p><TABLE\tclass=\"x\"><tr><td>\n<em>stays raw</em></p>\n</td></tr></TABLE><p><div\t\nclass=\"x\">\n<em>stays raw</em></p>\n</div><blockquote>\n<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div></blockquote>\n"
+  },
+  "baseCommit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+  "reproOutput": "FAIL: output differs\nexpected: \"<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<TABLE\\tclass=\\\"x\\\"><tr><td>\\n*stays raw*\\n</td></tr></TABLE>\\n<div\\t\\nclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<blockquote>\\n<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n</blockquote>\\n\"\nactual:   \"<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><p><TABLE\\tclass=\\\"x\\\"><tr><td>\\n<em>stays raw</em></p>\\n</td></tr></TABLE><p><div\\t\\nclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><blockquote>\\n<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div></blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 28528ff259; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "c6e667bf2a58c312ea3a26818d92ea728739de99",
+        "code": 1
+      },
+      {
+        "commit": "28528ff2595600a8d4626b940036e48b9b0b8fe3",
+        "code": 1
+      },
+      {
+        "commit": "b08867961d975f746864ce49ec556c6f379795c7",
+        "code": 125
+      },
+      {
+        "commit": "af31a9949e155bb39d77c3f4632ce5d5f0efadd0",
+        "code": 125
+      },
+      {
+        "commit": "821dabd84de3a380996d2a02e1fd9858f621ed4f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "db80b4541362b6dd388f454c42b438fdd40b9646",
+    "branch": "crew/case-047-20261223095639",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex bcad12ac..ff8e1d1b 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -104,7 +104,7 @@ export const other = {\n   pedanticHeadingBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}#`)),\n   // a list item ends where a paragraph would be interrupted, so this mirrors the\n   // html start conditions in the paragraph rule below; type 7 is excluded there\n-  htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?: +|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n+  htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?:[ \\t]+|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n   blockquoteBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}>`)),\n };\n \n@@ -165,7 +165,7 @@ const html = edit(\n + '|<\\\\?[\\\\s\\\\S]*?(?:\\\\?>[^\\\\n]*\\\\n*|$)' // (3)\n + '|<![A-Z][\\\\s\\\\S]*?(?:>[^\\\\n]*\\\\n*|$)' // (4)\n + '|<!\\\\[CDATA\\\\[[\\\\s\\\\S]*?(?:\\\\]\\\\]>[^\\\\n]*\\\\n*|$)' // (5)\n-+ '|</?(tag)(?: +|\\\\n|/?>)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n++ '|</?(tag)(?:[ \\\\t]+|\\\\n|/?>)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n + '|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*? */?>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) open tag\n + '|</[a-z][a-z0-9-]*\\\\s*>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) closing tag\n + ')', 'i')\n@@ -182,7 +182,7 @@ const createParagraph = (listInterrupt: RegExp) => edit(_paragraph)\n   .replace('blockquote', ' {0,3}>')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', listInterrupt)\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -235,7 +235,7 @@ const gfmTable = edit(\n   .replace('code', '(?: {4}| {0,3}\\t)[^\\\\n]')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]') // any bullet ends the table rows\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // tables can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -251,7 +251,7 @@ const blockGfm: Record<BlockKeys, RegExp> = {\n     .replace('blockquote', ' {0,3}>')\n     .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n     .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]+[^ \\\\t\\\\n]') // only non-empty lists starting from 1 can interrupt\n-    .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+    .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n     .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n     .getRegex(),\n };\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I built with `npm run build:esbuild` and ran 22 new inputs, all in `.crew/probe/a.mjs`. Every output was correct.\n\n- **Original cases:** `<div\\t…>`, `<TABLE\\t…>`, and a tab followed by a newline inside the tag all stay raw. Raw HTML inside a blockquote and inside a list item also stays raw, with no `<p>` wrapping.\n- **Interrupting a paragraph:** `<div\\t…>` after a paragraph line starts an HTML block, so `para` becomes its own `<p>` and the block stays raw.\n- **Other block types:** `<pre\\t…>`, `<script\\t…>`, `</div\\t>` and a tag with no space before a newline stay raw. The 3 cases without a following blank line (`<div\\t`, `<div\\t\\n*x*`, `</div\\t>\\n*x*`) all returned the input unchanged, as raw HTML.\n- **After a table:** `<div\\tx>` following a table row starts an HTML block and stays raw.\n- **Non-block tags:** `<divx\\t…>`, `<span\\t…>`, `<a\\t…>` and `<custom\\t…>` still become inline HTML inside `<p>`, with `*x*` rendered as `<em>`. So the fix didn't over-match.\n- **Tests:** `npm run test:specs` and `npm run test:unit` passed (1939 unit tests, 0 failures).\n\nRebuilding rewrote the git-ignored `lib/` files. I changed nothing else outside `.crew/probe/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

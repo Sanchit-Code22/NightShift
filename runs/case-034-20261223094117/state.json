@@ -1,0 +1,138 @@
+{
+  "runId": "case-034-20261223094117",
+  "caseId": "case-034",
+  "carriedMs": 45818,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-034-20261223094117",
+      "commit": "3fe6b377210534e9d849b45f279acc1fcd8ec8a1",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** `TextRenderer.br()` in `src/TextRenderer.ts` returned `''`. Image alt text is rendered with this text renderer, so a line break inside the alt text was dropped and \"foo\" and \"bar\" ran together as `foobar`.\n\n**Fix:** `br()` now returns `'\\n'`, so the alt text keeps its line break.\n\n**Checks:** After rebuilding, `.crew/repro.mjs` prints PASS. The spec suite passes (1983 tests) and so do the unit tests (242). I didn't run lint, the type check or the other `npm test` steps."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-034-20261223082909",
+  "pass": 4,
+  "case": {
+    "id": "case-034",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![foo\\\nbar](a.png)\n\n![foo  \nbar](b.png)\n\n![foo\\\nbar][ref]\n\n[ref]: c.png\n",
+    "expectedOutput": "<p><img src=\"a.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"b.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"c.png\" alt=\"foo\nbar\"></p>\n",
+    "actualOutput": "<p><img src=\"a.png\" alt=\"foobar\"></p>\n<p><img src=\"b.png\" alt=\"foobar\"></p>\n<p><img src=\"c.png\" alt=\"foobar\"></p>\n"
+  },
+  "baseCommit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"a.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"a.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foobar\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 16209f52c1; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "23c82ad02bc8723d9a32c41dd23db155a472d37e",
+        "code": 1
+      },
+      {
+        "commit": "738edf2aa14c091dd124001308def82b92b287a6",
+        "code": 1
+      },
+      {
+        "commit": "16209f52c1f7e9b51b60dbe054f9de04fe405247",
+        "code": 1
+      },
+      {
+        "commit": "1ba83883b735fcd68f326e01d24c1faa9b47b656",
+        "code": 125
+      },
+      {
+        "commit": "df9f2d351f98e7de0a33eedd6eb0af04833f0848",
+        "code": 125
+      },
+      {
+        "commit": "edf87e3f806992ac92a01e7562ad343b4a58c111",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3fe6b377210534e9d849b45f279acc1fcd8ec8a1",
+    "branch": "crew/case-034-20261223094117",
+    "changedFiles": [
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex 7ba508c9..c0aa8fd4 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -41,7 +41,7 @@ export class _TextRenderer<RendererOutput = string> {\n   }\n \n   br(): RendererOutput {\n-    return '' as RendererOutput;\n+    return '\\n' as RendererOutput;\n   }\n \n   checkbox({ raw }: Tokens.Checkbox): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds for the reported input and for every close variant I tried. I built with `npm run build:esbuild` and ran `.crew/probe/a.mjs`, which I wrote and ran. It covers 22 inputs under `{renderExact:true,silent:true}`, `{breaks:true}` and `{gfm:false}`.\n\n**The reported case:** the output matches the expected output exactly: `alt=\"foo\\nbar\"` for the backslash break, the two-space break and the reference-style image.\n\n**Variants that came out correct:**\n- Inline markup inside the alt text (`a *b*\\` gives `a b\\nc`) and a nested image.\n- A title on the image.\n- Two-space breaks with indentation on the next line (`a  \\n  b`).\n- CRLF after the backslash.\n- Collapsed and shortcut reference images whose label contains a backslash break.\n- Entities, and raw `<br>` text, which is escaped.\n- Images inside list items, blockquotes and GFM tables.\n- Non-image text and links, which still render `<br>` (`foo\\⏎bar  ⏎baz` gives `foo<br>bar<br>baz`, and `[link\\⏎text]` gives `link<br>text`).\n- The unclosed `![a\\⏎b]`, which still renders `<br>`.\n\n**Differences from CommonMark, in a case unlikely to matter:**\n- A break at the very end of the alt text keeps the raw characters: `![a\\⏎](x.png)` gives `alt=\"a\\\\\\n\"` and `![a␠␠⏎](x.png)` gives `alt=\"a  \\n\"`. CommonMark would give `a⏎`. I did not compare against the pre-fix build, so I can't say whether this predates the fix.\n\nI changed no files apart from the scripts under `.crew/probe/`. `git diff --stat` printed nothing, so there are no tracked changes in the worktree. The build rewrote the git-ignored `lib/` bundles.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -1,0 +1,137 @@
+{
+  "runId": "case-011-20261222224926",
+  "caseId": "case-011",
+  "carriedMs": 86680,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-011-20261222224926",
+      "commit": "cc5564895035185ed1c2c97babfbe55d56953ae5",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The change is complete and the checks that cover it pass. `npm run test:lint` still exits 1, for a reason outside my change.\n\n- **Repro:** `node .crew/repro.mjs` exits 0 after `npm run build:esbuild`.\n- **Specs and unit tests:** `npm run test:specs` and `npm run test:unit` both passed in the combined run (2059 spec tests and 288 unit tests, no failures).\n- **Source lint:** `npx eslint src` is clean.\n- **`npm run test:lint`:** it fails with one error, a space before the function parentheses at `.crew/repro.mjs:27`. That file is the provided repro, not part of the change, so I left it alone. I also re-ran lint with my change stashed. It printed no lint output in the tail I kept, so that run doesn't show whether the error was already there.\n- **Stash restored:** `git status` shows only `src/Tokenizer.ts` modified.\n\n`npm run test:lint` still fails, and my change doesn't cause it. I haven't fixed it.\n\n- **The failure:** ESLint reports one error, at `.crew/repro.mjs:27:8`, \"Unexpected space before function parentheses\" (`@stylistic/space-before-function-paren`).\n- **Why it isn't mine:** I never edited that file. `git status` shows only `src/Tokenizer.ts` modified. The file is the repro the task supplied, and the task says not to change test files, so I left it as is.\n- **My change is lint-clean:** `npx eslint src` reports nothing.\n- **Other checks:**\n  - After the fix, `node .crew/repro.mjs` exits 0.\n  - `npm run test:specs` and `npm run test:unit` pass (2059 spec tests, 288 unit tests, no failures).\n\n**The fix:** in `blockquote()` in `src/Tokenizer.ts`, the list-continuation branch re-parses the list with `this.list(newText)`. That call saw the outer item's text token as `lexer.state.lastToken` and rejected lists that don't start with a bullet or `1.`. I now clear `lastToken` around the call and restore it afterwards, and I restore `state.top` too.\n\nTo make the lint command pass, the user would need to fix the spacing at `.crew/repro.mjs:27`, or exclude `.crew/` from ESL"
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-011-20261222213413",
+  "pass": 1,
+  "case": {
+    "id": "case-011",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- a\n  > 2. b\nc\n\n---\n\n- a\n  > 0. b\nc\n\n---\n\n- a\n  > > 2. b\nc\n\n---\n\n- a\n  > -\n  c\n\n---\n\n- a\n  > 2.\n  c\n\n---\n\n- a\n  > 2. b\n  > c\nd\n",
+    "expectedOutput": "<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"0\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<blockquote>\n<ol start=\"2\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\nc</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li></li>\n</ol>\n</blockquote>\nc</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li>b\nc\nd</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n",
+    "actualOutput": "<p>An error occurred:</p><pre>Cannot read properties of undefined (reading &#39;raw&#39;)\nPlease report this to https://github.com/markedjs/marked.</pre>"
+  },
+  "baseCommit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"0\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\nc</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li></li>\\n</ol>\\n</blockquote>\\nc</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc\\nd</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n\"\nactual:   \"<p>An error occurred:</p><pre>Cannot read properties of undefined (reading &#39;raw&#39;)\\nPlease report this to https://github.com/markedjs/marked.</pre>\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3993763cf5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "201bfce495e6e57be6f2c91e822e65f33a546040",
+        "code": 1
+      },
+      {
+        "commit": "04f1c6e5189076d38b00d41acf9bff235532123a",
+        "code": 1
+      },
+      {
+        "commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+        "code": 1
+      },
+      {
+        "commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+        "code": 1
+      },
+      {
+        "commit": "cead8de96f2ee32d79e1de187bd099929f7409a8",
+        "code": 1
+      },
+      {
+        "commit": "3993763cf535d941e7252852a6342919e0e6ca96",
+        "code": 1
+      },
+      {
+        "commit": "69e78453df725bd61aadad3e9457498d8d43ded6",
+        "code": 125
+      },
+      {
+        "commit": "d1f13195dd98260cbe84f977fe0b70ca924024fd",
+        "code": 125
+      },
+      {
+        "commit": "06968a8a14ffcbf171cac2242069c04d11b9008c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "cc5564895035185ed1c2c97babfbe55d56953ae5",
+    "branch": "crew/case-011-20261222224926",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3cd1b8b3..1b3d58ca 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -360,7 +360,14 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // include continuation in nested list\n           const oldToken = lastToken as Tokens.List;\n           const newText = oldToken.raw + '\\n' + lines.join('\\n');\n+          // re-lexing the list from its own start: the outer lastToken must not\n+          // make it look like a list interrupting a paragraph\n+          const outerLastToken = this.lexer.state.lastToken;\n+          this.lexer.state.lastToken = undefined;\n           const newToken = this.list(newText)!;\n+          this.lexer.state.lastToken = outerLastToken;\n+          // list items leave state.top changed; the enclosing blockquote needs its own\n+          this.lexer.state.top = top;\n           tokens[tokens.length - 1] = newToken;\n \n           // The list raw has no '>' markers, so it cannot be cut out of `raw`.\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 23 inputs with `{silent:true}`, in `.crew/probe/a.mjs`. The same inputs also ran with `gfm:false` and with `pedantic:true`, and none produced \"An error occurred\" or a crash.\n\n- **Reported cases:** all six sub-cases from the report give the expected HTML when run individually, including `start=\"2\"` and `start=\"0\"`, the double blockquote, and the empty `-` and `2.` items followed by `c`. I did not run the full seven-block input as a single document or compare its output to the expected text mechanically. I checked the individual outputs by eye.\n- **Similar inputs:** these also parse without errors and look sensible:\n  - `1.`, `2)`, `-` and `*` markers inside the blockquote, and a five-digit start number\n  - a multi-item list inside the blockquote\n  - lazy continuation lines\n  - a nested list, a nested blockquote, a fenced code block, `---` and `# h` inside the blockquote\n  - a blank line before the lazy line\n  - an ordered-list parent\n- **Unrelated oddity:** `> - a\\n> > 2. b\\nc` renders the nested ordered list outside the first list item. It doesn't error. I did not check whether this behaved the same before the fix.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

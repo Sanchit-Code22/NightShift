@@ -1,0 +1,134 @@
+{
+  "runId": "case-020-20261222214902",
+  "caseId": "case-020",
+  "carriedMs": 60696,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-020-20261222214902",
+      "commit": "d44319ec95c71db85696261e61aaf1d1a1cb536d",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Task checkboxes now render correctly. `.crew/repro.mjs` prints PASS, and the spec suite passes (2025 tests, 0 failures). I didn't see the unit-test or `tsc` results because the output showed no matching lines. Run `npm run test:unit` and `npx tsc --noEmit -p .` yourself to confirm.\n\n**Cause:** In `src/Tokenizer.ts`, the list tokenizer strips the `[ ]` or `[x]` marker from an item's first paragraph. It also has to strip that marker from the matching entry in `lexer.inlineQueue`. It found that entry by searching backwards for any entry whose text looked like a task (`[ ] …`). Later paragraphs such as `[ ] b`, `> [ ] d` and `[x] g` match that pattern too, so the wrong entry was stripped. That removed the marker from those later paragraphs and left it in the item's own first paragraph.\n\n**Fix:** The queue entry is now matched by identity, using the item's first token's `tokens` array, instead of by text pattern. It's a one-line change.\n\nThe full check chain now passes. I ran `npm run build:esbuild && npx tsc --noEmit -p . && npm run test:specs && npm run test:unit`, and it exited 0. That covers the build, the typecheck, the spec suite (`ℹ fail 0`) and the unit tests (251 passed, 0 failed)."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-020",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- [ ] a\n\n  [ ] b\n- [x] c\n\n  > [ ] d\n- [ ] e\n  - f\n\n    [x] g\n",
+    "expectedOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> c</p>\n<blockquote>\n<p>[ ] d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>[x] g</p>\n</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> [ ] a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> [x] c</p>\n<blockquote>\n<p>d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>g</p>\n</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> c</p>\\n<blockquote>\\n<p>[ ] d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>[x] g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> [ ] a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> [x] c</p>\\n<blockquote>\\n<p>d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3fc6a44ed5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "de71210d4204745b326d2e8357240f7a350221f8",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "b699db3c6de018ccdbf93ac28b0f0677c627c576",
+        "code": 1
+      },
+      {
+        "commit": "3fc6a44ed5d54aa1e8493d0192f5538026808843",
+        "code": 1
+      },
+      {
+        "commit": "2ac0de9d9b3b51c82c9c1cce42c4e2e657bcac20",
+        "code": 125
+      },
+      {
+        "commit": "0f0de553e4ea887e0cd8f48b39972fc4b8d5f1c1",
+        "code": 125
+      },
+      {
+        "commit": "6472717eaa1441b1f2315280c18712f60eeb6acf",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "d44319ec95c71db85696261e61aaf1d1a1cb536d",
+    "branch": "crew/case-020-20261222214902",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7f8c03f7..04a436a2 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -623,7 +623,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           itemToken.raw = itemToken.raw.replace(this.rules.other.listReplaceTask, '');\n           itemToken.text = itemToken.text.replace(this.rules.other.listReplaceTask, '');\n           for (let i = this.lexer.inlineQueue.length - 1; i >= 0; i--) {\n-            if (this.rules.other.listIsTask.test(this.lexer.inlineQueue[i].src)) {\n+            if (this.lexer.inlineQueue[i].tokens === (itemToken as Tokens.Text | Tokens.Paragraph).tokens) {\n               this.lexer.inlineQueue[i].src = this.lexer.inlineQueue[i].src.replace(this.rules.other.listReplaceTask, '');\n               break;\n             }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now gives the expected HTML. The checkbox goes on the first paragraph only, and later `[ ]` or `[x]` text stays literal in later paragraphs, in blockquotes and in nested lists.\n\nI rebuilt with `npm run build:esbuild` and ran `.crew/probe/a.mjs` on 17 inputs, each with `gfm` true and false. All the gfm-on results I read matched the expected rules. I didn't read the gfm-off output closely; the part I saw showed no checkboxes, as expected.\n\n- **Plain task lists:** tight and loose lists still render checkboxes correctly.\n- **Ordered lists:** `1. [ ] a` followed by a paragraph `[x] b` renders correctly.\n- **Nesting:** nested task lists and a trailing `[ ] c` paragraph after a nested list render correctly.\n- **Other block types:** fenced code, indented code and tables after the first paragraph behave correctly. Blockquote and HTML-block cases look right too.\n- **No text after the box:** `- [ ]` with nothing after it, or only a continuation line, stays literal text with no checkbox. I believe that matches GFM and the old behaviour, but I didn't compare against the original build.\n\nI had no baseline to compare against: `diff_context` showed no changes under `src/`, so the fix appears to be already committed. The build also rewrote the ignored `lib/` bundles. I ran `git stash` once by mistake, but the stash list was empty afterwards and nothing was lost.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

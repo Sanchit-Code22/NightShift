@@ -1,0 +1,138 @@
+{
+  "runId": "case-015-20261223091458",
+  "caseId": "case-015",
+  "carriedMs": 61868,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-015-20261223091458",
+      "commit": "338220b85a850c3c79dd32e5cccf2dd0efa766e6",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I've fixed the bug. `node .crew/repro.mjs` now prints PASS and exits 0, and the 2049 spec tests pass. The unit-test command's output was cut off (my `grep` filter matched nothing), so I haven't confirmed the unit tests. I also haven't run lint or the type check.\n\n**Cause:** An autolink inside an image's alt text lost its literal `&` handling. The image renderer rebuilds the alt text from the inner tokens, then escapes it. `escapeHtmlEntities` leaves entity-looking text like `&amp;` or `&#38;` alone unless it's told to escape every `&`. Autolinks like `<https://…?a=1&amp;amp;b=2>` are meant to be literal, but their text was only escaped once instead of twice.\n\n**Fix:** In `imageTextTokens` in `src/Renderer.ts`, autolink tokens now have their inner text tokens escaped with the escape-all flag before the alt attribute is escaped. This is the same treatment already given to codespans and escape tokens there.\n\nThe build, spec tests and unit tests all pass: `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0 when run on its own. The earlier repro check also passed. I haven't run lint or the type check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-015-20261223080053",
+  "pass": 4,
+  "case": {
+    "id": "case-015",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![<https://example.com/?a=1&amp;b=2>](u)\n\n![<https://example.com/?a=&#38;>](u)\n\n![<https://example.com/?a=&copy;&#x26;>](u)\n\n![<https://example.com/?q=\"a\"&amp;'b'>](u)\n\n![<mailto:a&amp;b@example.com>](u)\n\n![**a <https://example.com/?a=1&amp;b=2>**](u)\n\n![![<https://example.com/?a=1&amp;b=2>](i)](u)\n\n![<a&b@example.com>](u)\n\n![[&amp;](v)](u)\n",
+    "expectedOutput": "<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&amp;#38;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&amp;copy;&amp;#x26;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?q=&quot;a&quot;&amp;amp;&#39;b&#39;\"></p>\n<p><img src=\"u\" alt=\"mailto:a&amp;amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"a https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n",
+    "actualOutput": "<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&#38;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&copy;&#x26;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?q=&quot;a&quot;&amp;&#39;b&#39;\"></p>\n<p><img src=\"u\" alt=\"mailto:a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"a https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n"
+  },
+  "baseCommit": "5c0869f8ab352219eef03202b31a2fba6d957efc",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&amp;#38;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&amp;copy;&amp;#x26;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?q=&quot;a&quot;&amp;amp;&#39;b&#39;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"mailto:a&amp;amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a https://example.com/?a=1&amp;amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a&amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&#38;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&copy;&#x26;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?q=&quot;a&quot;&amp;&#39;b&#39;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"mailto:a&amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a https://example.com/?a=1&amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a&amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 288349d9b6; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "201bfce495e6e57be6f2c91e822e65f33a546040",
+        "code": 1
+      },
+      {
+        "commit": "283f74f24bc6df1c39c4b2a74ef923a68752e6e5",
+        "code": 1
+      },
+      {
+        "commit": "502e658115a8db1aec6157c2560cde913b78c4f6",
+        "code": 1
+      },
+      {
+        "commit": "73d5116de4e183be2fc59ca45f567da0bfca41a3",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "288349d9b6f3127b5fdca3ad62e19ba356efba47",
+        "code": 1
+      },
+      {
+        "commit": "59d5350fdf1b866af749372808ee60f0bf3060d8",
+        "code": 125
+      },
+      {
+        "commit": "c98dbcf22dc1ce7fbd12378960205a2d0f39080c",
+        "code": 125
+      },
+      {
+        "commit": "d7b05cbff37c1b94a6489c49ac8a5e71857986c5",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "338220b85a850c3c79dd32e5cccf2dd0efa766e6",
+    "branch": "crew/case-015-20261223091458",
+    "changedFiles": [
+      "src/Renderer.ts"
+    ],
+    "diff": "diff --git a/src/Renderer.ts b/src/Renderer.ts\nindex d936895d..b63815d5 100644\n--- a/src/Renderer.ts\n+++ b/src/Renderer.ts\n@@ -15,6 +15,13 @@ function imageTextTokens(tokens: Token[]): Token[] {\n     if (token.type === 'codespan' || token.type === 'escape') {\n       return { ...token, text: escapeHtmlEntities(token.text, true) };\n     }\n+    if (token.type === 'link' && token.autolink && token.tokens) {\n+      // Autolink text is literal: every `&` must be escaped, even entity-like ones.\n+      return {\n+        ...token,\n+        tokens: token.tokens.map((t) => 'text' in t ? { ...t, text: escapeHtmlEntities(t.text, true) } : t),\n+      } as Token;\n+    }\n     if ('tokens' in token && token.tokens) {\n       return { ...token, tokens: imageTextTokens(token.tokens) };\n     }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix does not hold. I rebuilt with `npm run build:esbuild` and ran `.crew/probe/a.mjs` on the full input. Three of the nine images differ from the expected output.\n\n| Input | Expected `alt` | Actual `alt` |\n|---|---|---|\n| `![<https://example.com/?a=&#38;>](u)` | `https://example.com/?a=&amp;amp;#38;` | `https://example.com/?a=&amp;#38;` |\n| `![<https://example.com/?a=&copy;&#x26;>](u)` | `https://example.com/?a=&amp;amp;copy;&amp;amp;#x26;` | `https://example.com/?a=&amp;copy;&amp;#x26;` |\n| `![<a&b@example.com>](u)` | `a&amp;amp;b@example.com` | `a&amp;b@example.com` |\n\nThe other six images match the expected output: the `&amp;amp;` URL, the quotes case, mailto, the bold wrapper, the nested image and `![[&amp;amp;](v)](u)`.\n\nI changed no files apart from the script in `.crew/probe/`. `git status` was clean before I ran the probe, so I couldn't tell from the repo whether a fix was ever applied.\n\nI also tried some extra inputs. None of them matches a stated expectation, so I treated them as informational only:\n- A link with an autolink inside, `[<https://…&amp;amp;b=2>](u)`, renders a nested `<a>` and gives `&amp;amp;amp;` in the inner link.\n- A plain autolink `<https://…&amp;amp;b=2>` also gives `&amp;amp;amp;`, so the double escaping applies to ordinary links too, not just image alt text.\n\nVERDICT: BROKEN — `![<https://example.com/?a=&#38;>](u)`, `![<https://example.com/?a=&copy;&#x26;>](u)`, `![<a&b@example.com>](u)`"
+  },
+  "finished": true
+}

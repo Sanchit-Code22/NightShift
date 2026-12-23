@@ -1,0 +1,138 @@
+{
+  "runId": "case-034-20261222232347",
+  "caseId": "case-034",
+  "carriedMs": 42339,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-034-20261222232347",
+      "commit": "8272e9ccc6d6635515bcf9d6d86a27964f21567c",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` now prints PASS and exits 0.\n\n**Cause:** An image's alt text is rendered with the plain-text renderer. That renderer's `br()` returned an empty string, so the hard line break (a backslash or two trailing spaces before the newline) vanished and the alt text came out as `foobar`.\n\n**Fix:** In `src/TextRenderer.ts`, `br()` now returns `'\\n'`.\n\nI rebuilt with `npm run build:esbuild`. The spec suite showed 1983 tests passing and none failing. I did not run lint, type checks or the full `npm test`.\n\nThe fix is confirmed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` on its own, and it exited 0.\n\nI didn't run lint, type checks or the full `npm test`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-034-20261222220841",
+  "pass": 1,
+  "case": {
+    "id": "case-034",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![foo\\\nbar](a.png)\n\n![foo  \nbar](b.png)\n\n![foo\\\nbar][ref]\n\n[ref]: c.png\n",
+    "expectedOutput": "<p><img src=\"a.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"b.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"c.png\" alt=\"foo\nbar\"></p>\n",
+    "actualOutput": "<p><img src=\"a.png\" alt=\"foobar\"></p>\n<p><img src=\"b.png\" alt=\"foobar\"></p>\n<p><img src=\"c.png\" alt=\"foobar\"></p>\n"
+  },
+  "baseCommit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"a.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"a.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foobar\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 16209f52c1; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "23c82ad02bc8723d9a32c41dd23db155a472d37e",
+        "code": 1
+      },
+      {
+        "commit": "738edf2aa14c091dd124001308def82b92b287a6",
+        "code": 1
+      },
+      {
+        "commit": "16209f52c1f7e9b51b60dbe054f9de04fe405247",
+        "code": 1
+      },
+      {
+        "commit": "1ba83883b735fcd68f326e01d24c1faa9b47b656",
+        "code": 125
+      },
+      {
+        "commit": "df9f2d351f98e7de0a33eedd6eb0af04833f0848",
+        "code": 125
+      },
+      {
+        "commit": "edf87e3f806992ac92a01e7562ad343b4a58c111",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "8272e9ccc6d6635515bcf9d6d86a27964f21567c",
+    "branch": "crew/case-034-20261222232347",
+    "changedFiles": [
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex 7ba508c9..c0aa8fd4 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -41,7 +41,7 @@ export class _TextRenderer<RendererOutput = string> {\n   }\n \n   br(): RendererOutput {\n-    return '' as RendererOutput;\n+    return '\\n' as RendererOutput;\n   }\n \n   checkbox({ raw }: Tokens.Checkbox): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against every new input I tried.\n\nI rebuilt with `npm run build:esbuild` and ran the probe script `.crew/probe/a.mjs` with `{renderExact:true,silent:true}`. The original input now gives exactly the expected output.\n\nNew inputs that produced correct output:\n- **Emphasis in alt text:** `![foo *bar*\\nbaz](a.png)` gives `alt=\"foo bar\\nbaz\"`.\n- **Image title with a newline:** the title keeps its newline and the alt text is unchanged.\n- **Reference forms:** these work for `![foo  \\nbar][ref]`, `![foo][]` and a multiline reference label.\n- **Code span in alt text:** `![a \\`x\\ny\\` b](u)` gives `alt=\"a x y b\"`.\n- **Nested images:** `![![in\\\\\\nner](i.png)](o.png)` gives `alt=\"in\\nner\"`.\n- **Extra whitespace around the newline:** `![foo   \\n   bar](b.png)` gives `alt=\"foo\\nbar\"`.\n- **Spacing before a backslash break:** `![foo \\\\\\nbar](a.png)` gives `alt=\"foo \\nbar\"`.\n- **Non-image text:** a link such as `[link\\\\\\ntext](a)` and plain paragraph hard breaks still render `<br>`.\n\nOne case differs from what I'd expect: `![foo\\\\\\n](a.png)`, where the backslash-newline is followed by nothing, gives `alt=\"foo\\\\\\n\"`. It keeps the literal backslash. This is an obscure edge case, and I'm not counting it as a break. I didn't compare it against CommonMark's reference output.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

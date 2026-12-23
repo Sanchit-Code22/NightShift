@@ -1,0 +1,137 @@
+{
+  "runId": "case-037-20261223083324",
+  "caseId": "case-037",
+  "carriedMs": 51721,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-037-20261223083324",
+      "commit": "0d926f9b8bbedceec617aea522bc50adaa86215e",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro passes, and the spec tests (1971 pass, 0 fail) and unit tests all pass.\n\n**Cause:** the closing-fence part of the `fences` regex in `src/rules.ts` was `\\1[~`]*`. After repeating the opening fence, it accepted any run of backticks or tildes. A ``` block could therefore be closed by `~~~`, and a ~~~ block by backticks. That produced the wrong block splits in your input.\n\n**Fix:** the closing fence now has to use the same character as the opening one: `\\1(?:(?<=`)`*|(?<=~)~*)`. It can still be longer than the opening fence, and the rest of the regex is unchanged.\n\nI didn't run lint, type checks or the recheck regex scan.\n\nThe fix is confirmed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` on its own and it exited 0. The earlier run of `node .crew/repro.mjs` had printed \"PASS: output is as expected\"."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-037-20261223071937",
+  "pass": 3,
+  "case": {
+    "id": "case-037",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "```\ncode\n```~~~\nstill code\n```\n\n~~~\ncode\n~~~```\nstill code\n~~~\n\n```\ncode\n`````\n\nafter\n",
+    "expectedOutput": "<pre><code>code\n```~~~\nstill code\n</code></pre>\n\n<pre><code>code\n~~~```\nstill code\n</code></pre>\n\n<pre><code>code\n</code></pre>\n\n<p>after</p>\n",
+    "actualOutput": "<pre><code>code\n</code></pre>\n<p>still code</p>\n<pre><code>\n~~~\ncode\n~~~```\nstill code\n~~~\n</code></pre>\n<p>code</p>\n<pre><code>\nafter\n</code></pre>\n"
+  },
+  "baseCommit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>code\\n```~~~\\nstill code\\n</code></pre>\\n\\n<pre><code>code\\n~~~```\\nstill code\\n</code></pre>\\n\\n<pre><code>code\\n</code></pre>\\n\\n<p>after</p>\\n\"\nactual:   \"<pre><code>code\\n</code></pre>\\n<p>still code</p>\\n<pre><code>\\n~~~\\ncode\\n~~~```\\nstill code\\n~~~\\n</code></pre>\\n<p>code</p>\\n<pre><code>\\nafter\\n</code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 23b9d0137f; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "e7dcf52ddbf88171e630ec1b88d8242d67b29e0b",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "3a01ac45464f2397f67f88ff113dcdd704c219e7",
+        "code": 1
+      },
+      {
+        "commit": "2f90743801b8dfee146b8fc0e78b5f1719e2854c",
+        "code": 1
+      },
+      {
+        "commit": "e136da7c7dedcb58af046086005f89350020c416",
+        "code": 1
+      },
+      {
+        "commit": "d8573496d732a796193170a9e22c14185aff3aee",
+        "code": 1
+      },
+      {
+        "commit": "23b9d0137fb260ff0033d3c56cdce386201d5fa6",
+        "code": 1
+      },
+      {
+        "commit": "8e7fe06eed0f7ac04ff08f08321e747a74032036",
+        "code": 125
+      },
+      {
+        "commit": "b32896dd88dcf2de126c1330e9d35c9d63e57508",
+        "code": 125
+      },
+      {
+        "commit": "e2aadef8fafc63ed7b328f1e15c937798d24df6b",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "0d926f9b8bbedceec617aea522bc50adaa86215e",
+    "branch": "crew/case-037-20261223083324",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex aa23c9b4..dfbc45a4 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -118,7 +118,7 @@ export const other = {\n \n const newline = /^(?:[ \\t]*(?:\\n|$))+/;\n const blockCode = /^((?: {4}| {0,3}\\t)[^\\n]+(?:\\n(?:[ \\t]*(?:\\n|$))*)?)+/;\n-const fences = /^ {0,3}(`{3,}(?=[^`\\n]*(?:\\n|$))|~{3,})([^\\n]*)(?:\\n|$)(?:|([\\s\\S]*?)(?:\\n|$))(?: {0,3}\\1[~`]* *(?=\\n|$)|$)/;\n+const fences = /^ {0,3}(`{3,}(?=[^`\\n]*(?:\\n|$))|~{3,})([^\\n]*)(?:\\n|$)(?:|([\\s\\S]*?)(?:\\n|$))(?: {0,3}\\1(?:(?<=`)`*|(?<=~)~*) *(?=\\n|$)|$)/;\n const hr = /^ {0,3}((?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/;\n const heading = /^ {0,3}(#{1,6})(?=\\s|$)(.*)(?:\\n+|$)/;\n const bullet = / {0,3}(?:[*+-]|\\d{1,9}[.)])/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds on the reported input and on every new edge case I tried. I built with `npm run build:esbuild` and ran the probes in `.crew/probe/a.mjs`.\n\n- **Reported input:** the output matches the expected HTML exactly, with three `<pre><code>` blocks and `<p>after</p>`.\n- **Closing fence rules:**\n  - A closing fence with trailing spaces closes the block.\n  - A longer closing fence closes the block.\n  - A closing fence followed by text stays inside the code.\n  - A closing fence indented four spaces stays inside the code.\n- **Other fence cases:**\n  - A longer opening fence is not closed by a shorter one.\n  - A backtick fence whose info string contains a backtick falls back to a paragraph, as CommonMark says.\n  - A tilde fence with a backtick in the info string is accepted as code.\n  - Unclosed fences run to the end of the input.\n  - A fence can interrupt a paragraph.\n  - Fences work inside blockquotes and list items.\n  - A fence closed by a longer fence of the other character (` ```~~~ `) works inside a list item.\n- **One minor oddity:** a closing fence followed by a tab (``` ```\\t ```) is treated as code content, not as a close. CommonMark allows trailing spaces or tabs there. The regex only allows spaces (` *`). I did not check whether this behaved the same before the fix, and it isn't related to the reported bug.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

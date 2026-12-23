@@ -1,0 +1,138 @@
+{
+  "runId": "case-040-20261222232932",
+  "caseId": "case-040",
+  "carriedMs": 79742,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-040-20261222232932",
+      "commit": "8a69ce27ae19728a4e958a0ac0b4bde8f093fbdc",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and the spec tests (1965) and unit tests (223) all pass. I did not run lint or the type check.\n\n**Cause:** There were two problems.\n- In `src/Tokenizer.ts`, a non-indented line after a list item whose last line was a block HTML start (`<div>`, `<pre>`, `<!--`) was treated as a lazy paragraph continuation. HTML blocks have no lazy continuation, so that line should end the list.\n- In `src/Parser.ts`, a block HTML token that followed tight list item text, as in `- item\\n  <div>`, was rendered on the same line as the text. The expected output needs the newline between them.\n\n**Fix:**\n- **`src/Tokenizer.ts`:** the lazy-continuation check now breaks when the previous line matches `htmlBeginRegex`. It sits next to the existing fence, heading and hr checks.\n- **`src/Parser.ts`:** a block `html` token now gets a leading `\\n` when the output so far is non-empty and doesn't already end in a newline.\n\nThe bug is fixed. The repro passes, and `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0 as a single command. I did not run lint or the type check.\n\nThe fix is the same as in my earlier answer, in two files:\n- **`src/Tokenizer.ts`:** a non-indented line after a list item whose last line starts an HTML block now ends the list instead of continuing it.\n- **`src/Parser.ts`:** a block HTML token that follows tight list item text now starts on a new line."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-040-20261222221408",
+  "pass": 1,
+  "case": {
+    "id": "case-040",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- <div>\nnot in the list\n\n- item\n  <div>\nnot in the list\n\n1. <!-- comment -->\nnot in the list\n\n- item\n\n  <pre>\nnot in the list\n",
+    "expectedOutput": "<ul>\n<li>\n<div>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li>item\n<div>\n</li>\n</ul>\n<p>not in the list</p>\n<ol>\n<li>\n<!-- comment -->\n</li>\n</ol>\n<p>not in the list</p>\n<ul>\n<li>\n<p>item</p>\n<pre>\n</li>\n</ul>\n<p>not in the list</p>\n",
+    "actualOutput": "<ul>\n<li><div>\nnot in the list\n</li>\n<li><p>item</p>\n<div>\nnot in the list</li>\n</ul>\n<ol>\n<li><!-- comment -->\nnot in the list</li>\n</ol>\n<ul>\n<li><p>item</p>\n<pre>\nnot in the list</li>\n</ul>\n"
+  },
+  "baseCommit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>\\n<div>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li>item\\n<div>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ol>\\n<li>\\n<!-- comment -->\\n</li>\\n</ol>\\n<p>not in the list</p>\\n<ul>\\n<li>\\n<p>item</p>\\n<pre>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n\"\nactual:   \"<ul>\\n<li><div>\\nnot in the list\\n</li>\\n<li><p>item</p>\\n<div>\\nnot in the list</li>\\n</ul>\\n<ol>\\n<li><!-- comment -->\\nnot in the list</li>\\n</ol>\\n<ul>\\n<li><p>item</p>\\n<pre>\\nnot in the list</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c056df082c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c2facac8d455c87034f82639c900242de288aca0",
+        "code": 1
+      },
+      {
+        "commit": "63a4bba33f70465085f9487cc9fda6702bccbe56",
+        "code": 1
+      },
+      {
+        "commit": "c056df082cce077e49a2b8c45d51ef819c7a0b44",
+        "code": 1
+      },
+      {
+        "commit": "1bf374283daa7330b3a6c9620ca0d99d73669a7d",
+        "code": 125
+      },
+      {
+        "commit": "4c24702a08923e21e0f0ebbc82cdd41ae13c0d4c",
+        "code": 125
+      },
+      {
+        "commit": "aae38bb9f54e8b046697a3b46ddbd465cab59d34",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "8a69ce27ae19728a4e958a0ac0b4bde8f093fbdc",
+    "branch": "crew/case-040-20261222232932",
+    "changedFiles": [
+      "src/Parser.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Parser.ts b/src/Parser.ts\nindex e4949042..74b9883c 100644\n--- a/src/Parser.ts\n+++ b/src/Parser.ts\n@@ -93,6 +93,10 @@ export class _Parser<ParserOutput = string, RendererOutput = string> {\n           break;\n         }\n         case 'html': {\n+          // a block html token directly after tight list item text needs its own line\n+          if (token.block && out && !out.endsWith('\\n')) {\n+            out += '\\n';\n+          }\n           out += this.renderer.html(token);\n           break;\n         }\ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3ae62ad8..d5df6455 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -461,6 +461,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n               if (hrRegex.test(line)) {\n                 break;\n               }\n+              if (htmlBeginRegex.test(line)) {\n+                break;\n+              }\n \n               // A lazy continuation can look like a setext underline after\n               // list indentation is removed. Keep it in the paragraph.\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I rebuilt with `npm run build:esbuild` and ran the original input plus 15 new cases through `new Marked({silent:true}).parse`, using the script `.crew/probe/a.mjs`.\n\n- **Original input:** matches the expected output. The `<div>`, `<!-- comment -->` and `<pre>` list items each stop before the unindented \"not in the list\" line, which becomes its own paragraph.\n- **Variants that behave correctly:**\n  - HTML start lines in other positions: `<script>`, `<p>` and `<?php` at the start of an item, `1)` as the ordered-list marker, and an HTML start inside a blockquote or a nested list.\n  - Blocks that continue past the start line: an indented continuation line, a blank line then more indented text, and a multi-line comment.\n  - Inputs that used to work: `<div>x</div>` followed by an unindented line, an inline `<span>` item with lazy continuation, `- a` followed by an unindented `<div>`, and a task item `- [ ] <div>`.\n- **Two cases worth noting that still look right:** `- <pre>`, a blank line, then `bar` and `</pre>` ends the list and renders `foo` and `bar</pre>` as paragraphs. A multi-line comment's unindented continuation lines also fall out of the list as a paragraph. Both are consistent with CommonMark.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

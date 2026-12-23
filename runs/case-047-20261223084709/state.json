@@ -1,0 +1,137 @@
+{
+  "runId": "case-047-20261223084709",
+  "caseId": "case-047",
+  "carriedMs": 62059,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-047-20261223084709",
+      "commit": "2385972ef6a316038d306c6fa1b5f46892706dad",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and the spec and unit tests pass too (1939 passed, 0 failed in the last run).\n\n**Cause:** the regexes in `src/rules.ts` for type-6 HTML blocks only allowed spaces after the tag name. CommonMark also allows a tab there. `<div<TAB>class=\"x\">` therefore wasn't recognised as an HTML block and fell through to a paragraph.\n\n**Fix:** I changed ` +` to `[ \\t]+` in five places in `src/rules.ts`. They are the main `html` block rule and the three places where an HTML block can interrupt a paragraph or table. The fifth is the `htmlBeginRegex` used for list items.\n\nI didn't touch the type-7 attribute pattern, which still uses spaces only.\n\nBefore the final build and test run, I saw one sandbox refusal (a macOS LaunchServices lookup). It didn't affect the results. I also didn't run `npm run test:lint`, `test:types` or `test:redos`; the new `[ \\t]+` is a simple character class and I didn't expect it to add backtracking.\n\nThe bug is fixed. Rebuilding and then running the spec and unit tests as one command exited 0, and the earlier repro run printed \"PASS\".\n\n**Cause:** the HTML-block regexes in `src/rules.ts` only allowed spaces after the tag name. A tab, as in `<div<TAB>class=\"x\">`, wasn't recognised as an HTML block, so the text became a paragraph.\n\n**Fix:** I changed ` +` to `[ \\t]+` in five regexes in `src/rules.ts`. They are the main HTML block rule, the three rules where an HTML block can interrupt a paragraph or table, and `htmlBeginRegex` (used for list items).\n\nI didn't run lint, type checks or the ReDoS scan. The new `[ \\t]+` is a simple character class, so I didn't expect it to add backtracking."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-047-20261223073328",
+  "pass": 3,
+  "case": {
+    "id": "case-047",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<div\tclass=\"x\">\n*stays raw*\n</div>\n\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n\n> <div\tclass=\"x\">\n> *stays raw*\n> </div>\n",
+    "expectedOutput": "<div\tclass=\"x\">\n*stays raw*\n</div>\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n<blockquote>\n<div\tclass=\"x\">\n*stays raw*\n</div>\n</blockquote>\n",
+    "actualOutput": "<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div><p><TABLE\tclass=\"x\"><tr><td>\n<em>stays raw</em></p>\n</td></tr></TABLE><p><div\t\nclass=\"x\">\n<em>stays raw</em></p>\n</div><blockquote>\n<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div></blockquote>\n"
+  },
+  "baseCommit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+  "reproOutput": "FAIL: output differs\nexpected: \"<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<TABLE\\tclass=\\\"x\\\"><tr><td>\\n*stays raw*\\n</td></tr></TABLE>\\n<div\\t\\nclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<blockquote>\\n<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n</blockquote>\\n\"\nactual:   \"<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><p><TABLE\\tclass=\\\"x\\\"><tr><td>\\n<em>stays raw</em></p>\\n</td></tr></TABLE><p><div\\t\\nclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><blockquote>\\n<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div></blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 28528ff259; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "c6e667bf2a58c312ea3a26818d92ea728739de99",
+        "code": 1
+      },
+      {
+        "commit": "28528ff2595600a8d4626b940036e48b9b0b8fe3",
+        "code": 1
+      },
+      {
+        "commit": "b08867961d975f746864ce49ec556c6f379795c7",
+        "code": 125
+      },
+      {
+        "commit": "af31a9949e155bb39d77c3f4632ce5d5f0efadd0",
+        "code": 125
+      },
+      {
+        "commit": "821dabd84de3a380996d2a02e1fd9858f621ed4f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "2385972ef6a316038d306c6fa1b5f46892706dad",
+    "branch": "crew/case-047-20261223084709",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex bcad12ac..e38426e4 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -104,7 +104,7 @@ export const other = {\n   pedanticHeadingBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}#`)),\n   // a list item ends where a paragraph would be interrupted, so this mirrors the\n   // html start conditions in the paragraph rule below; type 7 is excluded there\n-  htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?: +|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n+  htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?:[ \\\\t]+|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n   blockquoteBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}>`)),\n };\n \n@@ -165,7 +165,7 @@ const html = edit(\n + '|<\\\\?[\\\\s\\\\S]*?(?:\\\\?>[^\\\\n]*\\\\n*|$)' // (3)\n + '|<![A-Z][\\\\s\\\\S]*?(?:>[^\\\\n]*\\\\n*|$)' // (4)\n + '|<!\\\\[CDATA\\\\[[\\\\s\\\\S]*?(?:\\\\]\\\\]>[^\\\\n]*\\\\n*|$)' // (5)\n-+ '|</?(tag)(?: +|\\\\n|/?>)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n++ '|</?(tag)(?:[ \\\\t]+|\\\\n|/?>)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n + '|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*? */?>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) open tag\n + '|</[a-z][a-z0-9-]*\\\\s*>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) closing tag\n + ')', 'i')\n@@ -182,7 +182,7 @@ const createParagraph = (listInterrupt: RegExp) => edit(_paragraph)\n   .replace('blockquote', ' {0,3}>')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', listInterrupt)\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -235,7 +235,7 @@ const gfmTable = edit(\n   .replace('code', '(?: {4}| {0,3}\\t)[^\\\\n]')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]') // any bullet ends the table rows\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // tables can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -251,7 +251,7 @@ const blockGfm: Record<BlockKeys, RegExp> = {\n     .replace('blockquote', ' {0,3}>')\n     .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n     .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]+[^ \\\\t\\\\n]') // only non-empty lists starting from 1 can interrupt\n-    .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+    .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n     .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n     .getRegex(),\n };\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The fix is already committed (`crew attempt 1`, commit `2385972e`). I rebuilt with `npm run build:esbuild` and probed it with `.crew/probe/p.mjs`.\n\n- **Spec suite:** `npm run test:specs` passes, 1939 of 1939.\n- **Reported input shapes:** these gave the expected raw HTML (default, `gfm:false`):\n  - a `div` or `TABLE` opening tag followed by a tab\n  - a tab followed by a newline\n  - a tab followed by `>`\n  - the same tag inside a blockquote\n- **Other tab cases that still work:**\n  - `</div\\t>`\n  - `<div\\t/>`\n  - `<pre\\t…>`\n  - `<script\\t…>`\n  - a div after a paragraph (a separate paragraph, then raw HTML)\n  - a div inside a list item\n  - a div after a GFM table\n- **Cases that stay as inline text, as before:** `<span\\t…>` (a non-block tag) and `<divx\\tclass>` (a tag name that only starts with `div`) both stay inside `<p>`. A bare `<div` with no `>` after a paragraph also stays paragraph text.\n- **Cases that used to work:** a div with two spaces before an attribute, and a div with a newline before the attribute, both still give raw HTML.\n- **Pedantic mode:** `pedantic:true` turns the tab into four spaces, so some of these inputs give different output there. For example, `<div\\t/>` becomes a `<p>`. I did not check the pre-fix build, so I can't say whether this predates the fix. It's outside the reported options (`{\"silent\":true}`).\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

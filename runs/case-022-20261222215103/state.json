@@ -1,0 +1,134 @@
+{
+  "runId": "case-022-20261222215103",
+  "caseId": "case-022",
+  "carriedMs": 70932,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-022-20261222215103",
+      "commit": "9c3551b481c8bcd5655528968983542ad57b14e3",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed it in `src/Tokenizer.ts` (`emStrong`). The repro now exits 0, and all 2021 spec tests and 244 unit tests pass. I didn't run lint, the type check or the other `npm test` steps.\n\n**Cause:** When a delimiter run like `***a*a` failed to match as a whole, the tokenizer retried from its later stars. That retry is the \"mid-run opener\" case. In that case it stopped at any closer that could also open, even when CommonMark's rules 9–10 allow the closer to match. So in `***a*a` the closing `*` in `a*a` ended the search, and the `<em>` was never produced.\n\n**Fix:** The early stop now applies only when rules 9–10 would reject that closer. Only then does the later delimiter get to open its own span. This keeps `**a*a*` as `**a<em>a</em>`. Closers that are allowed now match, so `***a*a` becomes `**<em>a</em>a`.\n\nThe build, spec tests and unit tests now pass as one command with exit 0. The repro passed in the earlier run, and I haven't changed anything since.\n\nThe fix is in `emStrong` in `src/Tokenizer.ts`. A retry from a later star in an unmatched run (a \"mid-run\" opener) used to stop at any closer that could also open. It now stops only when CommonMark rules 9–10 would reject that closer. That makes `***a*a` render as `**<em>a</em>a` and keeps `**a*a*` as `**a<em>a</em>`.\n\nI didn't run lint or `npm run test:types`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-022",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "***a*a\n\n***a**a\n\n***a*a*\n\n****a*a\n\n-***[h]*\"a\n\n**a*a*\n",
+    "expectedOutput": "<p>**<em>a</em>a</p>\n\n<p>*<strong>a</strong>a</p>\n\n<p>*<em><em>a</em>a</em></p>\n\n<p>***<em>a</em>a</p>\n\n<p>-**<em>[h]</em>&quot;a</p>\n\n<p>**a<em>a</em></p>\n",
+    "actualOutput": "<p>***a*a</p>\n<p>***a**a</p>\n<p>***a<em>a</em></p>\n<p>****a*a</p>\n<p>-***[h]*&quot;a</p>\n<p>**a<em>a</em></p>\n"
+  },
+  "baseCommit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>**<em>a</em>a</p>\\n\\n<p>*<strong>a</strong>a</p>\\n\\n<p>*<em><em>a</em>a</em></p>\\n\\n<p>***<em>a</em>a</p>\\n\\n<p>-**<em>[h]</em>&quot;a</p>\\n\\n<p>**a<em>a</em></p>\\n\"\nactual:   \"<p>***a*a</p>\\n<p>***a**a</p>\\n<p>***a<em>a</em></p>\\n<p>****a*a</p>\\n<p>-***[h]*&quot;a</p>\\n<p>**a<em>a</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 00f4a0a5be; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "6fd880c3106990d197190a17ede789e8f9a10346",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "2f90743801b8dfee146b8fc0e78b5f1719e2854c",
+        "code": 1
+      },
+      {
+        "commit": "58367a53dbdb328f55d426e4437fa1cb84f77c19",
+        "code": 1
+      },
+      {
+        "commit": "00f4a0a5be598b149f3fecbacfde25c663c50e98",
+        "code": 1
+      },
+      {
+        "commit": "8b821c0a4ae2359d79e817d3598ed8c0bfafb4e7",
+        "code": 125
+      },
+      {
+        "commit": "22ac2cf2d2cf352b90a1f76b3523bc3d6894d5f6",
+        "code": 125
+      },
+      {
+        "commit": "11656f8bd4ea7a40cd083748834625e639654bda",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9c3551b481c8bcd5655528968983542ad57b14e3",
+    "branch": "crew/case-022-20261222215103",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 9daf72ea..35357a25 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1033,12 +1033,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           delimTotal += rLength;\n           continue;\n         } else if (match[5] || match[6] || openerCanClose) { // either Left or Right Delim\n-          if (midRun && (match[5] || match[6])) {\n-            // A mid-run opener cannot close against an ambiguous delimiter that\n-            // can also open; that delimiter opens its own emphasis span instead.\n-            break;\n-          }\n           if (runLength % 3 && !((runLength + rLength) % 3)) {\n+            // A mid-run opener cannot close against an ambiguous delimiter that\n+            // rules 9-10 reject; that delimiter opens its own emphasis span instead.\n+            if (midRun && (match[5] || match[6])) break;\n             midDelimTotal += rLength;\n             continue; // CommonMark Emphasis Rules 9-10\n           }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The build succeeded, and all six inputs from the report now give the expected output. I ran them with `{\"silent\":true}` through `new Marked(...).parse`.\n\nI also tried 16 related inputs. Each matches what CommonMark would give, going by my reading of the rules rather than a reference parser:\n- `***a***` gives `<em><strong>a</strong></em>`.\n- `***a**` gives `*<strong>a</strong>`.\n- `*a**a` stays as plain text.\n- `**a**a*` gives `<strong>a</strong>a*`.\n- `***foo** bar*` gives `<em><strong>foo</strong> bar</em>`.\n- `*foo **bar***` gives `<em>foo <strong>bar</strong></em>`.\n- `**foo*bar*` gives `**foo<em>bar</em>`.\n- `a***b*c` gives `a**<em>b</em>c`.\n- `***a*a**` gives `<strong><em>a</em>a</strong>`.\n- `*a*a*a` gives `<em>a</em>a*a`.\n- `**a**` gives `<strong>a</strong>`.\n- `***a***b` gives `<em><strong>a</strong></em>b`.\n- `__a_a_` gives `_<em>a_a</em>`.\n- `***a**b*c` gives `<em><strong>a</strong>b</em>c`.\n- `_a__a` and `___a_a` stay as plain text.\n\nI did not run the repo's test suite, only my probe script, `.crew/probe/t.mjs`. I changed nothing else, except that `npm run build:esbuild` regenerated the git-ignored `lib/` bundles.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

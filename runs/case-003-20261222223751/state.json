@@ -1,0 +1,142 @@
+{
+  "runId": "case-003-20261222223751",
+  "caseId": "case-003",
+  "carriedMs": 69112,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-003-20261222223751",
+      "commit": "0ddcb64564389cd9fff407e909a3ad43ebc8c3b0",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The remaining `test:lint` failure isn't caused by my change. I didn't touch the files it flags, so I left them alone.\n\n- **`.crew/repro.mjs`, line 27:** one style error (`@stylistic/space-before-function-paren`). This is the provided repro script, and I was told not to change test files.\n- **`src/Tokens.ts`, line 1:** one warning about an unused `eslint-disable` directive. I didn't edit this file.\n\n`git status` shows only `src/Tokenizer.ts` and `src/rules.ts` modified, and ESLint is clean on both. The build, `test:specs` and `test:unit` all pass, and `node .crew/repro.mjs` exits 0. Making `test:lint` exit 0 would mean editing the repro script, which I can't do under the task rules. If you want it clean, you would have to fix or exclude `.crew/repro.mjs` yourself.\n\n`npm run test:lint` still fails, and nothing I changed causes it. I haven't edited anything since the last run, so the result is the same.\n\n- **`.crew/repro.mjs`, line 27:** a style error (`@stylistic/space-before-function-paren`). This is the provided repro script, and the task rules say not to change test files.\n- **`src/Tokens.ts`, line 1:** a warning about an unused `eslint-disable` directive. I didn't edit this file, and it isn't related to the fix.\n\nESLint is clean on `src/Tokenizer.ts` and `src/rules.ts`, the only two files I changed. The build, `test:specs` and `test:unit` pass, and `node .crew/repro.mjs` exits 0.\n\nTo get `test:lint` to exit 0, you would need to fix or exclude `.crew/repro.mjs` yourself."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-003-20261222131646",
+  "pass": 1,
+  "case": {
+    "id": "case-003",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "https://example.com/app?_g=(time:(from:now-15m,to:now))\n\n(see https://example.com/app?_g=(time:(from:now-15m,to:now)))\n\nhttp://example.com/a(b\n\nwww.example.com/a(b c\n\nhttp://example.com/a(b))\n\nhttp://example.com/a)b(c)\n",
+    "expectedOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\n\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now))\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\n\n<p><a href=\"http://example.com/a(b\">http://example.com/a(b</a></p>\n\n<p><a href=\"http://www.example.com/a(b\">www.example.com/a(b</a> c</p>\n\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n\n<p><a href=\"http://example.com/a)b(c\">http://example.com/a)b(c</a>)</p>\n",
+    "actualOutput": "<p><a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\n<p>(see <a href=\"https://example.com/app?_g=(time:(from:now-15m,to:now)\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\n<p><a href=\"http://example.com/a\">http://example.com/a</a>(b</p>\n<p><a href=\"http://www.example.com/a\">www.example.com/a</a>(b c</p>\n<p><a href=\"http://example.com/a(b)\">http://example.com/a(b)</a>)</p>\n<p><a href=\"http://example.com/a)b(c)\">http://example.com/a)b(c)</a></p>\n"
+  },
+  "baseCommit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a></p>\\n\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now))\\\">https://example.com/app?_g=(time:(from:now-15m,to:now))</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a(b\\\">http://example.com/a(b</a></p>\\n\\n<p><a href=\\\"http://www.example.com/a(b\\\">www.example.com/a(b</a> c</p>\\n\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n\\n<p><a href=\\\"http://example.com/a)b(c\\\">http://example.com/a)b(c</a>)</p>\\n\"\nactual:   \"<p><a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>)</p>\\n<p>(see <a href=\\\"https://example.com/app?_g=(time:(from:now-15m,to:now)\\\">https://example.com/app?_g=(time:(from:now-15m,to:now)</a>))</p>\\n<p><a href=\\\"http://example.com/a\\\">http://example.com/a</a>(b</p>\\n<p><a href=\\\"http://www.example.com/a\\\">www.example.com/a</a>(b c</p>\\n<p><a href=\\\"http://example.com/a(b)\\\">http://example.com/a(b)</a>)</p>\\n<p><a href=\\\"http://example.com/a)b(c)\\\">http://example.com/a)b(c)</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 7b1842b368; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "f3636156ea0d00fbefe326d5243a285dd86fb14e",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "766397206a9425251023cc44220a2c6ad880ca0f",
+        "code": 1
+      },
+      {
+        "commit": "cab85edbec5c8b038588f72b9d44bd786502d271",
+        "code": 1
+      },
+      {
+        "commit": "966cede1975a3df8fb2255894c5c7611b161cc9f",
+        "code": 1
+      },
+      {
+        "commit": "8df34d2e1f65f8f04db35453c9f516b2b0a8563e",
+        "code": 1
+      },
+      {
+        "commit": "533e323c2587e10cfe71f5a284c3fac42d54f7d0",
+        "code": 1
+      },
+      {
+        "commit": "48ed3994ca8f4ec34820a4447a44514920217b8e",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "7b1842b3682323a117f8a557749351f8b5bcf6ce",
+        "code": 1
+      },
+      {
+        "commit": "998ba99848a9bef2b2e2a6306dea86dbb5838d74",
+        "code": 125
+      },
+      {
+        "commit": "211b9f9a201df6846c3943a403064ab9d13ac146",
+        "code": 125
+      },
+      {
+        "commit": "f4b6ef4b10fe531b92a30b4ebd9c0c1e3869d9ab",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "0ddcb64564389cd9fff407e909a3ad43ebc8c3b0",
+    "branch": "crew/case-003-20261222223751",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 4816db3e..0becebee 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1495,6 +1495,17 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         do {\n           prevCapZero = cap[0];\n           cap[0] = this.rules.inline._backpedal.exec(cap[0])?.[0] ?? '';\n+          // drop trailing ')' that have no matching '('\n+          while (cap[0].endsWith(')')) {\n+            let balance = 0;\n+            for (let i = 0; i < cap[0].length; i++) {\n+              const c = cap[0].charCodeAt(i);\n+              if (c === 40) balance++;\n+              else if (c === 41) balance--;\n+            }\n+            if (balance >= 0) break;\n+            cap[0] = cap[0].slice(0, -1);\n+          }\n         } while (prevCapZero !== cap[0]);\n         text = cap[0];\n         if (cap[1] === 'www.') {\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 857c8bea..348e1b4c 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -684,7 +684,7 @@ const inlineGfm: Record<InlineKeys, RegExp> = {\n     .replace('protocol', _caseInsensitiveProtocol)\n     .replace('email', edit(_extendedEmail).replace('@', '(@)').getRegex())\n     .getRegex(),\n-  _backpedal: /(?:[^?!.,:;*_'\"~()&]+|\\([^)]*\\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'\"~)]+(?!$))+/,\n+  _backpedal: /(?:[^?!.,:;*_'\"~&]+|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'\"~]+(?!$))+/,\n   // Retained for Lexer.rules backwards compatibility; Tokenizer.del uses delLDelim/delRDelim.\n   del: /^(~~?)(?=[^\\s~])((?:\\\\[\\s\\S]|[^\\\\])*?(?:\\\\[\\s\\S]|[^\\s~\\\\]))\\1(?=[^~]|$)/,\n   text: gfmText(true),\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I ran the six inputs from the report and about 35 new ones through `parseInline`, and every output matched what the fix should give.\n\n- **Reported inputs:** all six now produce the expected HTML.\n- **Balanced and nested parentheses:** `a(b)c`, `a((b)`, `a(b)(c)`, `a(b(c)d)e`, `Foo_(bar)`, `a(b?x=(1)).` and `(http://…a(b))` all keep the right parentheses. Unmatched trailing `)` are dropped, as in `a)`, `a))` and `a(b)))`.\n- **Trailing punctuation:** `.`, `,`, `:`, `*`, `_`, `~~` and `</b>` after a link are stripped correctly.\n- **Wrapping:** links inside `*…*`, `**…**` and `~~…~~` come out right.\n- **`www.` and email:** `www.example.com/a(b))` and `www.a.com/(x)y)` behave correctly, and `foo@bar.com(x)` is unaffected.\n\n`http://example.com/a(b)]` includes the `]` in the link as `%5D`. This looks like existing behavior rather than a regression from the fix, but I didn't check it against a build without the fix.\n\nI only added `.crew/probe/a.mjs`. `npm run build:esbuild` rebuilt the git-ignored `lib/` bundles, and I changed nothing else.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

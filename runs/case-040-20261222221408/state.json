@@ -1,0 +1,135 @@
+{
+  "runId": "case-040-20261222221408",
+  "caseId": "case-040",
+  "carriedMs": 103971,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-040-20261222221408",
+      "commit": "ed114a5e568dcb6291b9497554b53483c5314909",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "`npm run test:types` now passes. The earlier failure was only the missing `lib/marked.d.ts`, which the full `npm run build` generates. It was not caused by my changes.\n\nI made no further edits in this round. The fix is still the two source changes:\n- **`src/Tokenizer.ts`:** a list item now ends when the previous line starts an HTML block, so a non-indented line after `<div>`, `<pre>` or a comment is no longer treated as lazy continuation.\n- **`src/Parser.ts`:** a `\\n` is now emitted between a `text` token and a directly following block html token, which gives `item\\n<div>`.\n\nChecks:\n- `node .crew/repro.mjs` exits 0.\n- `npm run test:specs` passes all 1965 tests.\n- `npm run test:unit` passes all 223 tests.\n- `npm run build` and `npm run test:types` pass.\n- I did not run lint or the full `npm test`.\n- `git status` shows only the two source files modified. `lib/` and `man/marked.1` are not showing as changed."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-040",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- <div>\nnot in the list\n\n- item\n  <div>\nnot in the list\n\n1. <!-- comment -->\nnot in the list\n\n- item\n\n  <pre>\nnot in the list\n",
+    "expectedOutput": "<ul>\n<li>\n<div>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li>item\n<div>\n</li>\n</ul>\n<p>not in the list</p>\n<ol>\n<li>\n<!-- comment -->\n</li>\n</ol>\n<p>not in the list</p>\n<ul>\n<li>\n<p>item</p>\n<pre>\n</li>\n</ul>\n<p>not in the list</p>\n",
+    "actualOutput": "<ul>\n<li><div>\nnot in the list\n</li>\n<li><p>item</p>\n<div>\nnot in the list</li>\n</ul>\n<ol>\n<li><!-- comment -->\nnot in the list</li>\n</ol>\n<ul>\n<li><p>item</p>\n<pre>\nnot in the list</li>\n</ul>\n"
+  },
+  "baseCommit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>\\n<div>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li>item\\n<div>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ol>\\n<li>\\n<!-- comment -->\\n</li>\\n</ol>\\n<p>not in the list</p>\\n<ul>\\n<li>\\n<p>item</p>\\n<pre>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n\"\nactual:   \"<ul>\\n<li><div>\\nnot in the list\\n</li>\\n<li><p>item</p>\\n<div>\\nnot in the list</li>\\n</ul>\\n<ol>\\n<li><!-- comment -->\\nnot in the list</li>\\n</ol>\\n<ul>\\n<li><p>item</p>\\n<pre>\\nnot in the list</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c056df082c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c2facac8d455c87034f82639c900242de288aca0",
+        "code": 1
+      },
+      {
+        "commit": "63a4bba33f70465085f9487cc9fda6702bccbe56",
+        "code": 1
+      },
+      {
+        "commit": "c056df082cce077e49a2b8c45d51ef819c7a0b44",
+        "code": 1
+      },
+      {
+        "commit": "1bf374283daa7330b3a6c9620ca0d99d73669a7d",
+        "code": 125
+      },
+      {
+        "commit": "4c24702a08923e21e0f0ebbc82cdd41ae13c0d4c",
+        "code": 125
+      },
+      {
+        "commit": "aae38bb9f54e8b046697a3b46ddbd465cab59d34",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "ed114a5e568dcb6291b9497554b53483c5314909",
+    "branch": "crew/case-040-20261222221408",
+    "changedFiles": [
+      "src/Parser.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Parser.ts b/src/Parser.ts\nindex e4949042..68ddbb5e 100644\n--- a/src/Parser.ts\n+++ b/src/Parser.ts\n@@ -106,6 +106,10 @@ export class _Parser<ParserOutput = string, RendererOutput = string> {\n         }\n         case 'text': {\n           out += this.renderer.text(token);\n+          // a block html token directly after loose text needs a line break between them\n+          if (tokens[i + 1]?.type === 'html' && (tokens[i + 1] as Tokens.HTML).block) {\n+            out += '\\n';\n+          }\n           break;\n         }\n \ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3ae62ad8..730752bd 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -455,6 +455,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n               if (fencesBeginRegex.test(line)) {\n                 break;\n               }\n+              if (htmlBeginRegex.test(line)) {\n+                break;\n+              }\n               if (headingBeginRegex.test(line)) {\n                 break;\n               }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now produces the expected HTML. It matches the expected output once whitespace between tags is ignored.\n\nI built with `npm run build:esbuild` and ran about 19 new inputs through `new Marked({silent:true}).parse()`. The script is `.crew/probe/a.mjs`. `npm run test:specs` also exits 0.\n\nThe new inputs covered:\n- **Block starts inside a list item:** `<div>`, `<pre>`, `<script>`, `<!-- -->`, `<?php`, `<![CDATA[`, `<br>`, `<p>hi</p>`, `<custom-tag>` and `[x] <div>`.\n- **Indentation and nesting:** indented and nested items, an item inside a blockquote, and an item inside another list item.\n- **Continuation:** a block that continues on indented lines, a blank line followed by an indented paragraph, and an unindented `</div>` after the item.\n\nIn every case the HTML block ended where the list item ended, and the following unindented line went outside the list.\n\nTwo inputs that already worked still work. `- <span>x</span>\\nlazy` and `- <custom-tag>\\nlazy` keep the lazy line inside the item.\n\n- **Lazy continuation:** the inline-HTML and type-7 cases above keep the lazy line in the item, as CommonMark does.\n- **Unindented `</div>`:** after `- <div>\\n  inside\\n</div>`, the `</div>` line starts a new HTML block outside the list. That follows CommonMark.\n\nThe working tree had no source changes, so the fix was already in place when I started. The build rewrote the git-ignored `lib/` files.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

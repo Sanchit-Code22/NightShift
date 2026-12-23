@@ -1,0 +1,135 @@
+{
+  "runId": "case-045-20261222222136",
+  "caseId": "case-045",
+  "carriedMs": 91706,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-045-20261222222136",
+      "commit": "f18adb94401172ad029713d1e21b6a441502f692",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** `TextRenderer` returned the raw `text` of strong, em and del tokens, and of links and images. That text still contains the Markdown markers (`**a *b***` gave `a *b*`). Image alt text is built with this renderer, so the markers leaked into `alt`.\n\n**Fix:**\n- `src/TextRenderer.ts`: strong, em, del, link and image now render their child `tokens` through the text renderer. They fall back to `text` when there are no tokens or no parser. Codespan is unchanged, so `**a `*b*`**` still gives `a *b*`.\n- `src/Parser.ts`: the parser now sets `textRenderer.parser = this`, so the text renderer can call `parseInline`.\n\n**Checks:**\n- `.crew/repro.mjs` passes.\n- The spec suite and all 1945 unit tests pass.\n- Lint is clean.\n- `npm run test:types` fails with TS7006/TS7016 errors in `test/types/marked.ts`, because `lib/marked.esm.js` has no declaration file after `build:esbuild`. I didn't run the full build that would generate it, so that check is unrun.\n\nThe full check now passes. `npm run test:types` failed earlier because `build:esbuild` doesn't generate `lib/marked.d.ts`. After `npm run build`, `test:types` passes.\n\nI reran `build:esbuild`, the repro, `test:specs`, `test:unit` and `lint` after the last edit, and all passed. The build outputs in `lib/` and `man/` aren't tracked, so only `src/Parser.ts` and `src/TextRenderer.ts` show as changed."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-045",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "![**a *b***](image.png)\n\n![*a **b***](image.png)\n\n![**a `b`**](image.png)\n\n![~~a **b**~~](image.png)\n\n![[a **b**](url)](image.png)\n\n![![a **b**](inner)](image.png)\n\n![**a `*b*`**](image.png)\n",
+    "expectedOutput": "<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a *b*\"></p>\n",
+    "actualOutput": "<p><img src=\"image.png\" alt=\"a *b*\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a `b`\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a `*b*`\"></p>\n"
+  },
+  "baseCommit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a *b*\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"image.png\\\" alt=\\\"a *b*\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a `b`\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a `*b*`\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is f9fa5bb70b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "3b386eafcd4a2cd8bac93dc1757e5e1c11c8e391",
+        "code": 1
+      },
+      {
+        "commit": "3363c9992123c5d5514a9251fcb01f75d811e660",
+        "code": 1
+      },
+      {
+        "commit": "8f432f0ef219439cb1b5efdb86018aee0e44a141",
+        "code": 1
+      },
+      {
+        "commit": "4063c638cb621c09091d41b26f323ff074416bb9",
+        "code": 1
+      },
+      {
+        "commit": "f9fa5bb70b00f103d0710e21a0914394e5dffcf3",
+        "code": 1
+      },
+      {
+        "commit": "cbf0b1d56c148b60aad8e8f2f7e6d18529e8fd4f",
+        "code": 125
+      },
+      {
+        "commit": "bb3ad60a9813e87d2dff0295e274e69ed87f25b6",
+        "code": 125
+      },
+      {
+        "commit": "4ddbe81c562f6321f2fe70db5fd67d0586c1c433",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "f18adb94401172ad029713d1e21b6a441502f692",
+    "branch": "crew/case-045-20261222222136",
+    "changedFiles": [
+      "src/Parser.ts",
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/Parser.ts b/src/Parser.ts\nindex 1fa984a2..e4949042 100644\n--- a/src/Parser.ts\n+++ b/src/Parser.ts\n@@ -18,6 +18,7 @@ export class _Parser<ParserOutput = string, RendererOutput = string> {\n     this.renderer.options = this.options;\n     this.renderer.parser = this;\n     this.textRenderer = new _TextRenderer<RendererOutput>();\n+    this.textRenderer.parser = this;\n   }\n \n   /**\ndiff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex 15f724f9..2e093080 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -1,4 +1,4 @@\n-import type { Tokens } from './Tokens.ts';\n+import type { Token, Tokens } from './Tokens.ts';\n \n /**\n  * TextRenderer\n@@ -6,20 +6,29 @@ import type { Tokens } from './Tokens.ts';\n  */\n export class _TextRenderer<RendererOutput = string> {\n   // no need for block level renderers\n-  strong({ text }: Tokens.Strong): RendererOutput {\n+  parser?: { parseInline(tokens: Token[], renderer?: _TextRenderer<RendererOutput>): unknown }; // set by the parser\n+\n+  private inner(tokens: Token[] | undefined, text: string): RendererOutput {\n+    if (tokens && this.parser) {\n+      return this.parser.parseInline(tokens, this) as RendererOutput;\n+    }\n     return text as RendererOutput;\n   }\n \n-  em({ text }: Tokens.Em): RendererOutput {\n-    return text as RendererOutput;\n+  strong({ text, tokens }: Tokens.Strong): RendererOutput {\n+    return this.inner(tokens, text);\n+  }\n+\n+  em({ text, tokens }: Tokens.Em): RendererOutput {\n+    return this.inner(tokens, text);\n   }\n \n   codespan({ text }: Tokens.Codespan): RendererOutput {\n     return text as RendererOutput;\n   }\n \n-  del({ text }: Tokens.Del): RendererOutput {\n-    return text as RendererOutput;\n+  del({ text, tokens }: Tokens.Del): RendererOutput {\n+    return this.inner(tokens, text);\n   }\n \n   html({ text }: Tokens.HTML | Tokens.Tag): RendererOutput {\n@@ -30,12 +39,12 @@ export class _TextRenderer<RendererOutput = string> {\n     return text as RendererOutput;\n   }\n \n-  link({ text }: Tokens.Link): RendererOutput {\n-    return '' + text as RendererOutput;\n+  link({ text, tokens }: Tokens.Link): RendererOutput {\n+    return this.inner(tokens, '' + text);\n   }\n \n-  image({ text }: Tokens.Image): RendererOutput {\n-    return '' + text as RendererOutput;\n+  image({ text, tokens }: Tokens.Image): RendererOutput {\n+    return this.inner(tokens, '' + text);\n   }\n \n   br(): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The seven reported inputs now produce the expected output exactly, including `alt=\"a *b*\"` for the last one.\n\n- **Variants of the reported inputs:** `gfm:false` and `breaks:true` behave correctly. With `gfm:false`, `~~a b~~` stays literal in the alt text, which is correct because strikethrough is off.\n- **Nesting and references:** nested emphasis, code spans and links inside alt text all flatten correctly. So do reference-style images (`![**a**][r]`, `![*a*]` with a `[*a*]:` definition) and an image inside a link.\n- **Escaping:** `&`, `<`, `>`, quotes, entities, `<b>` tags and `\\*` escapes are escaped once, with no double-escaping.\n- **Cases that must not change:** a title like `\"**t**\"` stays literal, and unmatched `**` stays literal in the alt. Images and emphasis in lists, tables and headings still render as before. A very long run of `*a ` and a deeply nested `[[[…` ran without errors or slowdown.\n- **API use:** custom `renderer.strong` overrides, a standalone `TextRenderer` with no parser set, `Parser.parse(Lexer.lex(...))` and `marked.parseInline` all behave correctly.\n- **Existing tests:** `npm run test:specs` and `npm run test:unit` pass (1945 of 1945 unit tests).\n\nOne oddity, which I believe predates the fix but did not confirm against the old build: a hard line break inside alt text is dropped, so `![a  \\nb](i.png)` gives `alt=\"ab\"`. With `breaks:true`, a soft newline does the same, so `![a\\nb **c**]` gives `alt=\"ab c\"`. This is outside the reported cases.\n\nThe probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. The build rewrote the git-ignored files in `lib/`, and I changed nothing else.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

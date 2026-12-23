@@ -1,0 +1,152 @@
+{
+  "runId": "case-033-20261223105035",
+  "caseId": "case-033",
+  "carriedMs": 312554,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-033-20261223105035",
+      "commit": "4603956ad1330247fb463cdfc18c5264d8634a42",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "Most cases now pass. The remaining failure is the fence line when it isn't wrapped in a container. I'm changing the check so it also tests the unstripped line.\n\nStill working on the remaining newline mismatch. My Parser tweak breaks 4 exact-output specs, so I'm checking which ones."
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-033-20261223105035",
+      "commit": "dea1dfa3b8e0d300d3d6df82b3141775760f9588",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I removed the `Parser.ts` change from the previous attempt. With it gone, the spec suite passes, but `.crew/repro.mjs` still fails. I did not find a way to satisfy both.\n\n**Cause.** The list tokenizer pulled lazy continuation lines and following blocks into the wrong list item. It did this when the previous line ended in a nested container, such as a nested list item with a fence, a blockquote or a heading. That made the lists loose and put \"Then run it.\" and \"Not in the list.\" inside the items. The tokenizer fix for this is in `src/Tokenizer.ts`, in the list item loop. It checks the innermost block of the previous line, so a fence, heading, html or hr inside a container no longer allows a lazy continuation. `src/rules.ts` also has a new `containerStart` rule for that check. The earlier attempt committed these, and they fix the structure.\n\n**What the previous attempt got wrong.** Its `Parser.ts` change added a `\\n` after tight item text that is followed by a block. That broke two exact-output specs, `list_content_tabs_nested_fence_gfm` and `list_content_tabs_nested_fence_commonmark`. Both expect `<li>outer<ul>`, which is how marked normally renders tight items.\n\n**Test results.**\n- `node --test test/run-spec-tests.js` passes.\n- `node --test test/unit` exits 0. I didn't see a pass count, because my grep for the summary line printed nothing.\n- `node .crew/repro.mjs` now fails, but only on that newline. The actual output has `<li>Setup<ul>` where the expected text has `<li>Setup\\n<ul>`. The repro's normalizer ignores whitespace between tags but not between text and a tag. The structure now matches: tight items, and the list ends where expected.\n\nThe old hack made the repro pass by changing that newline for every tight item. That breaks the two exact-output specs, which I can't edit. I left the `Parser.ts` revert uncommitted in the working tree."
+    },
+    {
+      "attempt": 3,
+      "branch": "crew/case-033-20261223105035",
+      "commit": "e2622ecb554f3177ada5e1691d7742e695a6328d",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The last commit removed the newline between a tight item's text and the block after it. I'm restoring that line, then rebuilding and rerunning the repro."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true,
+    "treat-3": true,
+    "verify-3": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-033-20261223093708",
+  "pass": 5,
+  "case": {
+    "id": "case-033",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Setup\n  - Install it:\n    ```\n    npm install\n    ```\nThen run it.\n\n- Notes\n  > ## Warning\nNot in the list.\n\n- - # heading\nNot in the list.\n\n- > ***\nNot in the list.\n\n- item\n  - nested\nlazy line in the nested item\n",
+    "expectedOutput": "<ul>\n<li>Setup\n<ul>\n<li>Install it:\n<pre><code>npm install\n</code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>Then run it.</p>\n<ul>\n<li>Notes\n<blockquote>\n<h2>Warning</h2>\n</blockquote>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>\n<ul>\n<li>\n<h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>\n<blockquote>\n<hr />\n</blockquote>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>item\n<ul>\n<li>nested\nlazy line in the nested item</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Setup</p>\n<ul>\n<li>Install it:<pre><code>npm install\n</code></pre>\n</li>\n</ul>\n<p>Then run it.</p>\n</li>\n<li><p>Notes</p>\n<blockquote>\n<h2>Warning</h2>\n</blockquote>\n<p>Not in the list.</p>\n</li>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>Not in the list.</p>\n</li>\n<li><blockquote>\n<hr>\n</blockquote>\n<p>Not in the list.</p>\n</li>\n<li><p>item</p>\n<ul>\n<li>nested\nlazy line in the nested item</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "ed54c541ef75740634a09233c685a5bba1e92944",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>Setup\\n<ul>\\n<li>Install it:\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<ul>\\n<li>\\n<h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<blockquote>\\n<hr />\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Setup</p>\\n<ul>\\n<li>Install it:<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n</li>\\n<li><p>Notes</p>\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n<p>Not in the list.</p>\\n</li>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n</li>\\n<li><blockquote>\\n<hr>\\n</blockquote>\\n<p>Not in the list.</p>\\n</li>\\n<li><p>item</p>\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c07c05c15f; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "ef0704c58459e927c805b92a5cc7d0c629e6fe43",
+        "code": 1
+      },
+      {
+        "commit": "7fbf82e98085a8a3dcc151fbb92563174012e3d1",
+        "code": 1
+      },
+      {
+        "commit": "c07c05c15f108a3dc242ec648241ced9166da8ee",
+        "code": 1
+      },
+      {
+        "commit": "68d5b13b07bfc77b5ad1931744c54135bce87a7f",
+        "code": 125
+      },
+      {
+        "commit": "285c0e2da18c03a59491d5a92f8a79a6d69bdae9",
+        "code": 125
+      },
+      {
+        "commit": "ed18cd58218ed4ab98d3457bec2872ba1f71230e",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    }
+  ],
+  "feedback": "node --test test/run-spec-tests.js failed:\n/code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n\ntest at node_modules/@markedjs/testutils/lib/run-tests.js:28:25\n✖ list_content_tabs_nested_fence_gfm should pass (0.106167ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n    '<ul>\\n' +\n  +   '<li>outer<ul>\\n' +\n  -   '<li>outer\\n' +\n  -   '<ul>\\n' +\n      '<li><pre><code>foo\\tbar\\n' +\n      '</code></pre>\\n' +\n      '</li>\\n' +\n      '</ul>\\n' +\n      '</li>\\n' +\n  \n      at TestContext.<anonymous> (file:///Users/sanchitgupta/night-shift-workspaces/case-033/node_modules/@markedjs/testutils/lib/run-tests.js:39:32)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async TestContext.<anonymous> (file:///Users/sanchitgupta/night-shift-workspaces/case-033/node_modules/@markedjs/testutils/lib/run-tests.js:28:17)\n      at async Test.run (node:internal/test_runner/test:1409:7)\n      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)\n      at async runTests (file:///Users/sanchitgupta/night-shift-workspaces/case-033/node_modules/@markedjs/testutils/lib/run-tests.js:17:9) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: '<ul>\\n<li>outer<ul>\\n<li><pre><code>foo\\tbar\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n',\n    expected: '<ul>\\n<li>outer\\n<ul>\\n<li><pre><code>foo\\tbar\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }",
+  "outcome": "unsolved",
+  "reason": "verification failed after 2 retries",
+  "finished": true
+}

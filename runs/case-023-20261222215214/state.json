@@ -1,0 +1,118 @@
+{
+  "runId": "case-023-20261222215214",
+  "caseId": "case-023",
+  "carriedMs": 61307,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-023-20261222215214",
+      "commit": "4d266a2e90202640a6bfcf53d0104329875f2eb7",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes. The spec suite passes (2017 tests, 0 failures) and the unit suite passes (244 tests, 0 failures). I didn't run lint or the type check.\n\n**Cause:** Commit 23b1706 made `Renderer.code` skip the trailing newline whenever `text` is empty. But `` ```\\n\\n``` `` (a fence holding one blank line) and `` ```\\n``` `` (a truly empty fence) both produced `text: \"\"`. So the blank-line block lost the `\\n` it should render.\n\n**Fix:** In `Tokenizer.fences` (`src/Tokenizer.ts`), I now use the fence regex's capture group to tell the two cases apart. For a truly empty fence the capture is `undefined`, so `text` stays `\"\"` and no newline is added. For a fence with a blank line the capture is `\"\"`, so `text` becomes `\"\\n\"` and the renderer outputs `<pre><code>\\n</code></pre>`.\n\n**Side effect:** The token's `text` for a fence holding one blank line was `\"\"` before and is now `\"\\n\"`. No existing test checks that."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-023",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\n\n```\n",
+    "expectedOutput": "<pre><code>\n</code></pre>\n",
+    "actualOutput": "<pre><code></code></pre>\n"
+  },
+  "baseCommit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>\\n</code></pre>\\n\"\nactual:   \"<pre><code></code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+    "subject": "fix: do not add a newline to an empty code block (#4073)",
+    "parent": "df575341940389880afde6372ae5aa19bd9eb205",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "95ccf6c186a38e092dfb666d68f70cfcd89c53a5",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "a426c4dd394b67249280a1f581bf10c64d184bf4",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "4d266a2e90202640a6bfcf53d0104329875f2eb7",
+    "branch": "crew/case-023-20261222215214",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 400a1b91..6a915932 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -185,7 +185,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     const cap = this.rules.block.fences.exec(src);\n     if (cap) {\n       const raw = cap[0];\n-      const text = indentCodeCompensation(raw, cap[3] || '', this.rules);\n+      // cap[3] is undefined for a truly empty block and '' when it holds one blank line\n+      const text = cap[3] === undefined ? '' : indentCodeCompensation(raw, cap[3], this.rules) || '\\n';\n \n       return {\n         type: 'code',\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I could not break the fix. The reported input `` ```\\n\\n```\\n `` now gives `<pre><code>\\n</code></pre>\\n`, which matches the expected output.\n\nThe fix is the one change in `src/Tokenizer.ts`. It returns `''` when the fence has no body and falls back to `'\\n'` when the body is a single blank line. I rebuilt with `npm run build:esbuild` and ran `.crew/probe/a.mjs` on 19 inputs, each with `gfm` true and false. The two settings gave identical output.\n\n- **Reported case:** the closing fence with and without a trailing newline, an unclosed fence (`` ```\\n\\n ``), `~~~` fences, an info string (`` ```js ``), and CRLF line endings all give `<pre><code>\\n</code></pre>\\n`, with the class attribute where an info string is present.\n- **Empty fence:** `` ```\\n```\\n `` still gives `<pre><code></code></pre>\\n`, so inputs that used to work are unchanged.\n- **Whitespace-only body:** `` ```\\n  \\n``` `` keeps its spaces (`  \\n`).\n- **Nesting:** the same case inside a blockquote and inside a list item renders correctly, and two such blocks in a row both render correctly.\n- **Non-empty bodies:** `` ```\\na\\n\\n``` `` still gives `a\\n`, and `` ```\\n\\na\\n``` `` still gives `\\na\\n`.\n- **Indented code:** indented code blocks are unaffected.\n\nTwo inputs differ from CommonMark. `` ```\\n\\n\\n``` `` renders one newline where CommonMark would give two, and `` ```\\na\\n\\n``` `` drops the trailing blank line. The fix only touches the `''`/`'\\n'` fallback for an empty or one-blank-line body. I did not run the previous build to confirm these two behaved the same before the fix, so I'm treating them as pre-existing behavior outside this bug.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

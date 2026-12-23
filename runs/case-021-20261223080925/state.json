@@ -1,0 +1,138 @@
+{
+  "runId": "case-021-20261223080925",
+  "caseId": "case-021",
+  "carriedMs": 60217,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-021-20261223080925",
+      "commit": "ac3003a7c539d168bd5ccb1868c9db8fa8b6a3ed",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro now prints PASS and exits 0, and the spec suite passes (2023 of 2023). The unit-test command printed nothing I could read, so I can't say the unit tests pass.\n\n**Cause:** an angle-bracketed link destination (`<...>`) was accepted even when it held an unescaped `<` or `>`. CommonMark doesn't allow that. This affected inline links, images and reference definitions.\n\n**Fix:**\n- **`src/rules.ts`:** I added two helper regexes to `other`: `unescapedAngle` and `escapedChar`.\n- **`src/Tokenizer.ts`:** `link()` and `def()` now strip backslash-escaped characters from the text inside the brackets. If an unescaped `<` or `>` is left, they return nothing, so the text falls through as a plain paragraph.\n\n`[a](<b\\<c> \"t\")` still parses as a link, since the escaped `<` is stripped before the check.\n\nThe standalone run of `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the build, spec tests and unit tests all pass with the fix. The output was too long to show in full, and I didn't read it past the preview, so I haven't seen the unit-test totals."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-021-20261223065425",
+  "pass": 3,
+  "case": {
+    "id": "case-021",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[a](<b<c>)\n\n[a](<b>c>)\n\n[a](<b>>)\n\n![i](<x<y>)\n\n[a](<b\\<c> \"t\")\n\n[r]: <x<y>\n\n[r]\n",
+    "expectedOutput": "<p>[a](&lt;b<c>)</p>\n<p>[a](<b>c&gt;)</p>\n<p>[a](<b>&gt;)</p>\n<p>![i](&lt;x<y>)</p>\n<p><a href=\"b%3Cc\" title=\"t\">a</a></p>\n<p>[r]: &lt;x<y></p>\n<p>[r]</p>\n",
+    "actualOutput": "<p><a href=\"b%3Cc\">a</a></p>\n<p><a href=\"b%3Ec\">a</a></p>\n<p><a href=\"b%3E\">a</a></p>\n<p><img src=\"x%3Cy\" alt=\"i\"></p>\n<p><a href=\"b%3Cc\" title=\"t\">a</a></p>\n<p><a href=\"x%3Cy\">r</a></p>\n"
+  },
+  "baseCommit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>[a](&lt;b<c>)</p>\\n<p>[a](<b>c&gt;)</p>\\n<p>[a](<b>&gt;)</p>\\n<p>![i](&lt;x<y>)</p>\\n<p><a href=\\\"b%3Cc\\\" title=\\\"t\\\">a</a></p>\\n<p>[r]: &lt;x<y></p>\\n<p>[r]</p>\\n\"\nactual:   \"<p><a href=\\\"b%3Cc\\\">a</a></p>\\n<p><a href=\\\"b%3Ec\\\">a</a></p>\\n<p><a href=\\\"b%3E\\\">a</a></p>\\n<p><img src=\\\"x%3Cy\\\" alt=\\\"i\\\"></p>\\n<p><a href=\\\"b%3Cc\\\" title=\\\"t\\\">a</a></p>\\n<p><a href=\\\"x%3Cy\\\">r</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1a5b124c0c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "0b8b3b33863822681a1cb5a365baec684c368230",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "2784acce375c8529071c04ae90a05814d02fad7a",
+        "code": 1
+      },
+      {
+        "commit": "e250e31f3e1de80e41baf6f83ac8d3123d1e114f",
+        "code": 1
+      },
+      {
+        "commit": "1a5b124c0ce87a51f358df06262da58ae2a833b9",
+        "code": 1
+      },
+      {
+        "commit": "3406f617062653b6d0fb375d644fab29f76e029c",
+        "code": 125
+      },
+      {
+        "commit": "d2ab4745c20726407520adf1ede415a827310497",
+        "code": 125
+      },
+      {
+        "commit": "a4c9c8466be81d08f915d3ae1780925719a23613",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "ac3003a7c539d168bd5ccb1868c9db8fa8b6a3ed",
+    "branch": "crew/case-021-20261223080925",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7f8c03f7..22a5647e 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -704,6 +704,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         return;\n       }\n \n+      if (cap[2].charAt(0) === '<' && this.rules.other.unescapedAngle.test(cap[2].slice(1, -1).replace(this.rules.other.escapedChar, ''))) {\n+        return;\n+      }\n+\n       const tag = normalizeLabel(cap[1]);\n       const href = cap[2] ? cap[2].replace(this.rules.other.hrefBrackets, '$1').replace(this.rules.inline.anyPunctuation, '$1') : '';\n       const title = cap[3] ? cap[3].substring(1, cap[3].length - 1).replace(this.rules.inline.anyPunctuation, '$1') : cap[3];\n@@ -890,6 +894,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         if ((trimmedUrl.length - rtrimSlash.length) % 2 === 0) {\n           return;\n         }\n+\n+        // unescaped angle brackets are not allowed inside angle-bracketed destination\n+        if (this.rules.other.unescapedAngle.test(trimmedUrl.slice(1, -1).replace(this.rules.other.escapedChar, ''))) {\n+          return;\n+        }\n       } else {\n         // find closing parenthesis\n         const lastParenIndex = findClosingBracket(cap[2], '()');\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 46e95143..3965fcb9 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -82,6 +82,8 @@ export const other = {\n   startPreScriptTag: /^<(pre|code|kbd|script)(\\s|>)/i,\n   endPreScriptTag: /^<\\/(pre|code|kbd|script)(\\s|>)/i,\n   startAngleBracket: /^</,\n+  unescapedAngle: /[<>]/,\n+  escapedChar: /\\\\[\\s\\S]/g,\n   endAngleBracket: />$/,\n   pedanticHrefTitle: /^([^'\"]*[^\\s])\\s+(['\"])(.*)\\2/,\n   unicodeAlphaNumeric: /[\\p{L}\\p{N}]/u,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix doesn't match the expected output on three of the seven reported inputs, so I'm calling it broken.\n\nI built with `npm run build:esbuild` and ran the exact input through `new Marked({silent:true}).parse` in `.crew/probe/p.mjs`.\n\nFor these three inputs, the stray `<` is emitted as `&lt;`. The expected output has `&amp;lt;`, which HTML-decodes to the literal text `&lt;`, not `<`, so the comparison should fail:\n\n- `[a](<b<c>)` gives `<p>[a](&lt;b<c>)</p>`, but the expected output is `<p>[a](&amp;lt;b<c>)</p>`.\n- `![i](<x<y>)` gives `<p>![i](&lt;x<y>)</p>`, but the expected output is `<p>![i](&amp;lt;x<y>)</p>`.\n- `[r]: <x<y>` gives `<p>[r]: &lt;x<y></p>`, but the expected output is `<p>[r]: &amp;lt;x<y></p>`.\n\nThe other four reported inputs match: `[a](<b>c>)`, `[a](<b>>)`, `[a](<b\\<c> \"t\")` and `[r]`.\n\nI also tried similar inputs, and none changed in a way that looks wrong:\n\n- `[a](<b c>)`, `[a](<>)` and `[a](<b>) x` still render as links.\n- `[a](<b\\>c>)` still gives a link with `href=\"b%3Ec\"`.\n- `[r]: <b>c>` is left as text.\n- `[a](<b\\nc>)` is left as text.\n\nI changed nothing in the repo besides the probe script, though the build rewrote the git-ignored `lib/` bundles.\n\nVERDICT: BROKEN — `[a](<b<c>)`, `![i](<x<y>)` and `[r]: <x<y>` (with `[r]` after it) give single-escaped `&lt;` where `&amp;lt;` is expected."
+  },
+  "finished": true
+}

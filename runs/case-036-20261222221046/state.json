@@ -1,0 +1,134 @@
+{
+  "runId": "case-036-20261222221046",
+  "caseId": "case-036",
+  "carriedMs": 41843,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-036-20261222221046",
+      "commit": "3266960c68e4645cdff256d57ce9affdb3246177",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Reference definitions could be matched across a blank line, so `[foo\\n\\nbar]: /url` was swallowed as a definition. The fix is in `src/rules.ts`: the block-level definition label regex (`_blockLabel`) now rejects a blank line inside the label. A single newline is still allowed, so `[baz\\nqux]: /url` still works.\n\n`node .crew/repro.mjs` now prints PASS and exits 0 after `npm run build:esbuild`. The spec suite and the unit tests both pass (1973 pass, 0 fail). I didn't run `npm run test:recheck` on the changed regex or `npm run lint`.\n\nThe fix works, and the standalone check now confirms it. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0.\n\nThe cause was the block-level definition label regex in `src/rules.ts` (`_blockLabel`). It accepted blank lines inside a label, so `[foo\\n\\nbar]: /url` was swallowed as a link reference definition. The label now rejects a blank line. A single newline is still allowed, so `[baz\\nqux]: /url` still works.\n\nI didn't run `npm run test:recheck` on the changed regex or `npm run lint`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-036",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[foo\n\nbar]: /url\n\n[foo\n\nbar]\n\n[baz\nqux]: /url\n\n[baz\nqux]\n",
+    "expectedOutput": "<p>[foo</p>\n\n<p>bar]: /url</p>\n\n<p>[foo</p>\n\n<p>bar]</p>\n\n<p><a href=\"/url\">baz\nqux</a></p>\n",
+    "actualOutput": "<p>[foo</p>\n<p>bar]</p>\n<p><a href=\"/url\">baz\nqux</a></p>\n"
+  },
+  "baseCommit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>[foo</p>\\n\\n<p>bar]: /url</p>\\n\\n<p>[foo</p>\\n\\n<p>bar]</p>\\n\\n<p><a href=\\\"/url\\\">baz\\nqux</a></p>\\n\"\nactual:   \"<p>[foo</p>\\n<p>bar]</p>\\n<p><a href=\\\"/url\\\">baz\\nqux</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1711dbb573; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "c1e6ca1b7f06a61f94f27bef606b4f0a5f7a240b",
+        "code": 1
+      },
+      {
+        "commit": "4b7b5b2d1e05d24c85ac2c2fa96bbfe6952e6770",
+        "code": 1
+      },
+      {
+        "commit": "cead8de96f2ee32d79e1de187bd099929f7409a8",
+        "code": 1
+      },
+      {
+        "commit": "eee05c6e6c81fccaae226d4cfa74b29c8d52a999",
+        "code": 1
+      },
+      {
+        "commit": "1711dbb573a5df9d0f4932f40b675ddfa9ddcd30",
+        "code": 1
+      },
+      {
+        "commit": "0a3b2569fa7e7bcb973d4dcddd672a10857054cd",
+        "code": 125
+      },
+      {
+        "commit": "26e2942889790609d3a9ce7816a5c3535765dcc6",
+        "code": 125
+      },
+      {
+        "commit": "a21f3480ed660cd9c9598191e830e21f03319cda",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3266960c68e4645cdff256d57ce9affdb3246177",
+    "branch": "crew/case-036-20261222221046",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 5086d19a..07e7dc32 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -148,7 +148,7 @@ const lheadingGfm = edit(lheadingCore)\n   .getRegex();\n const _paragraph = /^([^\\n]+(?:\\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \\t]+\\n)[^\\n]+)*)/;\n const blockText = /^[^\\n]+/;\n-const _blockLabel = /(?!\\s*\\])(?:\\\\[\\s\\S]|[^\\[\\]\\\\])+/;\n+const _blockLabel = /(?!\\s*\\])(?:\\\\[\\s\\S]|[^\\[\\]\\\\\\n]|\\n(?![ \\t]*\\n))+/;\n const def = edit(/^ {0,3}\\[(label)\\]: *(?:\\n[ \\t]*)?([^<\\s][^\\s]*|<.*?>)(?:(?: +(?:\\n[ \\t]*)?| *\\n[ \\t]*)(title))? *(?:\\n+|$)/)\n   .replace('label', _blockLabel)\n   // An escaped delimiter is part of the title, so a backslash must consume the\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds on every input I tried. Each output was correct against CommonMark.\n\nI rebuilt with `npm run build:esbuild` and ran 16 inputs through `new Marked({silent:true}).parse()`. The script is `.crew/probe/a.mjs`.\n\n- **Reported input:** the output now has `<p>bar]: /url</p>` in place of the dropped definition, and `[baz\\nqux]: /url` still resolves as a link.\n- **Plain definitions:** these still work, including the title on the next line, a multi-line title, and the URL on the line after `[foo]:`.\n- **Definition-like text across a blank line:** a blank line between `[foo]:` and the URL, or inside a title, gives plain paragraphs and no link, as it should.\n- **Mixed cases:**\n  - A real definition after a broken one still resolves.\n  - A real definition before a broken one still resolves.\n  - A broken definition followed by `[c]: /v` on the next line turns both lines into paragraph text, which matches CommonMark.\n  - A whitespace-only line inside the label also splits it.\n  - Two blank lines inside the label also split it.\n- **Containers:** the same split happens correctly inside list items and blockquotes.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

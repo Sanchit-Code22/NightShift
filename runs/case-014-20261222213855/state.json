@@ -1,0 +1,136 @@
+{
+  "runId": "case-014-20261222213855",
+  "caseId": "case-014",
+  "carriedMs": 227132,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-014-20261222213855",
+      "commit": "1bc9e78175897d7ee53c169289b734fd7db0f989",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now exits 0 (`PASS: output is as expected`). The spec tests (2051 pass, 0 fail) and unit tests pass. ESLint and `tsc --noEmit` are clean.\n\n**Cause:** the fenced-code indent compensation had three faults.\n- Its regex (`indentCodeCompensation` in `src/rules.ts`) only recognized a literal three-backtick fence. `~~~` and `````` ```` `````` fences got no indent removal, or the wrong amount.\n- It used `\\s` for indentation, so non-ASCII whitespace at the start of a line (NBSP and EN SPACE in the input) was stripped. That whitespace is content and has to stay.\n- It stripped a line's whole indent when the line was indented less than the fence. A line like `\" print(2)\"` should lose only the spaces it has, and a tab should count as columns, not as one character.\n\n**Fix:**\n- In `src/rules.ts`, the regex is now `/^( +)(?:`{3,}|~{3,})/`, so it matches any fence length and either fence character.\n- In `src/Tokenizer.ts`, `indentCodeCompensation` now removes up to the fence's indent in columns from leading ASCII spaces and tabs only. It uses `leadingSpaceTab`, so other Unicode whitespace is left alone.\n  - A tab counts to the next 4-column stop, and any leftover columns stay as spaces. That gives `\\tx` → `  x`.\n  - Inside a blockquote the tab's start column isn't known, so a tab counts as the whole indent. That gives `> \\tx` → `x`. `fences()` passes `this.lexer.state.inBlockquote` for this."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-014",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "  ~~~\n  print(1)\n print(2)\n    print(3)\n  ~~~\n\n  ~~~\n literal\n  literal\n  x\tkept\n\tx\n  ~~~\n\n  ````\n  print(1)\n print(2)\n    print(3)\n  ````\n\n  ````\n literal\n  literal\n  x\tkept\n\tx\n  ````\n\n>   ```\n> \tx\n>   ```\n\n   ~~~~txt\n   unclosed\n  less\n",
+    "expectedOutput": "<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code> literal\n literal\nx\tkept\n  x\n</code></pre>\n<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code> literal\n literal\nx\tkept\n  x\n</code></pre>\n<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<pre><code class=\"language-txt\">unclosed\nless\n</code></pre>\n",
+    "actualOutput": "<pre><code>  print(1)\n print(2)\n    print(3)\n</code></pre>\n<pre><code> literal\n  literal\n  x\tkept\n\tx\n</code></pre>\n<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code>literal\nliteral\nx\tkept\nx\n</code></pre>\n<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<pre><code class=\"language-txt\">   unclosed\n  less\n</code></pre>\n"
+  },
+  "baseCommit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>print(1)\\nprint(2)\\n  print(3)\\n</code></pre>\\n<pre><code> literal\\n literal\\nx\\tkept\\n  x\\n</code></pre>\\n<pre><code>print(1)\\nprint(2)\\n  print(3)\\n</code></pre>\\n<pre><code> literal\\n literal\\nx\\tkept\\n  x\\n</code></pre>\\n<blockquote>\\n<pre><code>x\\n</code></pre>\\n</blockquote>\\n<pre><code class=\\\"language-txt\\\">unclosed\\nless\\n</code></pre>\\n\"\nactual:   \"<pre><code>  print(1)\\n print(2)\\n    print(3)\\n</code></pre>\\n<pre><code> literal\\n  literal\\n  x\\tkept\\n\\tx\\n</code></pre>\\n<pre><code>print(1)\\nprint(2)\\n  print(3)\\n</code></pre>\\n<pre><code>literal\\nliteral\\nx\\tkept\\nx\\n</code></pre>\\n<blockquote>\\n<pre><code>x\\n</code></pre>\\n</blockquote>\\n<pre><code class=\\\"language-txt\\\">   unclosed\\n  less\\n</code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 5e03369db4; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5c0869f8ab352219eef03202b31a2fba6d957efc",
+        "code": 1
+      },
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "c57230757e32a2b27c4bc75b1274b25e379fd465",
+        "code": 1
+      },
+      {
+        "commit": "6c2a5ab48d475d66adb19d2909929a6447130c52",
+        "code": 1
+      },
+      {
+        "commit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "c2facac8d455c87034f82639c900242de288aca0",
+        "code": 1
+      },
+      {
+        "commit": "5e03369db4107dc0c344fc84516c24a115b13b7e",
+        "code": 1
+      },
+      {
+        "commit": "d410aa705cb517fba17469628760a70343080d91",
+        "code": 125
+      },
+      {
+        "commit": "e086dac7d65362eb9e01ccaa8c02bc1abf35799c",
+        "code": 125
+      },
+      {
+        "commit": "38403c01e49bf6fb518f1cfb83c4d99ed4b0f2d6",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "1bc9e78175897d7ee53c169289b734fd7db0f989",
+    "branch": "crew/case-014-20261222213855",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex f9d134eb..4086ef3b 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -81,28 +81,46 @@ function outputLink(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, ra\n   };\n }\n \n-function indentCodeCompensation(raw: string, text: string, rules: Rules) {\n+function indentCodeCompensation(raw: string, text: string, rules: Rules, inQuote: boolean) {\n   const matchIndentToCode = raw.match(rules.other.indentCodeCompensation);\n \n   if (matchIndentToCode === null) {\n     return text;\n   }\n \n-  const indentToCode = matchIndentToCode[1];\n+  const indentToCode = matchIndentToCode[1].length;\n \n   return text\n     .split('\\n')\n     .map(node => {\n-      const matchIndentInNode = node.match(rules.other.beginningSpace);\n+      // Only ASCII spaces and tabs are indentation; other Unicode whitespace is content.\n+      const matchIndentInNode = node.match(rules.other.leadingSpaceTab);\n       if (matchIndentInNode === null) {\n         return node;\n       }\n \n-      const [indentInNode] = matchIndentInNode;\n-\n-      // Up to the fence's own indentation is removed from each line, so a line\n-      // indented less than the fence loses whatever indentation it has.\n-      return node.slice(Math.min(indentInNode.length, indentToCode.length));\n+      // Remove up to the fence's indentation, counting a tab as the next multiple of 4 columns.\n+      // Inside a block quote the tab's start column is unknown, so a tab counts as one character.\n+      const indentInNode = matchIndentInNode[0];\n+      let col = 0;\n+      let i = 0;\n+      while (i < indentInNode.length && col < indentToCode) {\n+        if (indentInNode[i] === '\\t') {\n+          if (inQuote) {\n+            col = indentToCode;\n+          } else {\n+            const width = 4 - (col % 4);\n+            if (col + width > indentToCode) {\n+              return ' '.repeat(col + width - indentToCode) + node.slice(i + 1);\n+            }\n+            col += width;\n+          }\n+        } else {\n+          col++;\n+        }\n+        i++;\n+      }\n+      return node.slice(i);\n     })\n     .join('\\n');\n }\n@@ -186,7 +204,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     const cap = this.rules.block.fences.exec(src);\n     if (cap) {\n       const raw = cap[0];\n-      let text = indentCodeCompensation(raw, cap[3] || '', this.rules);\n+      let text = indentCodeCompensation(raw, cap[3] || '', this.rules, this.lexer.state.inBlockquote);\n       // The fence pattern consumes the final content newline outside the capture.\n       // Keep it when the captured content ends in a blank line.\n       if (cap[3] !== undefined && (text === '' || text.endsWith('\\n'))) {\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 41379da6..5b207a80 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -47,7 +47,7 @@ export const other = {\n   codeRemoveIndent: /^(?: {0,3}\\t| {1,4})/gm,\n   listInterruptsParagraph: /^ {0,3}(?:[*+-]|1[.)])[ \\t]+[^ \\t\\n]/,\n   outputLinkReplace: /\\\\([\\[\\]])/g,\n-  indentCodeCompensation: /^(\\s+)(?:```)/,\n+  indentCodeCompensation: /^( +)(?:`{3,}|~{3,})/,\n   beginningSpace: /^\\s+/,\n   endingHash: /#$/,\n   startingSpaceChar: /^ /,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I couldn't break it with the inputs I tried.\n\nMy reconstruction of the original input does not match the expected output exactly, but I think that is a problem with my reconstruction, not with the fix:\n- **Trailing blank line:** I appended an extra blank line after `less`, and that made the last block end with an extra `\\n`. Without it, the `~~~~txt` block gave `unclosed\\nless\\n`, as expected.\n- **Second block:** the expected `\" literal\"` lines (one leading space kept) can't come from a fence indented 2 with content lines of 1 and 2 spaces. That would strip both lines down to `literal`, which is what marked produced. With a fence indented 2 and content lines of 3 and 4 spaces, marked gave the expected ` literal\\n  literal\\nx\\tkept\\n  x`. So the displayed whitespace in the task is probably not the real input.\n\nVariants I ran, all with the expected results:\n- Fence indents of 1 to 3 spaces, with `~~~`, backtick and four-backtick fences.\n- Indented, shallower and deeper content lines.\n- Blank lines inside a fence.\n- A tab in the middle of a line (`x\\tkept`).\n- A tab-only indent (`\\tx` under a 2-space fence gave `  x`).\n- CRLF line endings.\n- Fences inside a blockquote and inside a list item.\n- A 4-space-indented \"fence\", which stays an indented code block.\n- An unclosed fence with an info string.\n- A closing fence that is longer than the opening one.\n\nThe one case I'm unsure of is a fence indented 1 with a content line `\" \\tx\"`. It gave `\\tx`, keeping the tab. Strict CommonMark would expand the tab and give `   x`. This is a tab edge case outside the reported input, and I'd treat it as minor.\n\nProbe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. Rebuilding with `npm run build:esbuild` rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

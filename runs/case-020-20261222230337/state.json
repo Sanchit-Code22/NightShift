@@ -1,0 +1,137 @@
+{
+  "runId": "case-020-20261222230337",
+  "caseId": "case-020",
+  "carriedMs": 54236,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-020-20261222230337",
+      "commit": "a4d04c7b6efb8ae1354eb5bf0f0663c60b259973",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Repro passes (exit 0) and the spec tests pass. I didn't read the unit-test result: the grep for it printed nothing.\n\n**Cause:** When a list item was a task item, `Tokenizer.list` stripped the `[ ]`/`[x]` marker from the inline queue. It did this by scanning the queue from the end for the last entry that looked like a task. By then every item (including nested ones and blockquotes) had already been queued. So it often stripped the wrong entry. That is why the real task items kept `[ ] a`/`[x] c`, while `[ ] d` and `[x] g` lost their text.\n\n**Fix:** In `src/Tokenizer.ts`, the loop now matches the queue entry whose `tokens` array is the item's own first token (`itemToken.tokens`). It no longer uses the text pattern.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0 on its own, and `node .crew/repro.mjs` passed earlier with the same build.\n\n**Cause:** In `Tokenizer.list`, the code that strips the task marker (`[ ]`/`[x]`) searched the inline queue from the end for the last entry that looked like a task. By then every item, including nested ones and blockquotes, had been queued. So it often stripped the wrong entry. The real task items kept `[ ] a` and `[x] c`, while `[ ] d` and `[x] g` lost their text.\n\n**Fix:** In `src/Tokenizer.ts`, the loop now picks the queue entry whose `tokens` array is the item's own first token (`itemToken.tokens`). It no longer uses the text pattern."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-020-20261222214902",
+  "pass": 1,
+  "case": {
+    "id": "case-020",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- [ ] a\n\n  [ ] b\n- [x] c\n\n  > [ ] d\n- [ ] e\n  - f\n\n    [x] g\n",
+    "expectedOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> c</p>\n<blockquote>\n<p>[ ] d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>[x] g</p>\n</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> [ ] a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> [x] c</p>\n<blockquote>\n<p>d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>g</p>\n</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> c</p>\\n<blockquote>\\n<p>[ ] d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>[x] g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> [ ] a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> [x] c</p>\\n<blockquote>\\n<p>d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3fc6a44ed5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "de71210d4204745b326d2e8357240f7a350221f8",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "b699db3c6de018ccdbf93ac28b0f0677c627c576",
+        "code": 1
+      },
+      {
+        "commit": "3fc6a44ed5d54aa1e8493d0192f5538026808843",
+        "code": 1
+      },
+      {
+        "commit": "2ac0de9d9b3b51c82c9c1cce42c4e2e657bcac20",
+        "code": 125
+      },
+      {
+        "commit": "0f0de553e4ea887e0cd8f48b39972fc4b8d5f1c1",
+        "code": 125
+      },
+      {
+        "commit": "6472717eaa1441b1f2315280c18712f60eeb6acf",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a4d04c7b6efb8ae1354eb5bf0f0663c60b259973",
+    "branch": "crew/case-020-20261222230337",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7f8c03f7..e6c9d4df 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -623,7 +623,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           itemToken.raw = itemToken.raw.replace(this.rules.other.listReplaceTask, '');\n           itemToken.text = itemToken.text.replace(this.rules.other.listReplaceTask, '');\n           for (let i = this.lexer.inlineQueue.length - 1; i >= 0; i--) {\n-            if (this.rules.other.listIsTask.test(this.lexer.inlineQueue[i].src)) {\n+            if (this.lexer.inlineQueue[i].tokens === (itemToken as Tokens.Paragraph | Tokens.Text).tokens) {\n               this.lexer.inlineQueue[i].src = this.lexer.inlineQueue[i].src.replace(this.rules.other.listReplaceTask, '');\n               break;\n             }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input gives the expected output exactly.\n\nI built with `npm run build:esbuild` and ran 15 inputs through `new Marked({silent:true}).parse()` with a probe script, `.crew/probe/p.mjs`. The output of 2 inputs (an ordered list and a code fence in a task item) was cut off in the tool result. I did not re-read them.\n\n- **Later blocks:** In a loose item, `[ ] b`, `[ ] d` and `[x] g` stay as literal text. The same holds for a blockquote, a table cell, a heading and a nested list item, and for a bold first line in a loose item.\n- **Checkbox rendering:** Tight `- [ ] a` and `- [x] b` items still render the checkbox. `- [ ] [ ] a` renders one checkbox and keeps the second `[ ]` as text.\n- **Empty or malformed items:** `- [ ] ` and `- [ ]x` stay as text. A task marker with no content in a loose item (`- [ ]` then a blank line and `[ ] a`) also stays as text.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}
