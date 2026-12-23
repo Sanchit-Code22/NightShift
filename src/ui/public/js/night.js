@@ -132,8 +132,11 @@ export function wentWrong(details, runs) {
 const oneLine = (text, max) => {
   const line = String(text ?? '')
     .replace(/^[ \t]*(?:[#>][ \t]*)+/gm, '')
-    .replace(/(\*+|`+)(?=\S)(.+?)(?<=\S)\1/g, '$2')
-    .replace(/(?<![\w])(_+)(?=\S)(.+?)(?<=\S)\1(?![\w])/g, '$2')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/(^|[^\w])__([^_\n]+)__(?![\w])/g, '$1$2')
+    .replace(/(^|[^\w])_([^_\n]+)_(?![\w])/g, '$1$2')
     .replace(/\s+/g, ' ')
     .trim();
   return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
