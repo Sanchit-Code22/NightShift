@@ -1,0 +1,140 @@
+{
+  "runId": "case-001-20261223113917",
+  "caseId": "case-001",
+  "carriedMs": 389108,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-001-20261223113917",
+      "commit": "e55623a66b40128e9e6ff5fdee8697244d52fa8b",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro still fails, so the bug is only partly fixed. No commit was requested, so I made none, and I left `.crew/cmp.mjs` in place as a scratch file. Two files are modified: `src/rules.ts` and `src/Tokenizer.ts`. `npm run test:specs` passes (2249 of 2249). I did not run the unit tests, lint, types or recheck.\n\n**Cause:** GFM table delimiter rows only allowed spaces. A tab around the cells (`|\\t:---\\t|…`) stopped the row from being recognized, so those tables came out as paragraphs or headings.\n\n**Changes so far:**\n- `src/rules.ts`:\n  - The delimiter regex (`gfmTableHeader`) and the align checks (`tableAlignChars`, `tableAlignLeft`/`Center`/`Right`) now accept tabs around cells. A lone `-` cell touching a tab is still excluded.\n  - The setext-heading regex (`lheading`) now sees tab-padded delimiter rows as a table, so they interrupt it.\n  - I added a `listTableDelimiter` regex, used by the Tokenizer change below.\n- `src/Tokenizer.ts`: in `list`, a lazy continuation line that looks like a delimiter row is now indented 4 spaces, so it stays paragraph text instead of becoming a table. When a nested list or blockquote holds the paragraph, the line is left unindented so the inner list handles it.\n\n**Still failing:** the repro differs from the expected output by about 324 lines of `diff`. All the top-level table cases (the first 85 lines) now match. The remaining mismatches are the list and blockquote lazy-line cases, such as `- - A | B\\n--\\t| -`. The last Tokenizer edit, which skips the padding for nested blocks, was built but I had no time to check it case by case.\n\nThe bug is only partly fixed: `node .crew/repro.mjs` still exits 1. I made no commit, since the task didn't ask for one.\n\nThe check you asked for passed: `npm run build:esbuild && timeout 80 npm run test:specs` exited 0, and the earlier run showed 2249 of 2249 passing. I did not run the unit tests, lint, types or recheck.\n\n**Cause:** GFM table delimiter rows only allowed spaces. A tab around the cells (`|\\t"
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-001-20261223113917",
+      "commit": "4e7c1950008c45c7b26293d480644ea554abbde2",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "put_tokens\":45140,\"gate_input_tokens\":42766,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":45140,\"actual_context_utilization_millionths\":47287,\"estimated_usd_micros\":41322,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\",\"provider_tool_items_raw\":1,\"provider_tool_calls_effective\":1},{\"process_scope_id\":\"cde5679383064a2538a26db1a5bf5b02\",\"sequence\":6,\"logical_request_sequence\":6,\"attempt\":1,\"lane\":\"memory_extraction\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-haiku-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"requested_service_tier\":\"standard\",\"dispatch_evidence\":\"transport_dispatch\",\"settlement\":\"settled\",\"usage_authority\":\"unavailable\",\"usage_unavailable_reason\":\"attempt_not_accepted\",\"estimated_input_tokens\":9112,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"user override\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":2048,\"estimated_context_utilization_millionths\":11160,\"cost_unavailable_reason\":\"pricing_unavailable\",\"service_tier\":\"standard\",\"service_tier_source\":\"requested\"}],\"unpriced_provider_cost_exposure_usd_micros\":2846,\"unpriced_provider_cost_exposure_attempts\":1}},\"provider\":\"claude_code\",\"configured_model\":\"claude-sonnet-5-5\",\"model_steps\":5,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request\"}"
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-001-20261222222621",
+  "pass": 1,
+  "case": {
+    "id": "case-001",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "gfm": true,
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "| Left | Center | Right |\n|\t:---\t|\t:---:\t|\t---:\t|\t\n| A | B | C |\n\nFirst | Last\n:---\t|\t---:\t\nD | E\n\n| A | B |\n\t| :---: | ---: |\n| C | D |\n\n| E | F |\n| :--\t-: | ---: |\n| G | H |\n\n| I | J |\n| :---: | ---: |\n| K | L |\n\nfoo\n| A | B |\n|\t---\t|\t---\t|\n===\n\na\n-\t| \n\n|\t\n--\n\nfoo\n|\t\n-\n\n|\t-\n--\n\nA | B\n--\t| -\n\nA | B\n--\t|\n===\n\na\n|--|--|\n|\t-\t|-|\n\n1. A | B\n--\t| -\n2. A | B\n   --\t| -\n\n- - A | B\n--\t| -\n- -\tA | B\n--\t| -\n\n1. 1.\tA | B\n--\t| -\n2. - A | B\n  --\t| -\n3. - A | B\n     --\t| -\n\n- 1.\tA | B\n      --\t| -\n\n> - A | B\n  --\t| -\n> - X | Y\n>   --\t| -\n\n1. - foo\n     A | B\n  --\t| -\n\n- - - foo\n      A | B\n  --\t| -\n\n> 1. - foo\n>      A | B\n  --\t| -\n\n- 1.\tfoo\n      A | B\n      --\t| -\n\n***\n\n- 1. foo\n  2.\tA | B\n      --\t| -\n  3.\tX | Y\n        --\t| -\n\n***\n\n- ```\n  1.\tA | B\n      --\t| -\n  ```\n\n***\n\n- -\tfoo\n\n      A | B\n  --\t| -\n\n***\n\n1. - ```\n     code\n     ```\n\n   A | B\n  --\t| -\n\n***\n\n1. > foo\n\n      A | B\n  --\t| -\n\n***\n\n1. 10. foo\n\n     A | B\n  --\t| -\n\n***\n\n1. - foo\n   # heading\n   A | B\n  --\t| -\n\n***\n\n1. - foo\n   ---\n   A | B\n  --\t| -\n\n***\n\n1. -     A | B\n  --\t| -\n\n***\n\n1. >     A | B\n  --\t| -\n\n***\n\n- > 1.\tA | B\n  >     -- | -\n\n  X | Y\n  -- | -\n\n***\n\n> first\nA | B\n--\t| -\n\n***\n\n> first\n> A | B\n> --\t| -\n\n***\n\n- > > 1.\tA | B\n  > >     --\t| -\n\n***\n\n- 1.\tfoo\n      A | B\n        --\t| -\n\n***\n\n- A | B\n--\t| -\n\n  A | B\n  --\t| -\n\n***\n\n1. - ~~~\n     code\n     ~~~\n\n       A | B\n  --\t| -\n\n***\n\n1. -     code\n         more\n       A | B\n  --\t| -\n\n***\n\n- - # heading\n      A | B\n--\t| -\n\n***\n\n- A | B\n--\t| -\n  ===\n\n***\n\n- A | B\n--\t| -\n  ---\n\n***\n\n- foo\n  A | B\n--\t| -\n  ===\n\n***\n\n- A | B\n-- | -\n  ===\n\n***\n\n> A | B\n-- | -\nmore\n\n***\n\n> A | B\n--\t| -\nmore\n\n***\n\n> A | B\n-- | -\n> more\n\n***\n\n> A | B\n--\t| -\n> C | D\n> --\t| -\n\n***\n\n1. - <div>\n       A | B</div>\n  --\t| -\n\n***\n\n1. - ```\n     A | B\n  --\t| -\n\n***\n\n- 1. - > 1.\tA | B\n       >    --\t| -\n\n***\n\n-\n     > foo\n  >\n  > 1.\tA | B\n  >     --\t| -\n\n***\n\n- >\t1.\tA | B\n  >     -- | -\n\n***\n\n-\n     > 1. old\n  >\n  > 1.\tA | B\n  >     --\t| -\n\n***\n\n- > A | B\n       --\t| -\n  > more\n\n***\n\nhere\n     a\n--\t| -\n\n***\n\nfirst\n    A | B\n--\t| -\n\n***\n\n- -\tfoo\nA | B\n          --\t| -\n\n***\n\n- first\n      # A | B\n  -- | -\n\n***\n\n- first\n      > A | B\n  -- | -\n\n***\n\n- first\n      - A | B\n  -- | -\n\n***\n\n- first\n      <div></div> | B\n  -- | -\n\n***\n\n- first\n      ~~~ A | B\n  -- | -\n\n***\n\n1. > >\tfoo\n   >  > 1.\tA | B\n   >  >     -- | -\n\n***\n\n1. > 1.\tfoo\n   >     bar\n   baz\n   > 2.\tA | B\n   >    -- | -\n\n***\n\n1. > > foo\n   > bar\n   > ==\n   >  > 1.\tA | B\n   >  >     -- | -\n\n***\n\n1. > 1. foo\n    -- | -\n   > 2.\tA | B\n   >    --\t| -\n",
+    "expectedOutput": "<table>\n<thead>\n<tr>\n<th align=\"left\">Left</th>\n<th align=\"center\">Center</th>\n<th align=\"right\">Right</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"left\">A</td>\n<td align=\"center\">B</td>\n<td align=\"right\">C</td>\n</tr>\n</tbody></table>\n<table>\n<thead>\n<tr>\n<th align=\"left\">First</th>\n<th align=\"right\">Last</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"left\">D</td>\n<td align=\"right\">E</td>\n</tr>\n</tbody></table>\n<p>| A | B |\n| :---: | ---: |\n| C | D |</p>\n<p>| E | F |\n| :--\t-: | ---: |\n| G | H |</p>\n<p>| I | J |\n| :---: | ---: |\n| K | L |</p>\n<p>foo</p>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>===</td>\n<td></td>\n</tr>\n</tbody></table>\n<p>a</p>\n<ul>\n<li>|</li>\n</ul>\n<h2>|</h2>\n<h2>foo\n|</h2>\n<h2>|\t-</h2>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n<h1>A | B\n--\t|</h1>\n<p>a\n|--|--|\n|\t-\t|-|</p>\n<ol>\n<li>A | B\n--\t| -</li>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n<ul>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n<ol>\n<li><ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</li>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n<li><ul>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n</li>\n</ol>\n<ul>\n<li><ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</li>\n</ul>\n<blockquote>\n<ul>\n<li>A | B\n--\t| -</li>\n<li><table>\n<thead>\n<tr>\n<th>X</th>\n<th>Y</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n</blockquote>\n<ol>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ol>\n<ul>\n<li><ul>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n<blockquote>\n<ol>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ol>\n</blockquote>\n<ul>\n<li><ol>\n<li>foo\nA | B\n--\t| -</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><ol>\n<li>foo</li>\n<li>A | B\n--\t| -</li>\n<li><table>\n<thead>\n<tr>\n<th>X</th>\n<th>Y</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><pre><code>1.\tA | B\n    --\t| -\n</code></pre>\n</li>\n</ul>\n<hr>\n<ul>\n<li><ul>\n<li><p>foo</p>\n<p>A | B\n--\t| -</p>\n</li>\n</ul>\n</li>\n</ul>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>A | B\n--\t| -</p>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<p>foo</p>\n</blockquote>\n<p>A | B\n--\t| -</p>\n</li>\n</ol>\n<hr>\n<ol>\n<li><ol start=\"10\">\n<li>foo</li>\n</ol>\n<p>A | B\n--\t| -</p>\n</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li>foo</li>\n</ul>\n<h1>heading</h1>\nA | B\n--\t| -</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li>foo</li>\n</ul>\n<hr>\nA | B\n--\t| -</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>A | B\n</code></pre>\n</li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ol>\n<li><blockquote>\n<pre><code>A | B\n</code></pre>\n</blockquote>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ul>\n<li><blockquote>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n<table>\n<thead>\n<tr>\n<th>X</th>\n<th>Y</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<blockquote>\n<p>first\nA | B\n--\t| -</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>first</p>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</blockquote>\n<hr>\n<ul>\n<li><blockquote>\n<blockquote>\n<ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><ol>\n<li>foo<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><p>A | B\n--\t| -</p>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n<p>A | B\n--\t| -</p>\n</li>\n</ul>\n</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>code\nmore\n</code></pre>\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ol>\n<hr>\n<ul>\n<li><ul>\n<li><h1>heading</h1>\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n<hr>\n<ul>\n<li><h1>A | B\n--\t| -</h1>\n</li>\n</ul>\n<hr>\n<ul>\n<li><h2>A | B\n--\t| -</h2>\n</li>\n</ul>\n<hr>\n<ul>\n<li><h1>foo\nA | B\n--\t| -</h1>\n</li>\n</ul>\n<hr>\n<ul>\n<li><h1>A | B\n-- | -</h1>\n</li>\n</ul>\n<hr>\n<blockquote>\n<p>A | B\n-- | -\nmore</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>A | B\n--\t| -\nmore</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>A | B\n-- | -\nmore</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>A | B\n--\t| -</p>\n<table>\n<thead>\n<tr>\n<th>C</th>\n<th>D</th>\n</tr>\n</thead>\n</table>\n</blockquote>\n<hr>\n<ol>\n<li><ul>\n<li><div>\n  A | B</div></li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>A | B\n</code></pre>\n</li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ul>\n<li><ol>\n<li><ul>\n<li><blockquote>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<p>foo</p>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<ol>\n<li><p>old</p>\n</li>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<p>A | B\n--\t| -\nmore</p>\n</blockquote>\n</li>\n</ul>\n<hr>\n<p>here\na\n--\t| -</p>\n<hr>\n<p>first</p>\n<table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n<hr>\n<ul>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n<hr>\n<ul>\n<li>first<table>\n<thead>\n<tr>\n<th># A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<ul>\n<li>first<table>\n<thead>\n<tr>\n<th>&gt; A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<ul>\n<li>first<table>\n<thead>\n<tr>\n<th>- A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<ul>\n<li>first<table>\n<thead>\n<tr>\n<th><div></div></th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<ul>\n<li>first<table>\n<thead>\n<tr>\n<th>~~~ A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<ol>\n<li><blockquote>\n<blockquote>\n<p>foo</p>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<ol>\n<li>foo\nbar\nbaz</li>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<blockquote>\n<p>foo\nbar\n==</p>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<ol>\n<li>foo\n-- | -</li>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ol>\n",
+    "actualOutput": "<p>| Left | Center | Right |\n|\t:---\t|\t:---:\t|\t---:\t|\t\n| A | B | C |</p>\n<p>First | Last\n:---\t|\t---:\t\nD | E</p>\n<p>| A | B |\n| :---: | ---: |\n| C | D |</p>\n<p>| E | F |\n| :--\t-: | ---: |\n| G | H |</p>\n<p>| I | J |\n| :---: | ---: |\n| K | L |</p>\n<h1>foo\n| A | B |\n|\t---\t|\t---\t|</h1>\n<p>a</p>\n<ul>\n<li>|</li>\n</ul>\n<h2>|</h2>\n<h2>foo\n|</h2>\n<h2>|\t-</h2>\n<p>A | B\n--\t| -</p>\n<h1>A | B\n--\t|</h1>\n<p>a\n|--|--|\n|\t-\t|-|</p>\n<ol>\n<li>A | B\n--\t| -</li>\n<li>A | B\n--\t| -</li>\n</ol>\n<ul>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n<ol>\n<li><ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</li>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n<li><ul>\n<li>A | B\n--\t| -</li>\n</ul>\n</li>\n</ol>\n<ul>\n<li><ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</li>\n</ul>\n<blockquote>\n<ul>\n<li>A | B\n--\t| -</li>\n<li>X | Y\n--\t| -</li>\n</ul>\n</blockquote>\n<ol>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ol>\n<ul>\n<li><ul>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n</li>\n</ul>\n<blockquote>\n<ol>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ol>\n</blockquote>\n<ul>\n<li><ol>\n<li>foo\nA | B\n--\t| -</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><ol>\n<li>foo</li>\n<li>A | B\n--\t| -</li>\n<li>X | Y\n  --\t| -</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><pre><code>1.\tA | B\n    --\t| -\n</code></pre>\n</li>\n</ul>\n<hr>\n<ul>\n<li><ul>\n<li><p>foo</p>\n<p>A | B\n--\t| -</p>\n</li>\n</ul>\n</li>\n</ul>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>A | B\n  --\t| -</p>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<p>foo</p>\n</blockquote>\n<p>   A | B\n  --\t| -</p>\n</li>\n</ol>\n<hr>\n<ol>\n<li><ol start=\"10\">\n<li>foo</li>\n</ol>\n<p>  A | B\n  --\t| -</p>\n</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li>foo</li>\n</ul>\n<h1>heading</h1>\nA | B\n  --\t| -</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li>foo</li>\n</ul>\n<hr>\nA | B\n  --\t| -</li>\n</ol>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>A | B\n</code></pre>\n</li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ol>\n<li><blockquote>\n<pre><code>A | B\n</code></pre>\n</blockquote>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ul>\n<li><blockquote>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n<table>\n<thead>\n<tr>\n<th>X</th>\n<th>Y</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<hr>\n<blockquote>\n<p>first\nA | B\n--\t| -</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>first\nA | B\n--\t| -</p>\n</blockquote>\n<hr>\n<ul>\n<li><blockquote>\n<blockquote>\n<ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><ol>\n<li>foo\nA | B\n  --\t| -</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><p>A | B\n--\t| -</p>\n<p>A | B\n--\t| -</p>\n</li>\n</ul>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n<p>  A | B</p>\n</li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>code\nmore\n</code></pre>\n  A | B</li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ul>\n<li><ul>\n<li><h1>heading</h1>\n  A | B</li>\n</ul>\n</li>\n</ul>\n<p>--\t| -</p>\n<hr>\n<ul>\n<li><h1>A | B\n--\t| -</h1>\n</li>\n</ul>\n<hr>\n<ul>\n<li><h2>A | B\n--\t| -</h2>\n</li>\n</ul>\n<hr>\n<ul>\n<li><h1>foo\nA | B\n--\t| -</h1>\n</li>\n</ul>\n<hr>\n<ul>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>===</td>\n<td></td>\n</tr>\n</tbody></table>\n</li>\n</ul>\n<hr>\n<blockquote>\n<p>A | B\n-- | -\nmore</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>A | B\n--\t| -\nmore</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>A | B\n-- | -\nmore</p>\n</blockquote>\n<hr>\n<blockquote>\n<p>A | B\n--\t| -\nC | D\n--\t| -</p>\n</blockquote>\n<hr>\n<ol>\n<li><ul>\n<li><div>\n  A | B</div></li>\n</ul>\n</li>\n</ol>\n<p>--\t| -</p>\n<hr>\n<ol>\n<li><ul>\n<li><pre><code>A | B\n--\t| -\n</code></pre>\n</li>\n</ul>\n</li>\n</ol>\n<hr>\n<ul>\n<li><ol>\n<li><ul>\n<li><blockquote>\n<ol>\n<li>A | B\n   --\t| -</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n</li>\n</ol>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<p>foo</p>\n<ol>\n<li>A | B\n--\t| -</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<ol>\n<li>A | B\n-- | -</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<ol>\n<li><p>old</p>\n</li>\n<li><p>A | B\n--\t| -</p>\n</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li><blockquote>\n<p>A | B\n --\t| -\n\nmore</p>\n</blockquote>\n</li>\n</ul>\n<hr>\n<p>here\na\n--\t| -</p>\n<hr>\n<p>first\nA | B\n--\t| -</p>\n<hr>\n<ul>\n<li><ul>\n<li>foo\nA | B\n--\t| -</li>\n</ul>\n</li>\n</ul>\n<hr>\n<ul>\n<li>first\n# A | B\n-- | -</li>\n</ul>\n<hr>\n<ul>\n<li>first\n&gt; A | B\n-- | -</li>\n</ul>\n<hr>\n<ul>\n<li>first\n- A | B\n-- | -</li>\n</ul>\n<hr>\n<ul>\n<li>first\n<div></div> | B\n-- | -</li>\n</ul>\n<hr>\n<ul>\n<li>first\n~~~ A | B\n-- | -</li>\n</ul>\n<hr>\n<ol>\n<li><blockquote>\n<blockquote>\n<p>foo</p>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<ol>\n<li>foo\nbar\nbaz</li>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<blockquote>\n<p>foo\nbar\n==</p>\n<ol>\n<li><table>\n<thead>\n<tr>\n<th>A</th>\n<th>B</th>\n</tr>\n</thead>\n</table>\n</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ol>\n<hr>\n<ol>\n<li><blockquote>\n<ol>\n<li>foo\n -- | -</li>\n<li>A | B\n   --\t| -</li>\n</ol>\n</blockquote>\n</li>\n</ol>\n"
+  },
+  "baseCommit": "49263b16dcc919e1f14881bdb4fbca729b0d0de7",
+  "reproOutput": "blockquote>\\n<p>A | B\\n --\\t| -\\n\\nmore</p>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<p>here\\na\\n--\\t| -</p>\\n<hr>\\n<p>first\\nA | B\\n--\\t| -</p>\\n<hr>\\n<ul>\\n<li><ul>\\n<li>foo\\nA | B\\n--\\t| -</li>\\n</ul>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n# A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n&gt; A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n- A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n<div></div> | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n~~~ A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\nbar\\nbaz</li>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo\\nbar\\n==</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\n -- | -</li>\\n<li>A | B\\n   --\\t| -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 9657f0bd41; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "d68b1d5d1c3a80ce69da3c4b3d58514017c641af",
+        "code": 1
+      },
+      {
+        "commit": "b6f5b6ede2dbb4c689d16d90317395a36b9f915b",
+        "code": 1
+      },
+      {
+        "commit": "d006325aac9cfdc54715be2360b9d4b2fc527638",
+        "code": 1
+      },
+      {
+        "commit": "ef0a1301e0e910993ccd012623aaffe8c5bcc30e",
+        "code": 1
+      },
+      {
+        "commit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+        "code": 1
+      },
+      {
+        "commit": "966cede1975a3df8fb2255894c5c7611b161cc9f",
+        "code": 1
+      },
+      {
+        "commit": "30322cfef4a9497291a2c69764d3c7ae818724cb",
+        "code": 1
+      },
+      {
+        "commit": "bc086dbb554aea0a698044f2ed833555b5929693",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "9657f0bd4104c93e8a8cb8e54a4cc36615bf68a3",
+        "code": 1
+      },
+      {
+        "commit": "13608efe2e3ddf7460c86a57144624f1d5b9a672",
+        "code": 125
+      },
+      {
+        "commit": "524ae66ba65b9349364ce0996cf6e2a72896e0ca",
+        "code": 125
+      },
+      {
+        "commit": "cfe1617862f6d163b1a97ca0a084ef454d61b6ab",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    }
+  ],
+  "feedback": "repro test did not pass (exit 1):\nn</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li><blockquote>\\n<p>A | B\\n --\\t| -\\n\\nmore</p>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<p>here\\n a\\n\\n--\\t| -</p>\\n<hr>\\n<p>first\\nA | B\\n\\n--\\t| -</p>\\n<hr>\\n<ul>\\n<li><ul>\\n<li>foo\\nA | B\\n--\\t| -</li>\\n</ul>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n# A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n&gt; A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n- A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n<div></div> | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n~~~ A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\nbar\\nbaz</li>\\n<li>A | B\\n-- | -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo\\nbar\\n==</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\n-- | -</li>\\n<li>A | B\\n--\\t| -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n\"",
+  "running": {
+    "step": "treat-3",
+    "tirionRuns": 2
+  }
+}

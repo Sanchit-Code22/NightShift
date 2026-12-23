@@ -1,7 +1,7 @@
 {
   "runId": "case-009-20261223112719",
   "caseId": "case-009",
-  "carriedMs": 42810,
+  "carriedMs": 63561,
   "tirionRuns": 2,
   "attempts": [
     {
@@ -18,7 +18,9 @@
     "reproduce": true,
     "bisect": true,
     "treat-1": true,
-    "verify-1": true
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
   },
   "round": "recheck",
   "previousRunId": "case-009-20261223101321",
@@ -106,6 +108,14 @@
       "auto_approved": 0,
       "denied": 0,
       "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
     }
   ],
   "fix": {
@@ -118,8 +128,10 @@
   },
   "outcome": "solved",
   "reason": "fixed on attempt 1",
-  "running": {
-    "step": "second-opinion",
-    "tirionRuns": 1
-  }
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran two probe scripts, `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\n- **Original input:** the output matches the expected HTML.\n- **Interrupting block starts:** after a `-    foo` item, a blockquote, hr, fence, heading, new list, HTML block, or table all behave as they do with `-   foo`. I checked each against the 3-space version, and they were identical.\n- **Lazy continuation:** `-    foo\\nbar`, `10.    foo\\nbar` and `- [ ]    foo\\nbar` each give `foo⏎bar` inside one `<li>`. The nested-list lazy cases also match the 3-space output.\n- **Blank lines:** `-    foo\\n    \\nbar` correctly ends the list. A blank line followed by an indented paragraph (`-    foo\\n\\n     bar`) gives a loose list with two paragraphs.\n\nOne oddity: `-    foo` followed by a table renders `<li>foo<table>`. The 3-space version does the same, so this is existing behavior and not from the fix.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
 }
