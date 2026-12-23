@@ -86,7 +86,7 @@ function recheckTotals(results) {
   const done = results.filter((r) => r.round === 'recheck' && !r.error);
   const tally = (list) => ({ runs: list.length, solved: list.filter((r) => r.outcome === 'solved').length });
   const passes = [...new Set(done.map((r) => r.pass))].sort((a, b) => a - b);
-  const cases = [...new Set(done.map((r) => r.caseId))].sort();
+  const cases = [...new Set(done.map((r) => r.caseId))].sort((a, b) => a.localeCompare(b));
   return {
     rechecks: passes.map((pass) => ({ pass, ...tally(done.filter((r) => r.pass === pass)) })),
     consistency: { solved: tally(done).solved, total: done.length, cases: Object.fromEntries(cases.map((id) => [id, { solved: tally(done.filter((r) => r.caseId === id)).solved, total: done.filter((r) => r.caseId === id).length }])) },
