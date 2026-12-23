@@ -1,0 +1,133 @@
+{
+  "runId": "case-009-20261222175622",
+  "caseId": "case-009",
+  "carriedMs": 113636,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-009-20261222175622",
+      "commit": "870d0352e70ac5f08fe080e06083fc8ac8993c5a",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug in `src/Tokenizer.ts`: lazy continuation lines now stay in the list item in all the cases from your example.\n\n**Cause:** in `list()`, `line` on an item's first line still held all the spaces after the marker (for example `    foo` in `-    foo`). On later lines, it is measured from where the item's content starts. The lazy-line check treats 4 or more leading spaces as an indented code block, which a lazy line can't continue. So `bar` was pushed out of the list. The same applied to nested lists and block quotes after several spaces.\n\n**Fix:** on the first line, `line` is now set to the item content (`line = itemContents`), so it is measured the same way as later lines. Real indented code (`-     code`) and headings (`-    # heading`) still end the item. Pedantic mode is unchanged.\n\n**Checks:** after `npm run build:esbuild`, `node .crew/repro.mjs` passes. The spec tests (2063) and unit tests (290) pass with no failures, and ESLint is clean on the changed file. I didn't run the type, UMD or CJS tests. I didn't add a spec test, since you asked me not to change test files.\n\nI re-ran the build, spec tests, unit tests and ESLint on `src/Tokenizer.ts` as a single command with no pipes, and it passed with exit code 0. The fix and summary above are unchanged."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-009",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "-    foo\nbar\n\nparagraph\n\n1.    foo\n  bar\n\nparagraph\n\n*    - nested\nbaz\n\nparagraph\n\n+    > quote\nqux\n\nparagraph\n\n-    # heading\nnot lazy\n\n-     code\nnot lazy\n",
+    "expectedOutput": "<ul>\n<li>foo\nbar</li>\n</ul>\n<p>paragraph</p>\n<ol>\n<li>foo\n  bar</li>\n</ol>\n<p>paragraph</p>\n<ul>\n<li><ul>\n<li>nested\nbaz</li>\n</ul>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><blockquote>\n<p>quote\nqux</p>\n</blockquote>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>not lazy</p>\n<ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not lazy</p>\n",
+    "actualOutput": "<ul>\n<li>foo</li>\n</ul>\n<p>bar</p>\n<p>paragraph</p>\n<ol>\n<li>foo</li>\n</ol>\n<p>  bar</p>\n<p>paragraph</p>\n<ul>\n<li><ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<p>baz</p>\n<p>paragraph</p>\n<ul>\n<li><blockquote>\n<p>quote</p>\n</blockquote>\n</li>\n</ul>\n<p>qux</p>\n<p>paragraph</p>\n<ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>not lazy</p>\n<ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not lazy</p>\n"
+  },
+  "baseCommit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\nbar</li>\\n</ul>\\n<p>paragraph</p>\\n<ol>\\n<li>foo\\n  bar</li>\\n</ol>\\n<p>paragraph</p>\\n<ul>\\n<li><ul>\\n<li>nested\\nbaz</li>\\n</ul>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><blockquote>\\n<p>quote\\nqux</p>\\n</blockquote>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n<ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n\"\nactual:   \"<ul>\\n<li>foo</li>\\n</ul>\\n<p>bar</p>\\n<p>paragraph</p>\\n<ol>\\n<li>foo</li>\\n</ol>\\n<p>  bar</p>\\n<p>paragraph</p>\\n<ul>\\n<li><ul>\\n<li>nested</li>\\n</ul>\\n</li>\\n</ul>\\n<p>baz</p>\\n<p>paragraph</p>\\n<ul>\\n<li><blockquote>\\n<p>quote</p>\\n</blockquote>\\n</li>\\n</ul>\\n<p>qux</p>\\n<p>paragraph</p>\\n<ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n<ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4969cf28e5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "52ebce7c07d487f6b5a483b95520663df03fd86b",
+        "code": 1
+      },
+      {
+        "commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+        "code": 1
+      },
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+        "code": 1
+      },
+      {
+        "commit": "6c2a5ab48d475d66adb19d2909929a6447130c52",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "de2320ac743ef752acb37c5ffe536ce1abc0d281",
+        "code": 1
+      },
+      {
+        "commit": "4969cf28e5e46bc5824a081f1e7fe4d6bbd6fb40",
+        "code": 1
+      },
+      {
+        "commit": "035af38ab1e5aae95ece213dcc9a9c6d79cff46f",
+        "code": 125
+      },
+      {
+        "commit": "9b452bc7f19c4f7c3a4dd41d02b987873fe8303b",
+        "code": 125
+      },
+      {
+        "commit": "ae5315891af93c06dda71c3a2543ae10c5ad5894",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "870d0352e70ac5f08fe080e06083fc8ac8993c5a",
+    "branch": "crew/case-009-20261222175622",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The reported input now gives the expected output, and the spec tests (2063) and unit tests (290) pass. I did find inputs that the old build got right and the fixed build gets wrong, all involving `<span>` after a wide gap.\n\nI compared `HEAD~1`, the fixed build and the `commonmark` reference on 55,404 generated inputs with `gfm:false`. 1,629 went from wrong to right, and 82 went from right to wrong.\n\n**1. Regression (all 82 cases).** The input is `\"-    <span>\\nbar\\n\"`, which I also confirmed with `gfm:true`.\n- Expected: `<ul><li><span></li></ul><p>bar</p>`\n- Actual: `<ul><li><span>\\nbar</li></ul>`\n\n`\"- <span>\\nbar\\n\"` already gave this wrong output before the fix. The fix makes the wide-gap form behave the same way.\n\n**2. Output changed, still wrong.** The first two now turn text into a heading or code block:\n\n| Input | Expected | Old build | Fixed build |\n|---|---|---|---|\n| `\"-    > - a\\n  ===\\n\"` | `a\\n===` as text in the inner item | `===` as a paragraph after the list | `<h1>a</h1>` |\n| `\"-    [r]: /u\\n===\\n\"` | `<li>===</li>` | empty item, then `<p>===</p>` | `<li><pre><code>===` |\n| `\"-    - n\\n    ```\\nz\\n\"` | ``n\\n```\\nz`` as text in the inner item | fence after the list | empty code block inside the inner item, `z` as a paragraph |\n\n`\"- [r]: /u\\n===\\n\"` gives the same code block on both builds, so that fault predates the fix.\n\n**3. Unchanged by the fix.** `\"-  - # h\\n\\tbar\\n\"` still wraps `bar` in `<p>`, although the reference doesn't.\n\nThe scripts are `fuzz.mjs` and `pick.mjs` in `.crew/probe/`. Running them also left a copy of the old build in `.crew/probe/old/` and a `fuzz.log`. The required build rewrote the git-ignored files in `lib/`, and `git status` showed no changes to tracked files.\n\nVERDICT: BROKEN — `\"-    <span>\\nbar\\n\"` (correct before the fix, wrong now; also with `\"10)    <span>\\n      bar\\n\"`)"
+  },
+  "finished": true
+}

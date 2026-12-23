@@ -8,6 +8,11 @@ const TONES = { solved: 'success', unsolved: 'danger', stopped: 'neutral' };
 const MARK_STEP = 10;
 
 const pct = (x) => `${(x * 100).toFixed(3)}%`;
+// A label at either end of the sky stays inside it.
+function edgeOf(x) {
+  if (x < 0.02) return 'start';
+  return x > 0.98 ? 'end' : 'middle';
+}
 // Text near the right edge ends at its point instead of starting there.
 const anchor = (x) => (x > 0.6 ? 'end' : 'start');
 
@@ -37,7 +42,7 @@ function scene(model, height) {
       // Narrow screens keep every second label; the last one always stays.
       const last = model.ticks.length - 1;
       const minor = i !== last && (i % 2 === 1 || last - i === 1);
-      const edge = { 0: 'start', 1: 'end' }[t.x] ?? 'middle';
+      const edge = edgeOf(t.x);
       return svg('text', { class: minor ? 'sky-tick minor' : 'sky-tick', x: pct(t.x), y: height - 5, dx: { start: 4, end: -4, middle: 0 }[edge], 'text-anchor': edge }, t.label);
     }),
     line
@@ -70,16 +75,20 @@ function marks(model, height) {
   );
 }
 
-// A red cross where a drill killed the crew, a green arrow where the run was taken up again.
+// A red cross and line where the crew was killed, a green arrow and line where it took the work up again.
+// They stand at different heights, because a resume often follows within a minute.
 function drillMarks(model, height) {
-  return model.drills.map((d) =>
-    svg(
-      'text',
-      { class: `sky-drill ${d.kind}`, x: pct(d.x), y: height - 40, 'text-anchor': 'middle' },
+  return model.drills.map((d) => {
+    const y = height - (d.kind === 'kill' ? 57 : 42);
+    const word = d.kind === 'kill' ? '✕ killed' : '↺ resumed';
+    return svg(
+      'g',
+      { class: `sky-drill ${d.kind}` },
       svg('title', {}, d.label),
-      d.kind === 'kill' ? '✕' : '↺',
-    ),
-  );
+      svg('line', { x1: pct(d.x), x2: pct(d.x), y1: y + 4, y2: height - 18 }),
+      svg('text', { x: pct(d.x), y, dx: d.x > 0.6 ? -4 : 4, 'text-anchor': anchor(d.x) }, word),
+    );
+  });
 }
 
 function textEquivalent(model) {
@@ -95,8 +104,8 @@ export function createSky({ height, headline, below }) {
   let drawn = '';
 
   // Redraws only when the picture changed, at most once a minute as time passes.
-  function draw(details, now, drills) {
-    const model = skyModel(details, now - (now % 60_000), drills);
+  function draw(details, now, drills, shift, runs) {
+    const model = skyModel(details, now - (now % 60_000), drills, shift, runs);
     const signature = JSON.stringify(model);
     if (signature === drawn) return;
     drawn = signature;

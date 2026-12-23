@@ -1,0 +1,133 @@
+{
+  "runId": "case-048-20261222191509",
+  "caseId": "case-048",
+  "carriedMs": 61321,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-048-20261222191509",
+      "commit": "d99969f21b435c27600afb740a91fb1a2532825f",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "A lazy continuation line inside a list item could be read as a setext underline, which made `- foo\\n===` turn into an `<h1>`. I fixed it in `src/Tokenizer.ts`.\n\n**Cause:** the list tokenizer appends a lazy continuation line, like `===` after `- foo`, to the item's content as-is. The item content was then lexed again, and `foo\\n===` matched the setext heading rule. CommonMark says a lazy line can't be a setext underline.\n\n**Fix:** in `list()`, a lazy continuation line that looks like an underline (`=+` or `-+`, up to 3 leading spaces) is now prefixed with 4 spaces before being appended. That puts it outside the setext rule, so it stays paragraph text.\n\n**Checks:**\n- `.crew/repro.mjs` now prints PASS.\n- The spec tests (`npm run test:specs`) passed. I only saw the last 8 lines of that output, so I didn't see the pass count.\n- The unit tests passed: 1927 of 1927.\n\nI didn't run lint, the type checks or the redos check.\n\nThe build, spec tests and unit tests now pass as one run: `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0. The fix in `src/Tokenizer.ts` is unchanged, and the repro printed PASS in the earlier run.\n\nI didn't run lint, the type checks or the redos check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-048",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- foo\n===\n",
+    "expectedOutput": "<ul>\n<li>foo\n===</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><h1>foo</h1>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "6b63189546f7dd842adac65c799c749a00bdd598",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\n===</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><h1>foo</h1>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 091d5f96c3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "38c7e552072e60681369c4ea393787f49fd761bb",
+        "code": 1
+      },
+      {
+        "commit": "f0fd3e0e22c1acc7b5a65ebfe54138af38955e10",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "4ee44f7f2167bec4079255e32b520dd47f16486c",
+        "code": 1
+      },
+      {
+        "commit": "300bb1dce07bc262d74778b28bd6644770269be0",
+        "code": 1
+      },
+      {
+        "commit": "95f98ec7b9635ad96504225585c4e7e77a30405e",
+        "code": 1
+      },
+      {
+        "commit": "091d5f96c37845d5e0f5f3daae3614707f316be9",
+        "code": 1
+      },
+      {
+        "commit": "a3887a181778059c54754c073d27ba254afb5812",
+        "code": 125
+      },
+      {
+        "commit": "73a7bf5cd964317ec939c7255cbd8e2ea6cc169e",
+        "code": 125
+      },
+      {
+        "commit": "53cc11c009bb0200d7ae4b63b4e6d79a5db719e5",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "d99969f21b435c27600afb740a91fb1a2532825f",
+    "branch": "crew/case-048-20261222191509",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix breaks on nested lists. I could not break it on single-level lists.\n\nProbe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. I used `{silent:true}` and did not change any other file.\n\n**Wrong output**\n- `\"- a\\n  - b\\n===\\n\"` gives `<ul><li>a<ul><li><h1>b</h1></li></ul></li></ul>`. The expected output is `<li>b\\n===</li>`, because a setext underline cannot be a lazy continuation line. This is the same bug as the reported one, one nesting level down.\n- `\"- a\\n  - b\\n    ===\\n\"` also gives `<h1>b</h1>`. I'm not sure this one is wrong, because the underline is indented inside `b`'s content, so it may be a valid setext heading.\n\nI did not check whether the nested case was already wrong before the fix.\n\n**Correct output**\n- The reported input `\"- foo\\n===\\n\"` gives `<li>foo\\n===</li>`.\n- Ordered lists (`1.`, `10.`), a following line (`bar`), `- foo\\n- bar\\n===`, `=== x`, a one-space indent and a blockquote parent all give correct output.\n- A two-space indent (`- foo\\n  ===`) still gives `<h1>`, and `- foo\\n  ---` gives `<h2>`. Both are correct.\n- `- foo\\n---\\n` still gives a list followed by `<hr>`, which is correct.\n- `- a\\n  - b\\n  ===` gives `b\\n===` as text, which is correct.\n\nVERDICT: BROKEN — `\"- a\\n  - b\\n===\\n\"` (and possibly `\"- a\\n  - b\\n    ===\\n\"`) gives `<h1>b</h1>` inside the nested list item."
+  },
+  "finished": true
+}

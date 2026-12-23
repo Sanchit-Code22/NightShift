@@ -1,0 +1,134 @@
+{
+  "runId": "case-044-20261222190912",
+  "caseId": "case-044",
+  "carriedMs": 118797,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-044-20261222190912",
+      "commit": "eb74bd316e600cab218ea7a044c800d866cc3ebb",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The `npm test` failure comes from a lint error in `.crew/repro.mjs` at line 27, and my change didn't cause it. That file is the provided repro harness, and the same error shows up with my edits stashed. I left it alone.\n\n**Fix:** the bug was that GFM `www.` and `protocol://` autolinks ignored the character before them. `Lexer.ts` now passes `prevChar` to `Tokenizer.url()`. For non-email autolinks, `url()` returns nothing unless the previous character is empty, whitespace, `*`, `_`, `~`, `(`, `\"` or `'`. It also allows a preceding `<` for `protocol://` links but not for `www.`. Without that, spec example 602, a known-failing `shouldFail` case, starts passing, and the runner counts that as a failure.\n\n**Checks:**\n- `node .crew/repro.mjs` exits 0.\n- `npm run test:specs` and `npm run test:unit` pass.\n- `npx eslint src` is clean.\n- `npm test` still fails, only on the lint error in `.crew/repro.mjs`.\n\n`npm run test:lint` still fails, and the only error is in `.crew/repro.mjs` at line 27. That file is the harness provided with the task, and the error predates my change. I confirmed this by stashing my edits and running lint again, which gave the same error. It isn't a test file and my work didn't touch it, so I left it unchanged. Fixing it would mean editing code unrelated to the bug.\n\n**Fix:** the bug was that GFM `www.` and `protocol://` autolinks ignored the character before them. `Lexer.ts` now passes `prevChar` to `Tokenizer.url()`. For non-email autolinks, `url()` returns nothing unless the previous character is empty, whitespace, `*`, `_`, `~`, `(`, `\"` or `'`. It also allows a preceding `<` for `protocol://` links but not for `www.`. That exception is needed because spec example 602 is marked `shouldFail`, and the runner counts it as a failure if it starts passing.\n\n**Checks:**\n- `node .crew/repro.mjs` exits 0.\n- `npm run test:specs` and `npm run test:unit` pass.\n- `npx eslint src` is clean.\n- `npm run test:lint` and `npm test` fail only on the `.crew/repro.mjs` st"
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-044",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "xwww.example.com\n\na.www.example.com\n\n<www.example.com>\n\nvisit www.example.com\n\n*www.example.com*\n\n(www.example.com)\n\n_www.example.com_\n",
+    "expectedOutput": "<p>xwww.example.com</p>\n\n<p>a.www.example.com</p>\n\n<p>&lt;www.example.com&gt;</p>\n\n<p>visit <a href=\"http://www.example.com\">www.example.com</a></p>\n\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n\n<p>(<a href=\"http://www.example.com\">www.example.com</a>)</p>\n\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n",
+    "actualOutput": "<p>x<a href=\"http://www.example.com\">www.example.com</a></p>\n<p>a.<a href=\"http://www.example.com\">www.example.com</a></p>\n<p>&lt;<a href=\"http://www.example.com%3E\">www.example.com&gt;</a></p>\n<p>visit <a href=\"http://www.example.com\">www.example.com</a></p>\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n<p>(<a href=\"http://www.example.com\">www.example.com</a>)</p>\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n"
+  },
+  "baseCommit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>xwww.example.com</p>\\n\\n<p>a.www.example.com</p>\\n\\n<p>&lt;www.example.com&gt;</p>\\n\\n<p>visit <a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\\n<p>(<a href=\\\"http://www.example.com\\\">www.example.com</a>)</p>\\n\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\"\nactual:   \"<p>x<a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p>a.<a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p>&lt;<a href=\\\"http://www.example.com%3E\\\">www.example.com&gt;</a></p>\\n<p>visit <a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n<p>(<a href=\\\"http://www.example.com\\\">www.example.com</a>)</p>\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is ee6b45fa00; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "5beecae42b0beb07eaccc3a732560f56867a8301",
+        "code": 1
+      },
+      {
+        "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+        "code": 1
+      },
+      {
+        "commit": "123ce04b813e0cd87a6dcb2326112ffb54022069",
+        "code": 1
+      },
+      {
+        "commit": "f8f411256680bfc870a4faba729409be68fcef4b",
+        "code": 1
+      },
+      {
+        "commit": "ee6b45fa005746ec66fbc4fc0da8ea1741724a56",
+        "code": 1
+      },
+      {
+        "commit": "829453b48e9b0d3a7e8f20c317e66bb560bcc142",
+        "code": 125
+      },
+      {
+        "commit": "bc475da28c8fc1da6b0faa8417de06dc8b8fef42",
+        "code": 125
+      },
+      {
+        "commit": "fb80552c0110b7b988bbc722be4320daf24a3bbb",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "eb74bd316e600cab218ea7a044c800d866cc3ebb",
+    "branch": "crew/case-044-20261222190912",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I ran about 50 inputs, including the reported one, and found nothing wrong.\n\n- **Reported input:** the output now matches the expected HTML. The `&amp;lt;` in the expected output is the report escaping `&lt;` a second time. The real output is `&lt;www.example.com&gt;`, and the original \"actual\" output showed the same escaping.\n- **Still linked:** a leading space, newline or tab, `*`, `_`, `~`, `~~`, `**`, `(` and `\"` before `www.`. Block starts (blockquote, list item, heading, table cell), `<b>www…</b>` and `<br>www…` also still link, and so do `http://…` and `<http://…>`. Email autolinks still work.\n- **Now unlinked, as intended:** `xwww…`, `a.www…`, `1www…`, `-www…`, `x_www…`, `<xwww…>`, `ahttps://…` and `a:http://…`.\n- **Existing suites:** `test:specs` and `test:unit` pass (1957 of 1957).\n\nOne divergence from the GFM spec, which I don't count as a break because the fix didn't introduce it. `[www.a.com]` still links, and the link swallows the `]` into the href (`http://www.a.com%5D`). The spec allows autolinks only after whitespace, `*`, `_`, `~` or `(`, so `[` shouldn't link. `[x](y)www.a.com` and `` `c`www.a.com `` also still link. The fix only blocks the characters it checks, so these cases fall through.\n\nThe probe scripts are in `.crew/probe/`. I changed nothing else. The build did rewrite the git-ignored `lib/` bundles, as `npm run build:esbuild` always does.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

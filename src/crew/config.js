@@ -4,10 +4,11 @@ import { pathToFileURL } from 'node:url';
 import { PROJECT_ROOT, workspaceRoot } from '../config.js';
 import { IS_WINDOWS, resolveExe } from '../exe.js';
 import markedProject from './marked-project.js';
+import { gateSettings } from './sonar-gate.js';
 
 export const DEFAULT_LIMITS = {
   wallMs: 30 * 60 * 1000, // per case
-  tirionRuns: 4, // per case
+  tirionRuns: 4, // per case; one more when the SonarQube gate is on
   bisectMs: 10 * 60 * 1000,
   tirionTimeoutSecs: 600, // for one Tirion call
   retryWaitsMs: [30_000, 60_000, 120_000], // waits before each retry after a lost model connection
@@ -36,6 +37,7 @@ export async function loadConfig(argv = [], env = process.env) {
     baseBranch: 'main',
     limits: { ...DEFAULT_LIMITS },
     tirion: { command: valueOf(argv, 'tirion') ?? env.TIRION_BIN ?? defaultTirion(), args: argv.filter((a) => a.startsWith('--tirion-arg=')).map((a) => a.slice('--tirion-arg='.length)) },
+    gate: gateSettings(argv, env), // undefined: the gate is off
     now: Date.now,
     timeZone: env.NIGHT_TZ || new Intl.DateTimeFormat().resolvedOptions().timeZone, // decides which night a run belongs to
     allowReadable: false,

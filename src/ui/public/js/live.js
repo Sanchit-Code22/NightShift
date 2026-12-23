@@ -4,8 +4,9 @@ import { WORKERS } from './crew.js';
 import { clock, el, empty, panel, row, runLink, statusBadge, swap, table, td, time, tryBadge } from './dom.js';
 import { icon } from './icons.js';
 import { caseCounts, caseRows, doingLine, elapsedMs, eventIcon, formatMs, idleLine, laneTrace, liveAxis, MAX_ATTEMPTS, shortMs, stepKey, STEPS } from './model.js';
+import { latestShift } from './night.js';
 import { createSky } from './shiftsky.js';
-import { shiftOver } from './sky.js';
+import { hhmm, shiftOver, shiftWindow } from './sky.js';
 import { chain, rosterStatus, teamLine } from './team.js';
 import { waterfall } from './waterfall.js';
 
@@ -126,7 +127,7 @@ export function createLive() {
     sky.root,
     panel('Crew on shift', roster),
     current,
-    panel('Timeline', el('ul', { class: 'legend', 'aria-label': 'Members' }, WORKERS.map((m) => el('li', {}, el('span', { class: `swatch m-${m.id}` }), m.name))), trace),
+    panel('Timeline', el('ul', { class: 'legend', 'aria-label': 'Members' }, WORKERS.map((m) => el('li', {}, el('span', { class: `swatch m-${m.id}` }), m.name)), el('li', { class: 'tone-danger' }, '✕ crew killed'), el('li', { class: 'tone-warning' }, '◆ resumed, finished work not repeated')), trace),
     el('div', { class: 'columns' }, panel('Cases', cases), panel('Activity', feedEmpty, feed)),
   );
 
@@ -152,11 +153,13 @@ export function createLive() {
 
   // The sky and the sentence over it.
   function drawSky(now) {
-    sky.draw(data.details, now, data.drills);
+    const shift = latestShift(data.shifts);
+    const events = data.details.map((d) => d.events);
+    sky.draw(data.details, now, data.drills, shift, data.runs);
     const active = running();
     const queued = caseCounts(caseRows(data.cases, data.details.map((d) => d.run))).queued;
-    const over = shiftOver(data.details.map((d) => d.events), now);
-    const text = active.length > 0 ? active.map(doingLine).join(' · ') : idleLine(queued, over);
+    const over = shiftOver(events, now, shift);
+    const text = active.length > 0 ? active.map(doingLine).join(' · ') : idleLine(queued, over, hhmm(shiftWindow(events, now, false, shift).end));
     if (status.textContent !== text) status.textContent = text;
   }
 

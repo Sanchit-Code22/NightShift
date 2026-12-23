@@ -8,6 +8,7 @@ import { readJson, writeJsonAtomic } from './files.js';
 import { appendEvent } from './log.js';
 import { recoverWorkspace } from './project.js';
 import { trySaveNights } from './nights.js';
+import { checkGate, gateTools } from './sonar-gate.js';
 import { assertNothingReadable } from './seal.js';
 import * as steps from './steps.js';
 
@@ -16,14 +17,23 @@ export function runPaths(root, runId) {
   return { dir, state: join(dir, 'state.json'), log: join(root, 'runs', `${runId}.jsonl`), checkpoint: join(dir, 'checkpoints', 'latest.json'), history: join(dir, 'checkpoints', 'history.jsonl'), tirion: join(dir, 'tirion') };
 }
 
-const newState = (runId, caseId) => ({ runId, caseId, carriedMs: 0, tirionRuns: 0, attempts: [], done: {} });
+// A run keeps the gate it started with. A checkpoint only fits the steps it was made with, so an old
+// run without the gate stays without it, and a gated run stays gated when it is resumed without settings.
+const newState = (cfg, runId, caseId) => ({
+  runId, caseId, carriedMs: 0, tirionRuns: 0, attempts: [], done: {},
+  ...(cfg.gate && { gateTarget: { fork: cfg.gate.fork, project: cfg.gate.project } }),
+});
+
+// With the gate there is one more Tirion call, for the findings of SonarQube.
+const withGateLimit = (cfg) => ({ ...cfg, limits: { ...cfg.limits, tirionRuns: cfg.limits.tirionRuns + 1 } });
 
 function makeContext(cfg, runId, caseId) {
   const paths = runPaths(cfg.root, runId);
-  const state = readJson(paths.state, undefined) ?? newState(runId, caseId);
+  const state = readJson(paths.state, undefined) ?? newState(cfg, runId, caseId);
   let sessionStart = cfg.now();
   const ctx = {
-    cfg,
+    cfg: state.gateTarget ? withGateLimit(cfg) : cfg,
+    gate: state.gateTarget && gateTools(cfg, state.gateTarget),
     runId,
     paths,
     state,
@@ -40,7 +50,7 @@ function makeContext(cfg, runId, caseId) {
 }
 
 // The work of each workflow step. A step that already finished is not run again.
-function stepTable() {
+function stepTable(state) {
   const table = [
     ['intake', steps.intake],
     ['reproduce', steps.reproduce],
@@ -49,16 +59,27 @@ function stepTable() {
   for (let n = 1; n <= steps.MAX_ATTEMPTS; n++) {
     table.push([`treat-${n}`, (ctx) => steps.treat(ctx, n)], [`verify-${n}`, (ctx) => steps.verify(ctx, n)]);
   }
+  // Before the second opinion, so that it always sees the final code.
+  if (state.gateTarget) {
+    table.push(
+      ['gate-1', (ctx) => checkGate(ctx, 1)],
+      ['gate-fix', steps.gateFix],
+      ['gate-2', (ctx) => (ctx.state.gateFix?.result === 'APPLIED' ? checkGate(ctx, 2) : { skipped: 'no new code to check' })],
+    );
+  }
   table.push(['second-opinion', steps.secondOpinion], ['report', steps.report]);
   return table;
 }
+
+// These steps work on a fix that passed its tests: the case is "solved" by then.
+const AFTER_FIX = new Set(['gate-1', 'gate-fix', 'gate-2', 'second-opinion']);
 
 async function runStep(ctx, name, work) {
   const { state } = ctx;
   const needsOpenCase = name !== 'report' && name !== 'intake';
   if (state.done[name]) return { skipped: 'already done' };
-  if (needsOpenCase && state.outcome && !(name === 'second-opinion' && state.outcome === 'solved')) return { skipped: `case ended: ${state.outcome}` };
-  if (name === 'second-opinion' && !state.fix) return { skipped: 'no fix to check' };
+  if (needsOpenCase && state.outcome && !(AFTER_FIX.has(name) && state.outcome === 'solved')) return { skipped: `case ended: ${state.outcome}` };
+  if (AFTER_FIX.has(name) && !state.fix) return { skipped: 'no fix to check' };
   const started = ctx.cfg.now();
   ctx.log('step.started', { step: name });
   // Still there on resume only when the process was killed inside this step.
@@ -83,7 +104,7 @@ async function runStep(ctx, name, work) {
 export function buildWorkflow(ctx) {
   const registry = new ToolRegistry();
   const nodes = [inputStep()];
-  for (const [name, work] of stepTable()) {
+  for (const [name, work] of stepTable(ctx.state)) {
     registry.register(tool({ name, description: `Crew step ${name}.`, inputSchema: { runId: 'string' }, execute: () => runStep(ctx, name, work) }));
     nodes.push(toolStep(name, name, { arguments: { runId: '{{input.runId}}' } }));
   }

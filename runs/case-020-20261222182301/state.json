@@ -1,0 +1,133 @@
+{
+  "runId": "case-020-20261222182301",
+  "caseId": "case-020",
+  "carriedMs": 135808,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-020-20261222182301",
+      "commit": "d43fd32e30df8a6347b5e5b57a5939948cd7c268",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "I fixed the task list bug in `src/Tokenizer.ts`; `.crew/repro.mjs` now passes.\n\n**Cause:** after removing the `[ ]` from a task item's first block, `list()` also had to remove it from the text queued for inline parsing. It searched that queue backwards for the first entry that looked like a checkbox. A later block in the same item that started with `[ ]` or `[x]` (a second paragraph, a blockquote, a nested item's continuation) matched first. That block lost its literal marker, and the first line kept its own, so it showed up next to the rendered checkbox.\n\n**Fix:** the queue length is now recorded before each item is tokenized. From that point, I pick the queued entry that belongs to the item's first block by identity rather than by what its text looks like. This removal now happens in the first pass over the items. The second pass only places the checkbox.\n\n**Checks:**\n- The build passes.\n- The spec tests (2025 passing), unit tests (251 passing), UMD test and type checks all pass.\n- `npm run test:lint` reports one error, a style issue at line 27 of `.crew/repro.mjs`. I left it because it's a test file you asked me not to change.\n\nI didn't add a regression spec under `test/specs/new/`, because of the same instruction about test files.\n\nThe task list bug is fixed in `src/Tokenizer.ts`, and `.crew/repro.mjs` now passes. The combined check still fails at its last step, lint, on a file I didn't change.\n\n**Cause:** after rendering a task item's checkbox, `list()` had to strip the `[ ]` from the text queued for inline parsing. It took the last queued entry that looked like a checkbox, which could be a later paragraph, blockquote or nested item. That block lost its literal `[ ]` or `[x]`, and the first line kept its own.\n\n**Fix:** it now records the queue length before tokenizing each item. It then strips the marker only from the queued entry belonging to that item's first block.\n\n**Checks:**\n- **Passing:** the build, spec tests (2025), unit tests (251), UMD test and type "
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-020",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- [ ] a\n\n  [ ] b\n- [x] c\n\n  > [ ] d\n- [ ] e\n  - f\n\n    [x] g\n",
+    "expectedOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> c</p>\n<blockquote>\n<p>[ ] d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>[x] g</p>\n</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> [ ] a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> [x] c</p>\n<blockquote>\n<p>d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>g</p>\n</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> c</p>\\n<blockquote>\\n<p>[ ] d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>[x] g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> [ ] a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> [x] c</p>\\n<blockquote>\\n<p>d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3fc6a44ed5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "de71210d4204745b326d2e8357240f7a350221f8",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "b699db3c6de018ccdbf93ac28b0f0677c627c576",
+        "code": 1
+      },
+      {
+        "commit": "3fc6a44ed5d54aa1e8493d0192f5538026808843",
+        "code": 1
+      },
+      {
+        "commit": "2ac0de9d9b3b51c82c9c1cce42c4e2e657bcac20",
+        "code": 125
+      },
+      {
+        "commit": "0f0de553e4ea887e0cd8f48b39972fc4b8d5f1c1",
+        "code": 125
+      },
+      {
+        "commit": "6472717eaa1441b1f2315280c18712f60eeb6acf",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "d43fd32e30df8a6347b5e5b57a5939948cd7c268",
+    "branch": "crew/case-020-20261222182301",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix.\n\n- **Reported input:** after `npm run build:esbuild`, the output now matches the expected HTML.\n- **Old versus new:** I ran 6,552 combinations of item and continuation shapes through the pre-fix and fixed builds, with default, `gfm: false`, `pedantic` and `breaks` options. There were 117 distinct differences by option and input shape, and I didn't read each one. A script showed that 114 differ only in where the literal `[ ]` or `[x]` text sits. The other 3 are the same input, `- [ ]     [ ] code` followed by another task item, under three option sets. There the old build left the first marker in the text, and the new output is right.\n- **Edge cases:** blockquotes with lazy lines, nested lists, CRLF line endings, link definitions, `<pre>`, a custom block extension, async parsing and `parseInline` showed nothing wrong.\n- **Fuzzing:** 200,000 random inputs gave no crashes. None ended up with fewer checkboxes and literal markers combined than the old build.\n- **Tests:** the spec tests (2025) and unit tests (251) all pass.\n\nI wrote scripts only under `.crew/probe/`, and `diff.mjs` also generated a copy of the old source (`old-src/`) and its build (`old.mjs`) there. The required build rewrote the git-ignored `lib/` files. I changed no source or test files.\n\nVERDICT: HOLDS\n\nNo further check is needed. The only files changed after the test run are my probe scripts, `.crew/probe/diff.mjs` and `.crew/probe/spaces.mjs`, and I ran both after writing them. No source or test files changed, so the spec and unit test results still apply.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

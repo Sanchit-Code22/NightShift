@@ -23,11 +23,22 @@ function bar(axis, s) {
   );
 }
 
+// Where the crew was killed: a cross on a red line.
+function killMark(axis, at) {
+  return svg(
+    'svg',
+    { x: left(axis, at), y: 0, overflow: 'visible', class: 'kill-mark' },
+    svg('title', {}, `Crew killed at ${clock(at, true)}`),
+    svg('line', { x1: 0, x2: 0, y1: 2, y2: HEIGHT - 2 }),
+    svg('path', { d: 'M-4 1 4 9M4 1-4 9' }),
+  );
+}
+
 function marker(axis, resume) {
   return svg(
     'svg',
     { x: left(axis, resume.at), y: 0, overflow: 'visible', class: 'resume-mark' },
-    svg('title', {}, 'Resumed from checkpoint'),
+    svg('title', {}, resume.note),
     svg('line', { x1: 0, x2: 0, y1: 2, y2: HEIGHT - 2 }),
     svg('path', { d: 'M0 1 4 5 0 9-4 5Z' }),
   );
@@ -47,7 +58,7 @@ function laneRow(axis, lane) {
     { width: '100%', height: HEIGHT, 'aria-hidden': 'true' },
     gridLines(axis),
     lane.segments.map((s) => bar(axis, s)),
-    lane.resumes.map((r) => marker(axis, r)),
+    lane.resumes.map((r) => [killMark(axis, r.killedAt), marker(axis, r)]),
   );
   const node = el('div', { class: `wf-row${lane.href ? ' clickable' : ''}` }, label, track, lane.extra ? el('span', { class: 'wf-extra mono' }, lane.extra) : undefined);
   if (lane.href) node.addEventListener('click', () => (location.hash = lane.href));
@@ -57,7 +68,7 @@ function laneRow(axis, lane) {
 function textEquivalent(lanes) {
   const rows = lanes.flatMap((lane) => [
     ...lane.segments.map((s) => [lane.id, s.label, clock(s.start, true), formatMs(s.end - s.start), RESULTS[s.status]]),
-    ...lane.resumes.map((r) => [lane.id, 'Resumed from checkpoint', clock(r.at, true), '', '']),
+    ...lane.resumes.flatMap((r) => [[lane.id, 'Crew killed', clock(r.killedAt, true), '', ''], [lane.id, r.note, clock(r.at, true), '', '']]),
   ]);
   return el(
     'div',

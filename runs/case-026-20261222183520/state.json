@@ -1,0 +1,133 @@
+{
+  "runId": "case-026-20261222183520",
+  "caseId": "case-026",
+  "carriedMs": 117220,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-026-20261222183520",
+      "commit": "327e58e21bc3a057cd0a856e087a7b400f5e5688",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The full check chain now passes with exit code 0: full build, quick build, spec tests, unit tests, UMD test, type tests and ESLint on `src/Tokenizer.ts`.\n\nThe earlier failure was in the type tests only. `npm run build:esbuild` doesn't generate `lib/marked.d.ts`, so the tests couldn't find types for `marked`. Running `npm run build` first fixed that, with no further code changes.\n\n**Cause:** `outputLink` in `src/Tokenizer.ts` removed the backslash from `\\[` and `\\]` across a whole link or image label, including inside code spans, where a backslash is literal.\n\n**Fix:** the label is now tokenized as written (`lexer.inlineTokens(cap[1])`), and the inline rules handle escapes outside code spans. The repro passed with this change.\n\n**Behaviour to be aware of:**\n- The token's `text` property is unchanged, so it still drops those backslashes, even inside code spans. I kept it that way for custom renderers and extensions that read it.\n- An escaped bracket outside a code span now appears as its own `escape` child token.\n\nI added no regression test, since test files were off limits."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-026",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[`\\]`](https://x.test/)\n\n[`\\[`](https://x.test/)\n\n![`\\]`alt](https://img.test/)\n",
+    "expectedOutput": "<p><a href=\"https://x.test/\"><code>\\]</code></a></p>\n<p><a href=\"https://x.test/\"><code>\\[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"\\]alt\"></p>\n",
+    "actualOutput": "<p><a href=\"https://x.test/\"><code>]</code></a></p>\n<p><a href=\"https://x.test/\"><code>[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"]alt\"></p>\n"
+  },
+  "baseCommit": "ac2256e1130957341831a8308f73720ede7e6095",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://x.test/\\\"><code>\\\\]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>\\\\[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"\\\\]alt\\\"></p>\\n\"\nactual:   \"<p><a href=\\\"https://x.test/\\\"><code>]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"]alt\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 05d546992b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "7e8754d60b3c37be30aa17106ada623d1f0cf9db",
+        "code": 1
+      },
+      {
+        "commit": "61a944216dc80fcf21ab5beb0ec45f318d9a8da5",
+        "code": 1
+      },
+      {
+        "commit": "05d546992b8ddcc512007264be1031e49d911bd5",
+        "code": 1
+      },
+      {
+        "commit": "9ed6456a37648d6944e549e04e7e441686dd6c6f",
+        "code": 125
+      },
+      {
+        "commit": "cb87794867b146e94cf9cf4230b52b7bd5f44a7e",
+        "code": 125
+      },
+      {
+        "commit": "bea10d8fc1c27d4e05786a2267188a56f2d6ce2a",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "327e58e21bc3a057cd0a856e087a7b400f5e5688",
+    "branch": "crew/case-026-20261222183520",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I could not break the fix. The reported input now gives exactly the expected output.\n\n- **Old against new:** I compared the current build with one using the previous commit's `Tokenizer.ts`, over these escape cases:\n  - inline, reference, collapsed and shortcut links and images;\n  - code spans, emphasis, raw HTML, autolinks, nested brackets and tables;\n  - default, `gfm:false`, `pedantic` and `breaks` options.\n- **Results:** 515 outputs changed. 432 now match `commonmark` where they didn't before. The other 83 are tables, which `commonmark` doesn't support, or differ from it under both builds. I reviewed one example of each distinct new output among those and saw no regression. The differences were in how `commonmark` handles tables, `breaks` and HTML inside `alt`.\n- **Extra cases:** I ran a smaller set, including a 5,000-escape label and labels that look like reference links, and found no new errors.\n- **One unrelated difference:** `www.a.com [www.b.com\\]](u)` autolinks the bare `www.a.com`, unlike `commonmark`. That is GFM autolinking, and the old build gives the same output.\n- **Tests:** `npm run test:specs` and `npm run test:unit` passed.\n\nI changed no source or test files. I added `diff.mjs` and `more.mjs` under `.crew/probe/`, and `diff.mjs` generates `old.bundle.mjs` there. The build also rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

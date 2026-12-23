@@ -1,0 +1,134 @@
+{
+  "runId": "case-004-20261222174338",
+  "caseId": "case-004",
+  "carriedMs": 146966,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-004-20261222174338",
+      "commit": "032d903a24608e14eba1ea903058075fe458a315",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug: all your example headings now come out as expected.\n\n**Cause:** in `src/rules.ts`, the setext heading regex (`lheadingCore`) detected the blank line that ends a heading with `\\s*?\\n`. In JavaScript, `\\s` also matches Unicode whitespace such as non-breaking space, ideographic space (U+3000) and U+FEFF. A line holding only one of those was treated as blank, which split the heading into two paragraphs or a paragraph plus an `<h2>`. CommonMark counts a line as blank only if it is empty or has just spaces and tabs.\n\n**Fix:** the lookahead is now `[ \\t]*\\n`. This one line covers both the standard and GFM heading rules. Pedantic mode uses its own rule and is unchanged.\n\n**Checks:** after `npm run build:esbuild`:\n- `.crew/repro.mjs` passed.\n- Spec tests passed (2075/2075).\n- Unit tests passed (291/291).\n- `npm run lint` printed no errors.\n\nI didn't run the type, UMD/CJS or docs parts of `npm test`. No test files were changed.\n\nI reran the build, spec tests, unit tests and lint as a single `&&` chain with no pipes, and it exited 0. That confirms the results in my answer above; the fix to `src/rules.ts` is unchanged."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-004",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "first\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n　\nlast\n---\n\nfirst\n　\nlast\n===\n\nfirst\n﻿\nlast\n---\n\nfirst\n﻿\nlast\n===\n\nfirst\n\nlast\n---\n\nfirst\n\nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n\t\nlast\n---\n\nfirst\n\t\nlast\n===\n\nfirst\n \t \nlast\n---\n\nfirst\n \t \nlast\n===\n",
+    "expectedOutput": "<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n　\nlast</h2>\n<h1>first\n　\nlast</h1>\n<h2>first\n﻿\nlast</h2>\n<h1>first\n﻿\nlast</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n",
+    "actualOutput": "<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n　</p>\n<h2>last</h2>\n<p>first\n　\nlast\n===</p>\n<p>first\n﻿</p>\n<h2>last</h2>\n<p>first\n﻿\nlast\n===</p>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n"
+  },
+  "baseCommit": "d46a17d4ff1b0514bb2a7f39ebc9256bdf04cb4a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n　\\nlast</h2>\\n<h1>first\\n　\\nlast</h1>\\n<h2>first\\n﻿\\nlast</h2>\\n<h1>first\\n﻿\\nlast</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n\"\nactual:   \"<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n　</p>\\n<h2>last</h2>\\n<p>first\\n　\\nlast\\n===</p>\\n<p>first\\n﻿</p>\\n<h2>last</h2>\\n<p>first\\n﻿\\nlast\\n===</p>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 6e96fa7bbc; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1be01d7ceb2f174ebf8808a6ddd714176d8a97cf",
+        "code": 1
+      },
+      {
+        "commit": "7916f9fd7ece3f66e56fe0636a37edf8321c07fd",
+        "code": 1
+      },
+      {
+        "commit": "b1e75d66b39f4800623e70a47dd33e0444d70b1a",
+        "code": 1
+      },
+      {
+        "commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+        "code": 1
+      },
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "b4eeb40b5473b932f518d99bf890ee7609d98eea",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "6e96fa7bbcdce3d43671c50868a7fb295b861168",
+        "code": 1
+      },
+      {
+        "commit": "58d66e59d1ad1a149bed2da6553d49642f75aa86",
+        "code": 125
+      },
+      {
+        "commit": "a32aa59843130e1688dd075d492da682adf441f8",
+        "code": 125
+      },
+      {
+        "commit": "a82d1c6077b8cdf95dd19d11d27a97824148a459",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "032d903a24608e14eba1ea903058075fe458a315",
+    "branch": "crew/case-004-20261222174338",
+    "changedFiles": [
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix for the reported behaviour. The one-line change in `src/rules.ts` means only lines of spaces or tabs now count as blank inside a setext heading.\n\n**What I ran**\n- The original repro passes after `npm run build:esbuild`.\n- Spec tests (2075/2075) and unit tests (291/291) pass.\n- I fuzzed 300,000 random documents in GFM, non-GFM and pedantic modes, comparing against a pre-fix copy. I made that copy by reverting the regex in the built bundle. markdown-it was the CommonMark reference, compared with whitespace ignored.\n- No output went from matching the reference to not matching it.\n- CRLF and CR line endings, lists and blockquotes behaved correctly, and my timing inputs showed no slowdown.\n\n**Remaining quirks (not counted as breaking the fix)**\n- **U+2028 and U+2029:** `\"first\\n\\u2028\\nlast\\n===\\n\"` still gives a paragraph instead of an `<h1>`. The pre-fix copy does the same, as does `\"a\\u2028b\\n===\\n\"`, so this is a separate, older limitation.\n- **Trailing Unicode space:** `\"first\\n\\u00a0\\n---\\n\"` now gives `<h2>first</h2>`. markdown-it keeps the newline and non-breaking space inside the heading; marked trims them off. It's still closer than the old `<p>first</p><h2></h2>`.\n- **Form feed:** `\"b\\\\\\n\\f\\n=\"` now gives `<h1>b\\</h1>` with a literal backslash, where markdown-it gives a `<br />`. The old output was a paragraph, so neither matched.\n- **Pedantic mode changes too:** `\"intro\\nfirst\\n\\u00a0\\nlast\\n---\\n\"` used to give `<p>intro\\nfirst</p>` and now splits it into `<p>intro</p><p>first</p>`. The same input with an ordinary word in place of the non-breaking space already split this way before the fix.\n\nI changed no tracked files. My scripts are in `.crew/probe/`, including the generated `old.mjs`. The build also rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS\n\nNo further check is needed. The only files written after the spec and unit tests passed are my probe scripts in `.crew/probe/` (plus the `old.mjs` they generate), and I ran thos"
+  },
+  "finished": true
+}

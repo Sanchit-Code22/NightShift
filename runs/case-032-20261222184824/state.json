@@ -1,0 +1,133 @@
+{
+  "runId": "case-032-20261222184824",
+  "caseId": "case-032",
+  "carriedMs": 144910,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-032-20261222184824",
+      "commit": "fbb44bcefc150f06e1afa4264731512e8f8cd0c0",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug in `src/rules.ts`: the repro now passes.\n\n**Cause:** before looking for emphasis, the lexer hides links, code spans and HTML so their `*` and `_` are ignored. The HTML pattern, `<(?! )[^<>]*?>`, treated almost any `<...>` as HTML. So `<*name*>` and `<bar* baz>` were hidden and their delimiters never became emphasis. It also stopped at the first `>`, which split `<b title=\">*\">` partway through an attribute.\n\n**Fix:** `blockSkip` now hides only what the inline `tag` and `autolink` rules would themselves accept, including comments and the other HTML forms. It reuses those two patterns, and I moved it below their definitions.\n\n**Checks:**\n- The esbuild build and `node .crew/repro.mjs` pass.\n- All 1987 spec tests pass, the unit tests pass, and ESLint is clean on `src/rules.ts`.\n- I didn't run the type, UMD/CJS or docs parts of the full `npm test`.\n- I added no test fixtures, since you asked me not to change test files.\n\n**Performance trade-off:** input with thousands of unclosed `<!--`, `<?`, `<![CDATA[` or `<!a` after a `*` now takes about twice as long. With 20,000 repeats, times went from about 160–280 ms to 310–520 ms. This input was already slow before the change, and `<!--` and the others without a leading `*` stay near 0 ms.\n\n**Separate issue, not changed:** the compiled autolink pattern has lost the `^` from the characters allowed before the `@` in an email address. The `edit()` helper appears to strip it as if it were a start-of-line anchor. The new mask reuses that pattern, so the two stay consistent.\n\nI ran `npm run test:unit && npm run build:esbuild && npm run build:esbuild` on its own and it exited 0, with all 242 unit tests passing and none failing. Nothing has changed since my previous answer, so it still stands."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-032",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "Replace <*name*> with your name.\n\nPick <_one_> or <**two**>.\n\n*foo <bar* baz>\n\n*a <b x=\"*\">*\n\n*a <b title=\">*\">*\n\n*a <http://x.y/*z>*\n\n*a <!-- * -->*\n",
+    "expectedOutput": "<p>Replace &lt;<em>name</em>&gt; with your name.</p>\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\n<p><em>foo &lt;bar</em> baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a <b title=\">*\"></em></p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n",
+    "actualOutput": "<p>Replace &lt;*name*&gt; with your name.</p>\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\n<p>*foo &lt;bar* baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n"
+  },
+  "baseCommit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>Replace &lt;<em>name</em>&gt; with your name.</p>\\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\\n<p><em>foo &lt;bar</em> baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a <b title=\\\">*\\\"></em></p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"\nactual:   \"<p>Replace &lt;*name*&gt; with your name.</p>\\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\\n<p>*foo &lt;bar* baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4c6595129b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "d899c2e5f7ed80cf754fe923034ec87af113288e",
+        "code": 1
+      },
+      {
+        "commit": "4c6595129bd7d1de8af1d719ae104843ab139379",
+        "code": 1
+      },
+      {
+        "commit": "60626572f1e16d256317b40f9472faa6b5a02352",
+        "code": 125
+      },
+      {
+        "commit": "a1f33a7dfbc491e845530ba9059cd150eb1a38db",
+        "code": 125
+      },
+      {
+        "commit": "6a9c4c3d453786b5911872400ab0f68657d02ebd",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "fbb44bcefc150f06e1afa4264731512e8f8cd0c0",
+    "branch": "crew/case-032-20261222184824",
+    "changedFiles": [
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The reported case is fixed, but one similar input still shows the same bug: an invalid `<...>` swallows its `*` when a backslash-escaped quote is inside it. It's a narrow case, and the output is the same before and after the fix, so it isn't a regression.\n\n**What passes**\n- The build and `.crew/repro.mjs` pass.\n- Spec tests (1987/1987) and unit tests (242/242) pass.\n\n**Remaining gap**\n- Input: `*a <b c=\\\"*>*`\n- Actual: `<p><em>a &lt;b c=&quot;*&gt;</em></p>`\n- commonmark.js gives: `<p><em>a &lt;b c=&quot;</em>&gt;*</p>`\n- Likely cause, from reading the code: `#maskSrc` in `src/Lexer.ts` replaces `\\\"` with `++` before `blockSkip` runs. The text then looks like a valid unquoted attribute value, so the new `tag` pattern skips it.\n\n**Other behaviour changes (I don't count these as failures)**\n- `*a <!X*>*` now gives `<em>a &lt;!X</em>&gt;*`. commonmark.js treats `<!X*>` as raw HTML, which neither the old nor the new build does. The old build did put the emphasis in the same place as commonmark.js. The cause is that marked's `tag` rule needs a space after the declaration name.\n- `~~a <~~> b~~` now closes the strikethrough at the `~~` inside `<~~>`. This follows from `<~~>` not being a tag; I had no GFM reference parser to confirm it.\n- Invalid `<...>` containing delimiters now produces emphasis under `breaks` and `pedantic` too, matching the default mode.\n\n**Speed:** I saw no new slowdown pattern on repeated unterminated `<!--`, `<?`, `<!a ` or `<![CDATA[`. At 8,000 repeats these took about 1.7–1.9 times as long as before (for example 49 ms to 93 ms), from one timing run each.\n\nMy scripts are `.crew/probe/diff.mjs` and `.crew/probe/time.mjs`. `diff.mjs` also wrote a copy of the pre-fix source and its build to `.crew/probe/old/`, and the timing section in `diff.mjs` is invalid, so use `time.mjs`. The build command rewrote the ignored files in `lib/`.\n\nVERDICT: BROKEN — `*a <b c=\\\"*>*` (same output as before the fix; only this backslash-escape case)\n\nNo further check is ne"
+  },
+  "finished": true
+}

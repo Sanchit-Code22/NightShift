@@ -1,0 +1,133 @@
+{
+  "runId": "case-036-20261222185900",
+  "caseId": "case-036",
+  "carriedMs": 62397,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-036-20261222185900",
+      "commit": "c34d18afb662bdcd5f1ccec55aa5b101b0e939b2",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug was in the block-level link definition rule in `src/rules.ts`. The repro now passes, and the spec suite passes (1973 tests, 0 failures). I didn't see the unit-test result: my `grep` pattern matched nothing in its output, so I haven't confirmed that `npm run test:unit` passes.\n\n**Cause:** the label pattern for `[label]: /url` (`_blockLabel`) accepted newlines, including blank lines. So `[foo\\n\\nbar]: /url` was parsed as a definition and dropped from the output. A link label can't contain a blank line.\n\n**Fix:** the label pattern now allows a newline only when it isn't followed by a blank line. `[baz\\nqux]: /url` still works as a definition.\n\nI ran the build with `npm run build:esbuild` and `node .crew/repro.mjs`, which printed \"PASS: output is as expected\".\n\nI've now confirmed the fix. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, so the spec and unit suites both pass. `node .crew/repro.mjs` also passed earlier, printing \"PASS: output is as expected\"."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-036",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[foo\n\nbar]: /url\n\n[foo\n\nbar]\n\n[baz\nqux]: /url\n\n[baz\nqux]\n",
+    "expectedOutput": "<p>[foo</p>\n\n<p>bar]: /url</p>\n\n<p>[foo</p>\n\n<p>bar]</p>\n\n<p><a href=\"/url\">baz\nqux</a></p>\n",
+    "actualOutput": "<p>[foo</p>\n<p>bar]</p>\n<p><a href=\"/url\">baz\nqux</a></p>\n"
+  },
+  "baseCommit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>[foo</p>\\n\\n<p>bar]: /url</p>\\n\\n<p>[foo</p>\\n\\n<p>bar]</p>\\n\\n<p><a href=\\\"/url\\\">baz\\nqux</a></p>\\n\"\nactual:   \"<p>[foo</p>\\n<p>bar]</p>\\n<p><a href=\\\"/url\\\">baz\\nqux</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1711dbb573; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "c1e6ca1b7f06a61f94f27bef606b4f0a5f7a240b",
+        "code": 1
+      },
+      {
+        "commit": "4b7b5b2d1e05d24c85ac2c2fa96bbfe6952e6770",
+        "code": 1
+      },
+      {
+        "commit": "cead8de96f2ee32d79e1de187bd099929f7409a8",
+        "code": 1
+      },
+      {
+        "commit": "eee05c6e6c81fccaae226d4cfa74b29c8d52a999",
+        "code": 1
+      },
+      {
+        "commit": "1711dbb573a5df9d0f4932f40b675ddfa9ddcd30",
+        "code": 1
+      },
+      {
+        "commit": "0a3b2569fa7e7bcb973d4dcddd672a10857054cd",
+        "code": 125
+      },
+      {
+        "commit": "26e2942889790609d3a9ce7816a5c3535765dcc6",
+        "code": 125
+      },
+      {
+        "commit": "a21f3480ed660cd9c9598191e830e21f03319cda",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "c34d18afb662bdcd5f1ccec55aa5b101b0e939b2",
+    "branch": "crew/case-036-20261222185900",
+    "changedFiles": [
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I'm finishing up with the verdict now.\n\n- **Reported input:** it now gives the expected output. `[foo` and `bar]: /url` come out as separate paragraphs, `[foo` and `bar]` stay literal, and the `[baz\\nqux]` definition and link still work.\n- **Labels with a blank line:** these stay literal when the blank line is empty, whitespace-only (`\"[a\\n  \\nb]\"`) or CRLF. They also stay literal inside a blockquote and a list item, and when the label has several blank lines or a following definition.\n- **Labels without a blank line:** multi-line labels still resolve as definitions (`[foo\\nbar]: /url`, three lines, a trailing newline before `]`). Single-line definitions, destinations on the next line and titles spanning one line break are unchanged.\n- **Unfixed title bug (not caused by the fix):** a definition title containing a blank line (`[foo]: /url \"ti\\n\\ntle\"`) is still accepted as a link with a title. CommonMark says this should not be a definition. The fix only changed the label pattern, so I'm treating it as out of scope.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -21,6 +21,7 @@ const n = existsSync(plan.countFile) ? readFileSync(plan.countFile, 'utf8').spli
 appendFileSync(plan.countFile, `${prompt.split('\n')[0]}\n`);
 writeFileSync(`${plan.countFile}.args`, JSON.stringify(args));
 writeFileSync(`${plan.countFile}.env`, JSON.stringify({ USER: process.env.USER ?? null, LOGNAME: process.env.LOGNAME ?? null, SECRET: process.env.CREW_TEST_SECRET ?? null }));
+writeFileSync(`${plan.countFile}.names`, JSON.stringify(Object.keys(process.env)));
 const call = plan.calls[Math.min(n, plan.calls.length - 1)];
 
 if (call.marker) writeFileSync(call.marker, String(process.pid));

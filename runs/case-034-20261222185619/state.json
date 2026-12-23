@@ -1,0 +1,134 @@
+{
+  "runId": "case-034-20261222185619",
+  "caseId": "case-034",
+  "carriedMs": 78494,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-034-20261222185619",
+      "commit": "07c00c504c870e3ea43d3d913d8fa21d9e8f7f17",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed it: a hard line break inside image alt text now becomes a newline instead of disappearing.\n\n**Cause:** Image alt text is rendered with the plain-text renderer, and its `br()` method in `src/TextRenderer.ts` returned an empty string. Both hard break forms (trailing backslash and two trailing spaces) were dropped, joining `foo` and `bar` into `foobar`. This affected inline and reference-style images alike.\n\n**Fix:** `br()` now returns `'\\n'`. It's a one-line change.\n\n**Checks:** After `npm run build:esbuild`, `.crew/repro.mjs` passed. The spec tests (1983) and unit tests (242) had no failures, and ESLint was clean on the changed file. I didn't run the type, UMD or CJS tests.\n\nThe same method also applies to anything else that uses the plain-text renderer, such as an extension that extracts heading text. Those will now get a newline for a hard break too.\n\nThe build, spec tests, unit tests and ESLint on `src/TextRenderer.ts` all passed when rerun as one unpiped command (exit 0)."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-034",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![foo\\\nbar](a.png)\n\n![foo  \nbar](b.png)\n\n![foo\\\nbar][ref]\n\n[ref]: c.png\n",
+    "expectedOutput": "<p><img src=\"a.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"b.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"c.png\" alt=\"foo\nbar\"></p>\n",
+    "actualOutput": "<p><img src=\"a.png\" alt=\"foobar\"></p>\n<p><img src=\"b.png\" alt=\"foobar\"></p>\n<p><img src=\"c.png\" alt=\"foobar\"></p>\n"
+  },
+  "baseCommit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"a.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"a.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foobar\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 16209f52c1; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "23c82ad02bc8723d9a32c41dd23db155a472d37e",
+        "code": 1
+      },
+      {
+        "commit": "738edf2aa14c091dd124001308def82b92b287a6",
+        "code": 1
+      },
+      {
+        "commit": "16209f52c1f7e9b51b60dbe054f9de04fe405247",
+        "code": 1
+      },
+      {
+        "commit": "1ba83883b735fcd68f326e01d24c1faa9b47b656",
+        "code": 125
+      },
+      {
+        "commit": "df9f2d351f98e7de0a33eedd6eb0af04833f0848",
+        "code": 125
+      },
+      {
+        "commit": "edf87e3f806992ac92a01e7562ad343b4a58c111",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "07c00c504c870e3ea43d3d913d8fa21d9e8f7f17",
+    "branch": "crew/case-034-20261222185619",
+    "changedFiles": [
+      "src/TextRenderer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The change is one line: `TextRenderer.br()` now returns `'\\n'` instead of `''`.\n\n**Checks**\n- **Your exact input:** with `{\"renderExact\":true,\"silent\":true}`, the output matches the expected output character for character.\n- **Edge cases:** I ran inputs under default, `breaks`, `gfm:false` and `pedantic` options. They covered CRLF, consecutive breaks, nested emphasis, links and images, reference forms, headings, lists, blockquotes and table-like input. Where output changed from the old behaviour and differed from markdown-it, the line break itself was still correct. I simulated the old behaviour by patching `br()` back to `''`.\n- **Tests:** the spec tests (1983) and unit tests (242) pass. I didn't run lint or type checks.\n\n**Remaining differences, not caused by this fix**\n- **Break at the very end of alt text:** `![foo\\\\\\n](a.png)` and `![foo  \\n](a.png)` keep the backslash or spaces (`alt=\"foo\\` then a newline). markdown-it gives `alt=\"foo` then a newline. Link text does the same (`[foo\\\\\\n](a)`), and the old code produced the same image output. It comes from how breaks are tokenized, not from this change, and fixing it would be a separate change.\n- **Single trailing space:** `![foo \\nbar](a.png)` keeps the space before the newline, as before.\n- **`~~` with `gfm:false` or `pedantic`:** the tildes stay literal in the alt text, but the newline is now preserved.\n\n**One side effect to know about:** `TextRenderer` is public, so any extension that uses it for plain text now gets `\\n` for a hard break. For example, a custom heading renderer now gets `foo\\nbar` from a two-line setext heading, where it used to get `foobar`. That seems right, but it could affect something like slug generation.\n\nMy scripts are in `.crew/probe/`. The build also rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

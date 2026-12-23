@@ -1,0 +1,136 @@
+{
+  "runId": "case-014-20261222180913",
+  "caseId": "case-014",
+  "carriedMs": 154572,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-014-20261222180913",
+      "commit": "3f27743a567d0777d9a18e90b1571eda31e0722f",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` passes, as do the spec tests (2051), the unit tests (276), ESLint and `tsc`.\n\n**Cause**\n- Fence indentation was only removed for backtick fences, so indented `~~~` fences kept it.\n- The patterns used `\\s`, so non-breaking and em spaces at the start of code lines were stripped as if they were indentation. They are content.\n\n**Fix**\n- **`src/rules.ts`:** the indentation pattern now matches both `` ``` `` and `~~~`, and counts only ordinary spaces. I removed the `beginningSpace` rule, which was no longer used.\n- **`src/Tokenizer.ts`:** only spaces and tabs are removed, up to the fence's indentation. A partly removed tab leaves the remaining columns as spaces.\n- **`src/helpers.ts`:** the tab fix exposed a related problem in block quotes, where `> \\tx` in an indented fence became `  x` instead of `x`. The block quote code now measures that tab from its real column in the line.\n\n**Limitation:** the block quote code still doesn't track tab columns when the quote is inside a list item, or after a list item within the quote. A tab in an indented fence there could come out with the wrong number of spaces.\n\nI didn't add a spec test, since you asked me not to change test files. `lib/` was rebuilt for testing, and only the three `src/` files show as changed. Nothing is committed.\n\nThe full chain (`npm run build:esbuild && npm run test:specs && npm run test:unit && npx eslint src && npx tsc`) exited 0 when run on its own, which confirms the results reported above."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-014",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "  ~~~\n  print(1)\n print(2)\n    print(3)\n  ~~~\n\n  ~~~\n literal\n  literal\n  x\tkept\n\tx\n  ~~~\n\n  ````\n  print(1)\n print(2)\n    print(3)\n  ````\n\n  ````\n literal\n  literal\n  x\tkept\n\tx\n  ````\n\n>   ```\n> \tx\n>   ```\n\n   ~~~~txt\n   unclosed\n  less\n",
+    "expectedOutput": "<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code> literal\n literal\nx\tkept\n  x\n</code></pre>\n<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code> literal\n literal\nx\tkept\n  x\n</code></pre>\n<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<pre><code class=\"language-txt\">unclosed\nless\n</code></pre>\n",
+    "actualOutput": "<pre><code>  print(1)\n print(2)\n    print(3)\n</code></pre>\n<pre><code> literal\n  literal\n  x\tkept\n\tx\n</code></pre>\n<pre><code>print(1)\nprint(2)\n  print(3)\n</code></pre>\n<pre><code>literal\nliteral\nx\tkept\nx\n</code></pre>\n<blockquote>\n<pre><code>x\n</code></pre>\n</blockquote>\n<pre><code class=\"language-txt\">   unclosed\n  less\n</code></pre>\n"
+  },
+  "baseCommit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>print(1)\\nprint(2)\\n  print(3)\\n</code></pre>\\n<pre><code> literal\\n literal\\nx\\tkept\\n  x\\n</code></pre>\\n<pre><code>print(1)\\nprint(2)\\n  print(3)\\n</code></pre>\\n<pre><code> literal\\n literal\\nx\\tkept\\n  x\\n</code></pre>\\n<blockquote>\\n<pre><code>x\\n</code></pre>\\n</blockquote>\\n<pre><code class=\\\"language-txt\\\">unclosed\\nless\\n</code></pre>\\n\"\nactual:   \"<pre><code>  print(1)\\n print(2)\\n    print(3)\\n</code></pre>\\n<pre><code> literal\\n  literal\\n  x\\tkept\\n\\tx\\n</code></pre>\\n<pre><code>print(1)\\nprint(2)\\n  print(3)\\n</code></pre>\\n<pre><code>literal\\nliteral\\nx\\tkept\\nx\\n</code></pre>\\n<blockquote>\\n<pre><code>x\\n</code></pre>\\n</blockquote>\\n<pre><code class=\\\"language-txt\\\">   unclosed\\n  less\\n</code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 5e03369db4; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5c0869f8ab352219eef03202b31a2fba6d957efc",
+        "code": 1
+      },
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "c57230757e32a2b27c4bc75b1274b25e379fd465",
+        "code": 1
+      },
+      {
+        "commit": "6c2a5ab48d475d66adb19d2909929a6447130c52",
+        "code": 1
+      },
+      {
+        "commit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "c2facac8d455c87034f82639c900242de288aca0",
+        "code": 1
+      },
+      {
+        "commit": "5e03369db4107dc0c344fc84516c24a115b13b7e",
+        "code": 1
+      },
+      {
+        "commit": "d410aa705cb517fba17469628760a70343080d91",
+        "code": 125
+      },
+      {
+        "commit": "e086dac7d65362eb9e01ccaa8c02bc1abf35799c",
+        "code": 125
+      },
+      {
+        "commit": "38403c01e49bf6fb518f1cfb83c4d99ed4b0f2d6",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3f27743a567d0777d9a18e90b1571eda31e0722f",
+    "branch": "crew/case-014-20261222180913",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/helpers.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "I've finished probing the fix with a comparison fuzzer and minimal repros, and here is the report: it breaks on tabs inside fenced code in blockquotes.\n\n**What holds:** the original repro passes, as do the spec tests (2051/2051) and unit tests (276/276).\n\n**Regression:** the inputs below were correct before commit `3f27743a` and are wrong now. Each needs an indented fence inside a `>` quote, and a content line where a tab happens to be one column wide.\n\n| Input | Expected code content | Before the fix | Now |\n|---|---|---|---|\n| `\">   ```\\n>  \\ta\\n>   ```\"` | `a\\n` | `a\\n` | `\"  a\\n\"` |\n| `\">    ```\\n>  \\ta\\n>    ```\"` | `a\\n` | `a\\n` | `\" a\\n\"` |\n| `\">   ```\\n>  \\t a\"` | `\" a\\n\"` | `\" a\\n\"` | `\"   a\\n\"` |\n| `\">   ```\\n>  \\t \\t y\"` (also with `>` and no space after it) | `\" \\t y\\n\"` | `\" \\t y\\n\"` | `\"   \\t y\\n\"` |\n\n**Likely cause, from reading the code:**\n- In `splitBlockquoteLine` (`src/helpers.ts`), a tab is turned into spaces only when `added > 1`. A one-column tab therefore stays a literal `\\t`.\n- Once the `>` prefix is stripped, that tab is measured from a new column and becomes wider (3 columns in the first row).\n- The new loop in `indentCodeCompensation` then turns the leftover width into extra spaces. The old code just sliced off characters, which hid the problem.\n- A likely fix is to expand any tab that starts inside the fence's indentation, including one-column tabs. I haven't tried it.\n\n**Other mismatches:** the fuzzer compared the new build, the pre-fix build and `commonmark` on random fence inputs in quotes and lists. Its other mismatches were either unchanged from before or wrong both before and after. I only looked at the shortest example of each group, so this doesn't rule out more regressions there.\n\nI changed no source or test files. My scripts are `.crew/probe/fuzz.mjs` and `.crew/probe/min.mjs`. The fuzzer also writes a copy of the pre-fix source to `.crew/probe/old/` and builds it to `.crew/probe/old.mjs`. Building rewrote the ignored files in `"
+  },
+  "finished": true
+}

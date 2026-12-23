@@ -1,0 +1,114 @@
+{
+  "runId": "case-030-20261222184220",
+  "caseId": "case-030",
+  "carriedMs": 113211,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-030-20261222184220",
+      "commit": "e32e280c3ed058e2e0b9aa36b179f2e09245cffb",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the bug. The repro now passes, the spec tests (1993/1993) and unit tests (243/243) pass, and ESLint is clean on the two files I changed. I didn't run the full `npm test`, so the type, CJS and UMD checks were not run.\n\n**Cause:** commit 2d3899b expanded the whole run of spaces and tabs after `>` into spaces. In `> <tab>foo`, the `>` takes the one space, so the tab is part of the content. It should stay a literal tab, but it became two spaces.\n\n**Fix:** the expansion now applies only when a tab comes directly after `>`. I changed the `blockquoteMarkerWhitespace` regex in `src/rules.ts` to `/^( {0,3}>)(\\t[ \\t]*)/gm` and updated the comment in `src/Tokenizer.ts`. The tab cases that 2d3899b added tests for still pass.\n\n**Trade-off to check:** outside a fenced code block, a space followed by a tab now behaves as it did before 2d3899b, which doesn't match CommonMark:\n\n| Input | Now renders | CommonMark |\n|---|---|---|\n| `> <tab>foo` or `>> <tab>foo` | code block `foo` | paragraph `foo` |\n| `> <tab><tab>foo` | code block `<tab>foo` | code block with two spaces before `foo` |\n\nThe block quote step doesn't know whether a line is inside a fence. Getting both cases right would mean tracking fences there, which adds complexity to a path where this project puts speed first. If those cases matter, that would be the next change.\n\nThe required check, `npm run build:esbuild && npm run test:specs && npm run test:unit && npx eslint src/rules.ts src/Tokenizer.ts`, ran on its own and passed with exit code 0. The fix and the trade-off I described above are unchanged."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-030",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "> ```\n> \tfoo\n> ```\n",
+    "expectedOutput": "<blockquote>\n<pre><code>\tfoo\n</code></pre>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n</blockquote>\n"
+  },
+  "baseCommit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<pre><code>\\tfoo\\n</code></pre>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+    "subject": "fix: expand a tab after the block quote marker to the next tab stop (#4110)",
+    "parent": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "9e64a6a3fe6b826d113fc337c21ebe345455a842",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "e32e280c3ed058e2e0b9aa36b179f2e09245cffb",
+    "branch": "crew/case-030-20261222184220",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "UNKNOWN",
+    "modified": false,
+    "summary": "I'm writing up the report: the reported case now passes, but new inputs show the fix breaks other blockquote cases that used to work."
+  },
+  "finished": true
+}

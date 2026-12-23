@@ -1,0 +1,133 @@
+{
+  "runId": "case-035-20261222185738",
+  "caseId": "case-035",
+  "carriedMs": 82067,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-035-20261222185738",
+      "commit": "5b9331ed705a0340fd590a3f55e0bcded12f996e",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now exits 0, and the spec tests (1981 pass, 0 fail) and unit tests (0 fail) pass.\n\n**Cause:** In `Tokenizer.blockquote` (`src/Tokenizer.ts`), a lazy continuation line after a nested blockquote (`> > a` then `b`) re-parses the nested blockquote with the continuation lines attached. That re-parse only consumed the lazy line (`b`). The code then hit `break` and dropped the remaining marked lines (`>`, `> c`, `> # heading` and so on). These were left for the lexer to parse as a separate top-level blockquote. That is why the output had `</blockquote></blockquote><blockquote>…`.\n\n**Fix:** After the nested-blockquote merge, the code now removes the consumed lines from `lines`. It keeps looping if the next line starts with a `>` marker, so those lines stay in the outer blockquote. Otherwise it breaks as before, so unmarked lines stay out. That check keeps the existing `blockquote_lazy_after_table` and `blockquote_empty_nested_following_text` specs passing. My first attempt, which continued unconditionally, broke them.\n\nThe fix is in and the checks pass. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` as one command with no pipe, and it exited 0. Earlier, `.crew/repro.mjs` printed \"PASS\" and exited 0 after the build.\n\nThe cause and fix are as described in my earlier answer. The change is in `Tokenizer.blockquote` in `src/Tokenizer.ts`. I only ran the test suites and the repro, not lint, `test:types` or `test:recheck`.\n\nThe earlier failing `test:specs` run was from my first attempt, which continued unconditionally and broke two existing specs. The current version doesn't fail them."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-035",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> > a\nb\n>\n> c\n\n> > a\nb\n> # heading\n\n> > a\nb\n> ---\n\n> > a\nb\n> - item\n",
+    "expectedOutput": "<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<p>c</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<h1>heading</h1>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<hr>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<ul>\n<li>item</li>\n</ul>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>c</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<h1>heading</h1>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<hr>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li>item</li>\n</ul>\n</blockquote>\n"
+  },
+  "baseCommit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<p>c</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<h1>heading</h1>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<hr>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<ul>\\n<li>item</li>\\n</ul>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>c</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<h1>heading</h1>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<hr>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li>item</li>\\n</ul>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c43a67e717; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "de2320ac743ef752acb37c5ffe536ce1abc0d281",
+        "code": 1
+      },
+      {
+        "commit": "0de7188bf1f30511490c961d53865390e7ede956",
+        "code": 1
+      },
+      {
+        "commit": "c43a67e717f090336fdf08fe1336b44241cb5883",
+        "code": 1
+      },
+      {
+        "commit": "e64f226539baafee2935e173281157c70fb402db",
+        "code": 125
+      },
+      {
+        "commit": "a01488a436db327aa519944519fa779235d24b63",
+        "code": 125
+      },
+      {
+        "commit": "630aaa65b5c17f7c0839cffe0344a6b62baf8b1f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "5b9331ed705a0340fd590a3f55e0bcded12f996e",
+    "branch": "crew/case-035-20261222185738",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ]
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I ran about 35 new inputs against the freshly built `lib/marked.esm.js` (`npm run build:esbuild`) with `{silent:true}`, and none gave a wrong result. The scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\n- **Reported input:** the output now matches the expected HTML for all four blocks (blank `>` + `c`, `# heading`, `---`, `- item`).\n- **Other block starts after the nested quote and lazy line:** `***`, `1.`, `1)`, a bare `+`, and a fenced code block each close the inner quote and stay in the outer one. `> > a\\nb\\n> > ***` correctly keeps the `<hr>` inside the inner quote.\n- **Lazy continuation still works:**\n  - `> a\\nb\\n> c` gives one paragraph.\n  - `> > a\\nb\\n> c` and `> > a\\nb\\n> > c` each merge into the inner paragraph.\n  - `> > a\\n> b\\n> # h` ends the inner quote at the heading.\n  - `> > > a\\nb\\n> > c\\n> d` merges everything into the innermost paragraph.\n  - `- > a\\nb\\n  > c` also behaves correctly.\n- **Separation and nesting:**\n  - A blank line followed by `> c` starts a separate blockquote.\n  - `> - a\\nb\\n> c` closes the list and starts a paragraph.\n  - `> > a\\nb\\n> - item\\n> - two\\n> > q` renders a list followed by a new quote.\n  - Setext `> > a\\n> > ===` still gives `<h1>`.\n\nSome outputs look odd, but they don't come from the fix. `> a\\n>     code` and `> > a\\nb\\n> ===` leave 4 spaces of indentation inside the paragraph text. A `<div>` block inside a quote is emitted without a newline before `</blockquote>`. I did not compare these against the pre-fix code, so I can't confirm they are old behavior. The HTML comparison ignores whitespace between tags, so they probably don't matter.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}
