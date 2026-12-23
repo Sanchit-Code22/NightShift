@@ -51,7 +51,8 @@ Omega runs the workflow, using only the `@future-agi/omega-*` packages. Commands
 | The night of 22 December | 47 of 47 cases solved in 1.9 hours: 41 on the first attempt, 4 on a later attempt, 2 in a second run. Then it ran out of cases | [shift log](runs/shift-20261222173058.jsonl), [reports](reports) |
 | Second opinion on those 47 fixes | held 27, broke 15, no clear answer on 5 | "Second opinion" in each [report](reports) |
 | The real developers' tests on the fixes | pending: the fixes are not graded yet | |
-| A shift of 6 hours or more | pending | |
+| The longest unattended shift | 5 h 37 min (23 Dec, 17:08 to 22:46 IST), 3 random kills written to the log before the start, 3 resumes from the checkpoint. It stopped itself 34 minutes before its 23:20 deadline because no re-check pass fitted. **Short of the 6 hours the rules ask for**, see below | [supervisor log](runs/supervisor-20261223113853.jsonl), [morning report](https://sanchit-code22.github.io/NightShift/morning-report.html) |
+| All the crew's logged work | about 15 h 22 min in 4 separate runs: 1 h 53 min (22 Dec, ran out of cases), 2 h 50 min (stopped early by a re-check bug that Tirion then fixed), 5 h 02 min (stopped by hand), 5 h 37 min (above) | [night 1](runs/shift-20261222173058.jsonl), [drill 1](runs/supervisor-20261222210554.jsonl), [drill 2](runs/supervisor-20261223062644.jsonl), [final shift](runs/supervisor-20261223113853.jsonl) |
 | A crew fix checked by SonarQube | pending: the gate is built and tested with fakes, and no real pull request has gone through it yet | [code](src/crew/sonar-gate.js), [tests](test/crew-gate-flow.test.js) |
 
 "Solved" means that the repro test and all existing tests of marked pass on the fix. A fix that the second opinion broke still counts as solved, but it loses 15 points of confidence and a person should look at it first.
@@ -81,7 +82,7 @@ The console has this table with live numbers: `npm run console`, then **For judg
 | Omega | 25 | The [workflow](src/crew/workflow.js) with a checkpoint after every step. A [killed and resumed run](runs/case-003-20261221195956.jsonl): line 10 is the last before the kill, line 11 is `run.resumed` from step 3 |
 | Tools working together | 20 | One case through the whole chain: [log](runs/case-003-20261222131646.jsonl), or its Hand-offs tab in the console |
 | Would a real team leave this running? | 20 | Hours, gaps, crashes and resumes: `npm run verify`. Unsolved cases and why: "What went wrong" in the morning report. [Limited access](src/crew/tirion.js) for Tirion |
-| Video | 10 | Link follows |
+| Video | 10 | [3-minute demo on YouTube](https://youtu.be/Shth_gd_Rrc) |
 
 ## Pull the plug
 
@@ -101,6 +102,7 @@ SonarQube Cloud checks every pull request. On [PR #2](https://github.com/Sanchit
 
 ## What went wrong, and the limits
 
+- **No single run reached 6 hours.** Our longest unattended shift ran 5 h 37 min with 3 kills and 3 resumes. It ended early on purpose: the crew does not start a re-check pass it can't finish before the deadline, and with 34 minutes left none fitted. An earlier drill ended after 2 h 50 min because of a bug in counting re-check passes after a restart (fixed by Tirion), and another was stopped by hand after 5 h 02 min. We report these as they are; the logs show every gap.
 - **A model outage cost us a run.** In [the first run](runs/case-003-20261221192013.jsonl) Tirion's model plan was unavailable, all three attempts failed within seconds, and the case ended as unsolved. The crew now stops the shift when the model is unavailable.
 - **`git bisect` can't always name a commit.** Some old versions of marked don't build any more. In the night of 22 December it confirmed the first bad commit in only 3 of the 47 solved cases. For the others the report says "inconclusive".
 - **A second opinion is not proof.** It is another model trying to break the fix. In the night of 22 December it reported inputs that break 15 of the 47 fixes. They are in the case reports, and a person has to judge them. When it can't finish, the report says so and the confidence score drops.
