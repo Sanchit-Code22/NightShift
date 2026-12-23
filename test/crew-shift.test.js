@@ -188,6 +188,18 @@ describe('night shift', () => {
     assert.deepStrictEqual([done.totals.consistency.total, done.totals.consistency.solved], [2, done.totals.rechecks[0].solved]);
   });
 
+  it('skips re-check passes that are already finished instead of ending the shift', async () => {
+    const w = await makeWorld();
+    const plan = w.plan([{ patch: w.patch }, HOLDS, { text: 'nothing' }]);
+    const base = fakeClock(w.cfg(plan), plan);
+    await shift(base, { until: '06:00' });
+    await shift({ ...base, limits: { ...base.limits, recheckPasses: 1 } }, { until: '06:00', recheck: true });
+    // A restarted shift counts from pass 1 again: pass 1 is complete, so only pass 2 runs.
+    const done = await shift({ ...base, limits: { ...base.limits, recheckPasses: 2 } }, { until: '06:00', recheck: true });
+    const rounds = dataOf(shiftLog(w.root, done.shiftId), 'shift.round');
+    assert.deepStrictEqual(rounds.map((d) => [d.round, d.pass]), [['recheck', 2]]);
+  });
+
   it('runs from the command line', async () => {
     const w = await makeWorld();
     const plan = w.plan([{ patch: w.patch }, HOLDS]);

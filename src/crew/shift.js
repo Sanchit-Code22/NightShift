@@ -184,11 +184,12 @@ export async function shift(cfg, { until, recheck = false }) {
     const queue = plan(cfg, ids).filter((q) => round !== 1 || !results.some((r) => r.caseId === q.caseId));
     if ((ended = await runQueue(round, queue))) break;
   }
-  // Pass after pass until the deadline, or until a pass has nothing left to run (at most MAX_RECHECK_PASSES).
+  // Pass after pass until the deadline (at most MAX_RECHECK_PASSES). A pass with nothing left to run is skipped:
+  // after a restart the numbering begins at 1 again and the passes already finished come back empty.
   // A pass in which every run failed with an error ends the shift too: it would only repeat.
   for (let pass = 1; recheck && !ended && pass <= (cfg.limits.recheckPasses ?? MAX_RECHECK_PASSES); pass++) {
     const queue = recheckRound(cfg, ids, pass);
-    if (queue.length === 0) break;
+    if (queue.length === 0) continue;
     const before = results.length;
     ended = await runQueue('recheck', queue, pass);
     const ran = results.slice(before);
