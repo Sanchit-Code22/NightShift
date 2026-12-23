@@ -1,0 +1,137 @@
+{
+  "runId": "case-026-20261223164752",
+  "caseId": "case-026",
+  "carriedMs": 68532,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-026-20261223164752",
+      "commit": "7d630f69af301becaada8c6b7801a2c22f77c53a",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Repro passes (exit 0) and all 2001 spec and unit tests pass. The `outputLinkReplace` rule, now unused, is still in `src/rules.ts`.\n\n**Cause:** `outputLink` in `src/Tokenizer.ts` stripped the backslash from every `\\[` and `\\]` in the link or image text before the text was tokenized inline. That also removed the backslash inside code spans (`` `\\]` ``) and image alt text, where the backslash is literal.\n\n**Fix:** I removed that pre-stripping, so `text` is just `cap[1]`. The inline tokenizer's own escape rule already turns `\\]` into `]` outside code spans.\n\nI didn't run `test:lint` or `test:types`.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0.\n\nI didn't run `test:lint` or `test:types`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-026-20261223151617",
+  "pass": 8,
+  "case": {
+    "id": "case-026",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[`\\]`](https://x.test/)\n\n[`\\[`](https://x.test/)\n\n![`\\]`alt](https://img.test/)\n",
+    "expectedOutput": "<p><a href=\"https://x.test/\"><code>\\]</code></a></p>\n<p><a href=\"https://x.test/\"><code>\\[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"\\]alt\"></p>\n",
+    "actualOutput": "<p><a href=\"https://x.test/\"><code>]</code></a></p>\n<p><a href=\"https://x.test/\"><code>[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"]alt\"></p>\n"
+  },
+  "baseCommit": "ac2256e1130957341831a8308f73720ede7e6095",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://x.test/\\\"><code>\\\\]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>\\\\[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"\\\\]alt\\\"></p>\\n\"\nactual:   \"<p><a href=\\\"https://x.test/\\\"><code>]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"]alt\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 05d546992b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "7e8754d60b3c37be30aa17106ada623d1f0cf9db",
+        "code": 1
+      },
+      {
+        "commit": "61a944216dc80fcf21ab5beb0ec45f318d9a8da5",
+        "code": 1
+      },
+      {
+        "commit": "05d546992b8ddcc512007264be1031e49d911bd5",
+        "code": 1
+      },
+      {
+        "commit": "9ed6456a37648d6944e549e04e7e441686dd6c6f",
+        "code": 125
+      },
+      {
+        "commit": "cb87794867b146e94cf9cf4230b52b7bd5f44a7e",
+        "code": 125
+      },
+      {
+        "commit": "bea10d8fc1c27d4e05786a2267188a56f2d6ce2a",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "7d630f69af301becaada8c6b7801a2c22f77c53a",
+    "branch": "crew/case-026-20261223164752",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex bfedacc0..071ad7fe 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -18,7 +18,7 @@ import type { MarkedOptions } from './MarkedOptions.ts';\n function outputLink(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer, rules: Rules): Tokens.Link | Tokens.Image | undefined {\n   const href = link.href;\n   const title = link.title || null;\n-  const text = cap[1].replace(rules.other.outputLinkReplace, '$1');\n+  const text = cap[1];\n   const isImage = cap[0].charAt(0) === '!';\n \n   const outerInLink = lexer.state.inLink;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against every new input I tried. The three target cases and all my variants gave correct output with `{\"silent\":true}`, with `{}`, and with `pedantic`.\n\nThe fix removes the `outputLinkReplace` unescape from `outputLink`, so backslash escapes in link text are no longer stripped before inline lexing. The probe scripts are `.crew/probe/a.mjs`, `b.mjs` and `c.mjs`.\n\n**Variants that came out right:**\n- Code spans in links, images, reference links and collapsed references (`[`\\]`]`, `![`\\]`][r]`), with a title, and inside emphasis (`*`\\]`*`).\n- Double-backtick spans, `` `a\\]b` ``, and `\\\\` before a bracket inside code.\n- Plain escapes outside code (`[a \\] b](u)`, `[\\*a\\*](u)`, `[\\\\\\]](u)`, `[\\<b\\>](u)`) still unescape correctly.\n- Image alt text gave `\\]` inside code and `]` outside it.\n\n**Pre-existing quirk, not caused by the fix:** `` `\\`` `` renders as `` ``` `` even with no link around it. By the spec it should be a code span containing `\\`, followed by a backtick. The fix only touched the link-text unescape, so I left this out of the verdict.\n\n**Edge case in the old behavior:** with `pedantic`, the collapsed reference `[`\\]`]` followed by a definition `[`\\]`]: u` doesn't link. It comes out as `<p>[<code>\\]</code>]</p><p>[<code>\\]</code>]: u</p>`. That is pedantic's definition handling. I didn't compare it against the pre-fix build, so I can't say whether the fix changed it.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

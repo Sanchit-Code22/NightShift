@@ -1,0 +1,142 @@
+{
+  "runId": "case-002-20261223160610",
+  "caseId": "case-002",
+  "carriedMs": 76741,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-002-20261223160610",
+      "commit": "5736da32e5db2d37231e7bb7cab78498f8b2de97",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro passes now (`node .crew/repro.mjs` exits 0), and the spec suite shows 2233 tests, 0 failing. I didn't run the other checks in `npm test`, such as lint and types.\n\n**Cause:** `emStrong` has a rule that an `_` can't open emphasis in the middle of a word. That rule tests the previous character with `unicodeAlphaNumeric`, which was `/[\\p{L}\\p{N}]/u`. Combining marks (`\\p{M}`, e.g. the Arabic fatha and the combining acute) and invisible format characters (`\\p{Cf}`, e.g. the right-to-left mark and the zero-width joiner) don't match it. So `_` after one of them was treated as if it followed punctuation or a space, and it opened emphasis.\n\n**Fix:** In `src/rules.ts` I changed the pattern to `/[\\p{L}\\p{N}\\p{M}\\p{Cf}]/u`.\n\nI didn't read the unit test results beyond the totals above, so I haven't confirmed which suite those 2233 tests came from.\n\nThe fix is confirmed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` as one command, and it exited 0. That covers the build, the spec tests, the unit tests and the repro. I didn't run lint or the type check.\n\n**Cause:** the \"no `_` emphasis inside a word\" check in `emStrong` didn't count combining marks or invisible format characters as word characters. That is why `_` after them still opened emphasis.\n\n**Fix:** in `src/rules.ts`, `unicodeAlphaNumeric` is now `/[\\p{L}\\p{N}\\p{M}\\p{Cf}]/u`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-002-20261223143411",
+  "pass": 8,
+  "case": {
+    "id": "case-002",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "gfm": true,
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "كَتَبَ_قطة_\n\na‏_b_\n\na‍_b_\n\nx́_y_\n\nكتب _قطة_\n\n(_قطة_)\n",
+    "expectedOutput": "<p>كَتَبَ_قطة_</p>\n<p>a‏_b_</p>\n<p>a‍_b_</p>\n<p>x́_y_</p>\n<p>كتب <em>قطة</em></p>\n<p>(<em>قطة</em>)</p>\n",
+    "actualOutput": "<p>كَتَبَ<em>قطة</em></p>\n<p>a‏<em>b</em></p>\n<p>a‍<em>b</em></p>\n<p>x́<em>y</em></p>\n<p>كتب <em>قطة</em></p>\n<p>(<em>قطة</em>)</p>\n"
+  },
+  "baseCommit": "0b4480e45ad790db7a7be84d9361a58162efadf9",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>كَتَبَ_قطة_</p>\\n<p>a‏_b_</p>\\n<p>a‍_b_</p>\\n<p>x́_y_</p>\\n<p>كتب <em>قطة</em></p>\\n<p>(<em>قطة</em>)</p>\\n\"\nactual:   \"<p>كَتَبَ<em>قطة</em></p>\\n<p>a‏<em>b</em></p>\\n<p>a‍<em>b</em></p>\\n<p>x́<em>y</em></p>\\n<p>كتب <em>قطة</em></p>\\n<p>(<em>قطة</em>)</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 9d7f8647ef; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "7d695d0faed13c37babd4b5933c0e87a3b43ff3a",
+        "code": 1
+      },
+      {
+        "commit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "36d2941f6af1cb0dfeddd16b9397ff98055e103d",
+        "code": 1
+      },
+      {
+        "commit": "563fc3a53e0268f2a750a566f6288339c7b63977",
+        "code": 1
+      },
+      {
+        "commit": "476771d6758cb9dadb57337e87565e104cabd6c7",
+        "code": 1
+      },
+      {
+        "commit": "507b647b0c2ce4d574c1c57878a9e705f2d1907e",
+        "code": 1
+      },
+      {
+        "commit": "a6cf9daec8d002407c0f6715dd4e258990fd044d",
+        "code": 1
+      },
+      {
+        "commit": "c1e6ca1b7f06a61f94f27bef606b4f0a5f7a240b",
+        "code": 1
+      },
+      {
+        "commit": "9d7f8647ef4191545ee4511c5003807821ac620b",
+        "code": 1
+      },
+      {
+        "commit": "0743d4adb48f7ccf410912d4c211545772882479",
+        "code": 125
+      },
+      {
+        "commit": "226bbe70b70dc325232be5606b152a62a3f09487",
+        "code": 125
+      },
+      {
+        "commit": "3c0baff53ab238f267d2540b3b9954ef40686186",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "5736da32e5db2d37231e7bb7cab78498f8b2de97",
+    "branch": "crew/case-002-20261223160610",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 6ff4606c..16829144 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -96,7 +96,7 @@ export const other = {\n   startAngleBracket: /^</,\n   endAngleBracket: />$/,\n   pedanticHrefTitle: /^([^'\"]*[^\\s])\\s+(['\"])(.*)\\2/,\n-  unicodeAlphaNumeric: /[\\p{L}\\p{N}]/u,\n+  unicodeAlphaNumeric: /[\\p{L}\\p{N}\\p{M}\\p{Cf}]/u,\n   numericCharacterReference: /&#(?:(\\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,\n   numericCharacterReferenceOrAmpersand: /&#(?:(\\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\\w+);)/g,\n   escapeTest: /[&<>\"']/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I'm done probing, and the fix held on every input I tried.\n\nI built with `npm run build:esbuild` and ran 36 inputs through `new Marked({gfm:true,silent:true})` in `.crew/probe/a.mjs`. The fix is a one-line change in `src/rules.ts`: `unicodeAlphaNumeric` now also matches `\\p{M}` and `\\p{Cf}`.\n\n- **Reported input:** all six cases give the expected output. The first four stay literal and the last two are still emphasised.\n- **Similar inputs:** marks (U+0301) and format characters (U+200D, U+200C, U+200F, U+200B, U+00AD) before `_` stay literal, including with trailing text like `a‍_b_c` and `x́_y_z`. `__` is also still blocked after a combining mark.\n- **Inputs that used to work:** `*` is unaffected (`á*b*` still gives `<em>`). `x́ _y_`, `_á_`, `_foo_bar_baz_` and `日本_語_` behave as before, and `_foo_bar_baz_` still wraps the whole span.\n- **Edge cases:** `‍_a_` (U+200D at the start) and `́_a_` (U+0301 at the start) are now literal, where the old build would have emphasised them. I'm treating that as acceptable and not a break, because `_` is not allowed to open emphasis after a non-space, non-punctuation character.\n- **Test suites:** `npm run test:specs` and `npm run test:unit` both exit 0. The unit run shows 2233 pass and 0 fail.\n\nI did not edit any file apart from my probe script, and the `lib/` build output was rebuilt as a side effect of the build.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

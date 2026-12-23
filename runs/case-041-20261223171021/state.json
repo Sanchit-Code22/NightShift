@@ -1,0 +1,137 @@
+{
+  "runId": "case-041-20261223171021",
+  "caseId": "case-041",
+  "carriedMs": 69190,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-041-20261223171021",
+      "commit": "6539ab370e7a90b56839986cd234dd2d52e9ce42",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now prints PASS and exits 0, and all 1963 unit tests pass. The spec run's output showed no pass/fail summary, so I can't confirm those results. The exit-1 note on the tool result seems to come from a sandbox refusal in the spec step. I didn't re-run that step.\n\n**Cause:** A definition like `[my ref]: /uri` is stored with its whitespace collapsed (`my ref`). Before inline parsing, `Lexer.#maskSrc` and `linkInText` look up reference labels through `normalizeLabel`. That function trimmed and case-folded but didn't collapse internal whitespace. So `[…][my  ref]` and `[…][my\\nref]` weren't recognised as links, and nothing masked their text. The `*` inside the link text then paired with the earlier `*` as emphasis.\n\n**Fix:** In `src/helpers.ts`, `normalizeLabel` now also collapses whitespace runs to a single space. Lookups now match the stored definition key.\n\nThe full check passed. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the spec and unit suites both pass with the fix. That settles the spec run I couldn't confirm earlier. The fix is the same as before: `normalizeLabel` in `src/helpers.ts` now collapses whitespace runs."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-041-20261223153917",
+  "pass": 8,
+  "case": {
+    "id": "case-041",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*[foo*][my  ref]\n\n*[foo*][my\nref]\n\n*[my  ref*]\n\n*[my\nref*]\n\n[my ref]: /uri\n\n[my ref*]: /uri\n",
+    "expectedOutput": "<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">my  ref*</a></p>\n<p>*<a href=\"/uri\">my\nref*</a></p>\n",
+    "actualOutput": "<p><em>[foo</em>]<a href=\"/uri\">my  ref</a></p>\n<p><em>[foo</em>]<a href=\"/uri\">my\nref</a></p>\n<p><em>[my  ref</em>]</p>\n<p><em>[my\nref</em>]</p>\n"
+  },
+  "baseCommit": "c38704c2faa07f9d68b278133ec668039d58149b",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">my  ref*</a></p>\\n<p>*<a href=\\\"/uri\\\">my\\nref*</a></p>\\n\"\nactual:   \"<p><em>[foo</em>]<a href=\\\"/uri\\\">my  ref</a></p>\\n<p><em>[foo</em>]<a href=\\\"/uri\\\">my\\nref</a></p>\\n<p><em>[my  ref</em>]</p>\\n<p><em>[my\\nref</em>]</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 0551ab5968; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "a0098085f4ff80392cc5221ed803083d3b576904",
+        "code": 1
+      },
+      {
+        "commit": "0551ab596862f25a2631de1df5ac3b408ff76572",
+        "code": 1
+      },
+      {
+        "commit": "fb302605a58c9e6196a3fc42c2146d8faf9e30bb",
+        "code": 125
+      },
+      {
+        "commit": "edc857c628370a9eee5c5c161410f588d5dbe97f",
+        "code": 125
+      },
+      {
+        "commit": "a8730bf7b923bed5e5966d24163ac726a1e4f729",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "6539ab370e7a90b56839986cd234dd2d52e9ce42",
+    "branch": "crew/case-041-20261223171021",
+    "changedFiles": [
+      "src/helpers.ts"
+    ],
+    "diff": "diff --git a/src/helpers.ts b/src/helpers.ts\nindex 49b38693..c0fa3252 100644\n--- a/src/helpers.ts\n+++ b/src/helpers.ts\n@@ -157,7 +157,7 @@ export function normalizeLabel(label: string) {\n   // The spec also asks for leading and trailing spaces, tabs and line endings\n   // to be stripped. Doing it here keeps every call site in agreement: the\n   // definition and the reference have to normalize to the same key.\n-  return label.trim().toLowerCase().toUpperCase().toLowerCase();\n+  return label.trim().replace(/\\s+/g, ' ').toLowerCase().toUpperCase().toLowerCase();\n }\n \n export function findClosingBracket(str: string, b: string) {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input, but I found one new input it gets wrong.\n\n**Fix under test:** commit `6539ab37` changes `normalizeLabel` in `src/helpers.ts` to `label.trim().replace(/\\s+/g, ' ')…`. I rebuilt with `npm run build:esbuild` and ran probes from `.crew/probe/` (`a.mjs`, `b.mjs`, `c.mjs`).\n\n**What held:**\n- The reported input now matches the expected output exactly.\n- Related inputs behaved correctly:\n  - `*[foo*][ref]`, `**[foo**][ref]` and `_[foo_][ref]`\n  - `![foo*][ref]` and `*![foo*][ref]`\n  - `*[foo*]` with a `[foo*]:` definition, and `*[foo*](/u)`\n  - `[ a b ]` against `[a b]:`\n  - tab, multi-space and newline-with-indent labels\n  - `[a\\n\\nb]`, which stays unlinked as it should\n- Mixed-case labels such as `[a  b][]` against `[A B]:` still link.\n\n**What breaks:** `\\s` in the regex also matches non-breaking space and other Unicode whitespace. CommonMark collapses only spaces, tabs and line endings. A non-breaking space in a label now matches a definition written with a plain space, and before the fix it did not.\n- Input: `[a<U+00A0>b]` followed by `[a b]: /u`\n- Actual: `<p><a href=\"/u\">a b</a></p>`, with the non-breaking space inside the link text.\n- Expected: no link, because the labels differ.\n- Fix: use `/[ \\t\\r\\n]+/g` instead of `/\\s+/g`.\n\n**Not a regression:** `*[foo*][]` with `[foo*]: /u` outputs `<em>[foo</em>][]`. CommonMark expects `*<a>foo*</a>`. I didn't rebuild the old code to confirm, but the commit only touches `normalizeLabel`, so this is likely a separate, existing problem with collapsed references.\n\nVERDICT: BROKEN — `[a<U+00A0>b]` with the definition `[a b]: /u` now links when it shouldn't (use a literal non-breaking space)."
+  },
+  "finished": true
+}

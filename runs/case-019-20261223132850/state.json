@@ -1,0 +1,137 @@
+{
+  "runId": "case-019-20261223132850",
+  "caseId": "case-019",
+  "carriedMs": 214830,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-019-20261223132850",
+      "commit": "9f1f548fddeb95598973a612d72895b2afca27b1",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro passes, and all spec tests (2029) and unit tests (251) pass. Lint is clean.\n\n**Cause:** The GFM paragraph rule stops a paragraph before any line pair that looks like a table (a header line followed by a delimiter line). `Tokenizer.table()` then rejects the pair when the column counts differ, for example `b|c` against `-|-|-`. The leftover lines became a second paragraph instead of continuing the first.\n\n**Fix:** In `src/Lexer.ts`, after a paragraph is tokenized, I check whether the remaining source starts with something matching the table rule. If it does, I set the existing `lastParagraphClipped` flag. If the table is then rejected, the next paragraph merges into the previous one. A real table still becomes a table token, because the flag only affects the paragraph branch.\n\nI didn't run `test:types` or the other `npm test` scripts.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit && npm run lint` passed with exit 0, run on its own with no pipe. Earlier unpiped runs had failed, but only because of my first two attempts at the fix, which are now corrected. The repro (`node .crew/repro.mjs`) also passes. The spec and unit counts come from the earlier piped run (2029 and 251 passing, 0 failing); this last run was exit-code only.\n\n**Cause:** the GFM paragraph rule ends a paragraph before any line pair that looks like a table. `table()` then rejected the pair when the header and delimiter column counts differed, so the leftover lines became a separate paragraph.\n\n**Fix:** in `src/Lexer.ts`, after a paragraph is tokenized, the lexer checks whether the remaining source starts with something matching the table rule. If it does, the lexer sets `lastParagraphClipped`, so the next paragraph merges into the previous one if `table()` rejects the pair. A valid table still becomes a table token. I didn't run `test:types`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-019-20261223103112",
+  "pass": 6,
+  "case": {
+    "id": "case-019",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "a\nb|c\n-|-|-\n\na\n|\n|---\n\n> a\n> b|c\n> -|-|-\n\na\nb|c\n-|-\n",
+    "expectedOutput": "<p>a\nb|c\n-|-|-</p>\n<p>a\n|\n|---</p>\n<blockquote>\n<p>a\nb|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n",
+    "actualOutput": "<p>a</p>\n<p>b|c\n-|-|-</p>\n<p>a</p>\n<p>|\n|---</p>\n<blockquote>\n<p>a</p>\n<p>b|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n"
+  },
+  "baseCommit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>a\\nb|c\\n-|-|-</p>\\n<p>a\\n|\\n|---</p>\\n<blockquote>\\n<p>a\\nb|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"\nactual:   \"<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n<p>a</p>\\n<p>|\\n|---</p>\\n<blockquote>\\n<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e0311759cd; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "0c6b2a671bbdab82e13c47c0ebc428b8eb08087d",
+        "code": 1
+      },
+      {
+        "commit": "e0311759cdb06521349f5c66f45307d36eded322",
+        "code": 1
+      },
+      {
+        "commit": "df71f1481f58859ecbd76424df505cdaffffff17",
+        "code": 125
+      },
+      {
+        "commit": "da8f1d19ef5c9a26385b564c8d25219bb087520c",
+        "code": 125
+      },
+      {
+        "commit": "8f1917e8144fa90a7ca82ed6fd0c943cec1955e2",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9f1f548fddeb95598973a612d72895b2afca27b1",
+    "branch": "crew/case-019-20261223132850",
+    "changedFiles": [
+      "src/Lexer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 67767a4c..8d279d0a 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -288,6 +288,11 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n         }\n         lastParagraphClipped = cutSrc.length !== src.length;\n         src = src.substring(token.raw.length);\n+        // the paragraph rule stops before anything that looks like a table; if the tokenizer\n+        // rejects it (e.g. column count mismatch) it must continue this paragraph\n+        if (!lastParagraphClipped && src && this.tokenizer.rules.block.table.exec(src.charCodeAt(0) === 10 ? src.substring(1) : src)) {\n+          lastParagraphClipped = true;\n+        }\n         continue;\n       }\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The given input produces the expected output. I ran it through `new Marked({silent:true})` after `npm run build:esbuild`.\n\nI also tried these variants, and each gave the expected output:\n- **Valid tables, with and without a leading paragraph:** `a`, then `b|c`, `-|-`, `1|2` gives a paragraph followed by a table with a body. The same holds with edge pipes (`|b|c|`) and with `:-:|-:` alignment.\n- **Header and delimiter cell counts that differ:** `b|c` with `-|-|-` and `b|c|d` with `-|-` both stay paragraphs, as they should.\n- **Trailing pipe on the delimiter row:** `b|c` with `-|-|` gives a table.\n- **Single-column delimiter:** `a`, `|`, `|-|` stays a paragraph.\n- **Tables inside lists:** a table inside a list item works.\n- **A paragraph line directly above `x`, `|a|`, `|-|`, `|1|`:** this gives `<p>x</p>` followed by a table.\n- **Lines without any pipe:** `a`, `b`, `-|-` stays a paragraph.\n\nThe only thing I could not check is whether `src/` changed. `git diff HEAD -- src` printed nothing, so the fix is either already committed or sits somewhere I didn't diff. The probe script is `.crew/probe/t.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

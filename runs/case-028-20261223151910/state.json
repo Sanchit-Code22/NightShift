@@ -1,0 +1,137 @@
+{
+  "runId": "case-028-20261223151910",
+  "caseId": "case-028",
+  "carriedMs": 81649,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-028-20261223151910",
+      "commit": "a2289fc0350ed481fe1b06d28dfea92ac5fa6c89",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. `.crew/repro.mjs` now passes. The spec suite (1997 tests) and the unit suite (243 tests) pass. I didn't run lint or the type check.\n\n**Cause:** A lazy continuation line in a blockquote, such as `</span>` or `<a href=\"bar\">`, was split off from its paragraph. Those lines look like a block start (HTML block type 7) that can't interrupt a paragraph. `Tokenizer.blockquote` split the lines at the first line without `>` and lexed the rest as a separate chunk. There the HTML tokenizer picked them up as HTML blocks, so they ended up outside the `<p>`.\n\n**Fix:** The change is in `src/Tokenizer.ts`, in `blockquote()`. When the last token is a paragraph and the next lines have no `>` marker, those lazy lines are now appended to the paragraph's `raw` and `text`. The pending inline-parse entry is updated to match, and the lines are added to the blockquote's `raw` and `text`. Lines starting with `>` are still handled by the existing loop.\n\nThe fix is confirmed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` as one command, and it exited 0. That covers the build, the spec suite, the unit suite and `.crew/repro.mjs`. I didn't run lint or the type check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-028-20261223134516",
+  "pass": 7,
+  "case": {
+    "id": "case-028",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> foo\n</span>\n\n> foo\n<a href=\"bar\">\n> baz\n\n> > foo\n</em>\n\n> foo\n<div>\n</div>\n",
+    "expectedOutput": "<blockquote>\n<p>foo\n</span></p>\n</blockquote>\n<blockquote>\n<p>foo\n<a href=\"bar\">\nbaz</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>foo\n</em></p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n",
+    "actualOutput": "<blockquote>\n<p>foo</p>\n</span></blockquote>\n<blockquote>\n<p>foo</p>\n<a href=\"bar\">\nbaz</blockquote>\n<blockquote>\n<blockquote>\n<p>foo</p>\n</em></blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n"
+  },
+  "baseCommit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<p>foo\\n</span></p>\\n</blockquote>\\n<blockquote>\\n<p>foo\\n<a href=\\\"bar\\\">\\nbaz</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo\\n</em></p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"\nactual:   \"<blockquote>\\n<p>foo</p>\\n</span></blockquote>\\n<blockquote>\\n<p>foo</p>\\n<a href=\\\"bar\\\">\\nbaz</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo</p>\\n</em></blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is fa70b90c7b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "219492a64e5cd0a7f264678b7a80bdd2201c970b",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "627d9ae4e5ea403580782a8f6e21fbc8bf56f4c1",
+        "code": 1
+      },
+      {
+        "commit": "641e5df93577d7b29614900b10bc771c250a249b",
+        "code": 1
+      },
+      {
+        "commit": "fa70b90c7bee1a000631077c7fac2b4514c5a726",
+        "code": 1
+      },
+      {
+        "commit": "e6167a9a4096592689f17a026867618ecc42dd45",
+        "code": 125
+      },
+      {
+        "commit": "f2dbda1c84bc3e5a9f461b335edbc05c1273eca4",
+        "code": 125
+      },
+      {
+        "commit": "a7949596ce705152069842493acffe85bced2252",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a2289fc0350ed481fe1b06d28dfea92ac5fa6c89",
+    "branch": "crew/case-028-20261223151910",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 5ddd4eb4..06e2b47f 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -313,6 +313,21 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           }\n           lines = lines.slice(consumedCount);\n           continue;\n+        } else if (lastToken?.type === 'paragraph' && !this.rules.other.blockquoteStart.test(lines[0])) {\n+          // lazy continuation lines belong to the paragraph, even when they\n+          // look like a block start that cannot interrupt a paragraph (e.g. `</span>`)\n+          let n = 0;\n+          while (n < lines.length && !this.rules.other.blockquoteStart.test(lines[n])) n++;\n+          const lazy = lines.slice(0, n).join('\\n');\n+          const para = lastToken as Tokens.Paragraph;\n+          para.raw += '\\n' + lazy;\n+          para.text += '\\n' + lazy;\n+          const queued = this.lexer.inlineQueue.at(-1);\n+          if (queued) queued.src = para.text;\n+          raw = `${raw}\\n${lazy}`;\n+          text = `${text}\\n${lazy}`;\n+          lines = lines.slice(n);\n+          continue;\n         }\n       }\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input correctly. I found one input class it gets wrong, but plain lazy text already fails the same way, so it isn't a regression.\n\n**What I ran:** I built with `npm run build:esbuild` and probed about 25 inputs. The probes cover headings, lists, fences, hr, html blocks, tables, link definitions, setext `===`, a nested quote and a quoted fence after the lazy line. I ran them with `{silent:true}`, with `pedantic` added, and with `gfm:false` added. The `gfm:false` run was only partly reviewed because the tool output was truncated. The `pedantic` run was never viewed.\n\n**Held:**\n- The original input gives the expected output.\n- A lazy `</span>` followed by `# h`, a list, a fence, `---` or `-` still ends the paragraph correctly.\n- `> > bar` and `> # h` after the lazy line parse correctly.\n\n**Wrong:** a blank quote line (`>`) after the lazy line should end the paragraph. The fix merges the next quoted paragraph into it instead.\n- `\"> foo\\n</span>\\n>\\n> bar\\n\"` gives `<p>foo\\n</span>\\nbar</p>`. The expected output is `<p>foo\\n</span></p><p>bar</p>`.\n- `\"> foo\\n</span>\\n> \\n> bar\\n\"` gives the same wrong merge.\n- `\"> foo\\nlazy\\n>\\n> bar\\n\"` gives `<p>foo\\nlazy\\nbar</p>`, which is wrong in the same way. That input doesn't reach the new branch, so this bug predates the fix.\n- `\"> foo\\n>\\n> bar\\n\"` gives two paragraphs, which is correct.\n\nThe probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\nVERDICT: BROKEN — `\"> foo\\n</span>\\n>\\n> bar\\n\"` and `\"> foo\\n</span>\\n> \\n> bar\\n\"` merge two paragraphs that should be separate."
+  },
+  "finished": true
+}

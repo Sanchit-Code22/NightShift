@@ -1,0 +1,121 @@
+{
+  "runId": "case-023-20261223133628",
+  "caseId": "case-023",
+  "carriedMs": 98944,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-023-20261223133628",
+      "commit": "f3b90505bdc61d7a56c15a128027be701046fc7c",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The fix is in and verified, so I'm only writing up the result now.\n\n**Cause:** Commit 23b1706 made `Renderer.code` return no newline whenever the token text was empty. A fenced block with one blank line (`` ```\\n\\n``` ``) also produces empty text. It therefore rendered `<pre><code></code></pre>` instead of `<pre><code>\\n</code></pre>`. A truly empty block (`` ```\\n``` ``) has the same empty text, so the text alone can't tell the two apart.\n\n**Fix:** In `src/Renderer.ts`, `code()` now also looks at `raw`. If the text is empty but `raw` has a blank line inside the fences (`\\n\\n`), it renders a single newline. A truly empty block still renders with no newline, as `test/specs/new/empty_code_block` expects.\n\n**Checks:**\n- `node .crew/repro.mjs` passes.\n- The spec tests pass (2017 pass, 0 fail).\n- The unit tests pass (244 pass, 0 fail).\n- I didn't run lint or the type check.\n\n**Limitation:** The `raw` check is a heuristic. An unclosed fence followed by blank lines is an ambiguous case I didn't test, so it may render differently."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-023-20261223103822",
+  "pass": 6,
+  "case": {
+    "id": "case-023",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\n\n```\n",
+    "expectedOutput": "<pre><code>\n</code></pre>\n",
+    "actualOutput": "<pre><code></code></pre>\n"
+  },
+  "baseCommit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>\\n</code></pre>\\n\"\nactual:   \"<pre><code></code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+    "subject": "fix: do not add a newline to an empty code block (#4073)",
+    "parent": "df575341940389880afde6372ae5aa19bd9eb205",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "95ccf6c186a38e092dfb666d68f70cfcd89c53a5",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "a426c4dd394b67249280a1f581bf10c64d184bf4",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "f3b90505bdc61d7a56c15a128027be701046fc7c",
+    "branch": "crew/case-023-20261223133628",
+    "changedFiles": [
+      "src/Renderer.ts"
+    ],
+    "diff": "diff --git a/src/Renderer.ts b/src/Renderer.ts\nindex fe617ace..9268905e 100644\n--- a/src/Renderer.ts\n+++ b/src/Renderer.ts\n@@ -22,11 +22,12 @@ export class _Renderer<ParserOutput = string, RendererOutput = string> {\n     return '' as RendererOutput;\n   }\n \n-  code({ text, lang, escaped }: Tokens.Code): RendererOutput {\n+  code({ text, lang, escaped, raw }: Tokens.Code): RendererOutput {\n     const langString = (lang || '').match(other.notSpaceStart)?.[0];\n \n     // An empty code block has no content, so it must not gain a newline.\n-    const code = text ? text.replace(other.endingNewline, '') + '\\n' : '';\n+    // A block containing only blank lines still renders a single newline.\n+    const code = text || (raw && raw.indexOf('\\n\\n') !== -1 && !raw.startsWith('\\n')) ? text.replace(other.endingNewline, '') + '\\n' : '';\n \n     if (!langString) {\n       return '<pre><code>'\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I couldn't get a wrong output from the new inputs, and nothing that worked before changed.\n\nI rebuilt with `npm run build:esbuild` and ran the probes in `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. They covered:\n\n- **Target case:** the target input gives `<pre><code>\\n</code></pre>\\n` with `{\"renderExact\":true,\"silent\":true}`.\n- **Fence variants:** all give the same `\\n` output.\n  - No trailing newline, `~~~` fences, indented fences, a language tag, CRLF line endings, and the same block followed by a paragraph.\n  - Fences nested in a blockquote or a list item.\n  - Two empty fenced blocks in a row.\n  - An unclosed fence with a blank line.\n- **Neighbours that stay as before:**\n  - A truly empty fence still gives `<pre><code></code></pre>`.\n  - A blank line followed by content gives `\\na\\n`.\n  - Content followed by a blank line gives `a\\n`.\n  - A whitespace-only line gives `  \\n`.\n  - Indented code with a leading blank line is unchanged.\n- **Other options:** `gfm:false` gives the same output as the target. `pedantic:true` parses fences as paragraphs, so the fix doesn't touch it.\n\nOne thing I noticed but don't count as breakage. Several blank lines inside a fence come out one newline short of CommonMark. Two blank lines give `\\n` where CommonMark gives `\\n\\n`, and three give `\\n\\n`. The same off-by-one shows with content, for example `a\\n\\n\\n` renders as `a\\n\\n`. It comes from the lexer stripping the last newline, not from the fix, and the specified case is correct.\n\nThe fix is the one-file change in `src/Renderer.ts` from commit `f3b90505`. I changed nothing outside `.crew/probe/`, apart from the rebuilt `lib/` output.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

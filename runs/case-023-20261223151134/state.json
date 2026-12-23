@@ -1,0 +1,121 @@
+{
+  "runId": "case-023-20261223151134",
+  "caseId": "case-023",
+  "carriedMs": 81622,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-023-20261223151134",
+      "commit": "990562a29b6350d82481bf2e83e0c9b967496346",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "`npm run test:types` fails the same way without my change, so it isn't caused by it. I stashed my edit, rebuilt, and got the same TS7016/TS7006 errors with exit 2. I then restored the edit and rebuilt. `git status` shows only `src/Renderer.ts` modified.\n\n- **Task fix:** `Renderer.code` in `src/Renderer.ts` now keeps the newline for a fenced block holding only a blank line. A truly empty block still renders without one. `node .crew/repro.mjs` exits 0.\n- **Checks:**\n  - `build:esbuild` passes.\n  - `test:specs` and `test:unit` pass, with 2017 tests passing and 0 failing.\n  - `test:types` fails. `build:esbuild` writes only the JS bundles. It doesn't write `lib/marked.d.ts`, which the type tests need to resolve the `marked` module. The full `npm run build` generates that file.\n- **Not done:** I didn't run `npm run build`, so the type test hasn't been checked against a generated `lib/marked.d.ts`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-023-20261223133628",
+  "pass": 7,
+  "case": {
+    "id": "case-023",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\n\n```\n",
+    "expectedOutput": "<pre><code>\n</code></pre>\n",
+    "actualOutput": "<pre><code></code></pre>\n"
+  },
+  "baseCommit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>\\n</code></pre>\\n\"\nactual:   \"<pre><code></code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+    "subject": "fix: do not add a newline to an empty code block (#4073)",
+    "parent": "df575341940389880afde6372ae5aa19bd9eb205",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "95ccf6c186a38e092dfb666d68f70cfcd89c53a5",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "a426c4dd394b67249280a1f581bf10c64d184bf4",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "990562a29b6350d82481bf2e83e0c9b967496346",
+    "branch": "crew/case-023-20261223151134",
+    "changedFiles": [
+      "src/Renderer.ts"
+    ],
+    "diff": "diff --git a/src/Renderer.ts b/src/Renderer.ts\nindex fe617ace..70646066 100644\n--- a/src/Renderer.ts\n+++ b/src/Renderer.ts\n@@ -22,11 +22,12 @@ export class _Renderer<ParserOutput = string, RendererOutput = string> {\n     return '' as RendererOutput;\n   }\n \n-  code({ text, lang, escaped }: Tokens.Code): RendererOutput {\n+  code({ text, lang, escaped, raw }: Tokens.Code): RendererOutput {\n     const langString = (lang || '').match(other.notSpaceStart)?.[0];\n \n-    // An empty code block has no content, so it must not gain a newline.\n-    const code = text ? text.replace(other.endingNewline, '') + '\\n' : '';\n+    // A truly empty code block has no content, so it must not gain a newline.\n+    // A block holding only blank lines also has empty text, but keeps its newline.\n+    const code = (text || raw?.includes('\\n\\n')) ? text.replace(other.endingNewline, '') + '\\n' : '';\n \n     if (!langString) {\n       return '<pre><code>'\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I ran about 40 inputs against a fresh `npm run build:esbuild` build.\n\n- **Reported case:** ``\"```\\n\\n```\\n\"`` now gives `<pre><code>\\n</code></pre>\\n`, which matches the expected output.\n- **Variants that still give the expected result:**\n  - `~~~` fences, a `js` language tag and a longer fence (four backticks) around a three-backtick line.\n  - Fences indented, inside a list, and inside a blockquote.\n  - CRLF line endings.\n  - Several blank lines between the fences, and a fence with no closing line.\n  - A blank block followed by more text.\n- **Truly empty blocks stay empty:**\n  - ``\"```\\n```\\n\"``, a lone ``\"```\"`` and ``\"```js\\n```\\n\\n# h\"`` give `<code></code>`, with no added newline.\n  - An empty fence followed by blank lines or text, and an empty fence inside a list, are also unchanged.\n  - Two empty blocks in a row, or an empty block before a blank one, give the right result for each.\n- **Blocks with content:** ``\"```\\na\\n```\\n\"`` still gives `a\\n`, and indented code blocks are unchanged.\n\nThe fix is a heuristic: the `Renderer.code` change in `src/Renderer.ts` checks whether `raw` contains `\\n\\n`. It looks fragile, but I found no input that exposes it.\n\nOne oddity predates the fix: trailing blank lines inside a fence lose one newline compared with CommonMark. For example, ``\"```\\na\\n\\n```\"`` gives `a\\n` instead of `a\\n\\n`. I did not check that against the old build.\n\nProbe scripts are `.crew/probe/a.mjs`, `b.mjs` and `c.mjs`. I changed no other files.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

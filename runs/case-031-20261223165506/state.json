@@ -1,0 +1,137 @@
+{
+  "runId": "case-031-20261223165506",
+  "caseId": "case-031",
+  "carriedMs": 53418,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-031-20261223165506",
+      "commit": "51269b849759e2916aee57eb508acdbdb40739cd",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `Tokenizer.emStrong` (`src/Tokenizer.ts`), the \"previous character is punctuation\" test used only the Unicode punctuation regex. That regex doesn't include `*` or `_`. After a failed opener such as `*` in `*_#a_`, the next opener `_` saw `*` as an ordinary character. It then didn't count as left-flanking, so no emphasis formed. The code already treated `*` and `_` as punctuation when the delimiter run began before the current position. It didn't do this when the previous character was the adjacent delimiter.\n\n**Fix:** `prevPunct` now also counts `*` and `_` as punctuation when the previous character is one of them.\n\n**Checks:**\n- `.crew/repro.mjs` exits 0 and prints `PASS`.\n- Spec tests pass (1989 of 1989).\n- Unit tests pass (243 of 243).\n\nI didn't run lint or the type check.\n\nThe bug is fixed. The one-line change is in `src/Tokenizer.ts`: `emStrong` now counts `*` and `_` as punctuation when the previous character is one of them.\n\nI re-ran the full chain as a single command: `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs`. It exited 0, so the build, spec tests, unit tests and `.crew/repro.mjs` all passed. I did not run lint or the type check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-031-20261223152300",
+  "pass": 8,
+  "case": {
+    "id": "case-031",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*_#a_\n\n**_(a)_\n\nsee *_[link]_\n\n*__#__\n\n_*#*\n",
+    "expectedOutput": "<p>*<em>#a</em></p>\n<p>**<em>(a)</em></p>\n<p>see *<em>[link]</em></p>\n<p>*<strong>#</strong></p>\n<p>_<em>#</em></p>\n",
+    "actualOutput": "<p>*_#a_</p>\n<p>**_(a)_</p>\n<p>see *_[link]_</p>\n<p>*_<em>#</em>_</p>\n<p>_<em>#</em></p>\n"
+  },
+  "baseCommit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<em>#a</em></p>\\n<p>**<em>(a)</em></p>\\n<p>see *<em>[link]</em></p>\\n<p>*<strong>#</strong></p>\\n<p>_<em>#</em></p>\\n\"\nactual:   \"<p>*_#a_</p>\\n<p>**_(a)_</p>\\n<p>see *_[link]_</p>\\n<p>*_<em>#</em>_</p>\\n<p>_<em>#</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 12e52af8d2; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "1d3229a4cc423dbfef9dc2d1e325f7a9231ad60b",
+        "code": 1
+      },
+      {
+        "commit": "12e52af8d2874e9219989e135f77ab48dfab640d",
+        "code": 1
+      },
+      {
+        "commit": "750e8a308e4ad05fb8b828a85c3a71c29dcdff99",
+        "code": 125
+      },
+      {
+        "commit": "c554f932239bf94b1f9363582ba0bcbc050abf91",
+        "code": 125
+      },
+      {
+        "commit": "45a9c4ae5dad5d5fefb29538c6915c22d191ebeb",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "51269b849759e2916aee57eb508acdbdb40739cd",
+    "branch": "crew/case-031-20261223165506",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 5e3f6944..3a4e52a5 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -920,7 +920,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     if (runStart < srcStart) {\n       prevChar = runPrevChar;\n     }\n-    const prevPunct = runStart < srcStart ? runPrevPunct : !!this.rules.inline.punctuation.exec(prevChar);\n+    const prevPunct = runStart < srcStart\n+      ? runPrevPunct\n+      : (prevChar === '*' || prevChar === '_' || !!this.rules.inline.punctuation.exec(prevChar));\n \n     // _ can't be between two alphanumerics. \\p{L}\\p{N} includes non-english alphabet/numbers as well\n     if (match[4] && prevChar.match(this.rules.other.unicodeAlphaNumeric)) return;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 27 inputs through `new Marked({silent:true}).parse()` in `.crew/probe/p.mjs`.\n\n- **Target cases:** all 5 now give the expected output.\n- **Similar inputs:**\n  - `*_a_` gives `*<em>a</em>`.\n  - `_*a*` gives `_<em>a</em>`.\n  - `*_#_` gives `*<em>#</em>`.\n  - `*(_a_` gives `*(<em>a</em>`.\n  - `*_#a_ b` gives `*<em>#a</em> b`.\n- **Inputs that used to work:**\n  - `*_a_*` gives nested `<em><em>a</em></em>`.\n  - `**_a_**` gives `<strong><em>a</em></strong>`.\n  - `***a***` gives `<em><strong>a</strong></em>`.\n  - `__*#*__` gives `<strong><em>#</em></strong>`.\n  - `*_[l](u)_` gives `*<em><a href=\"u\">l</a></em>`.\n  - `*_`x`_` gives `*<em><code>x</code></em>`.\n- **Negative cases:**\n  - `a*_#_b` stays literal.\n  - `*_ a_` stays literal.\n  - `*a__` stays literal.\n  - `_a*_` gives `<em>a*</em>`.\n  - `**a*` gives `*<em>a</em>`.\n\nI checked these against CommonMark flanking rules by hand, not against a reference parser.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

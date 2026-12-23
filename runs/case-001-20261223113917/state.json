@@ -1,7 +1,7 @@
 {
   "runId": "case-001-20261223113917",
   "caseId": "case-001",
-  "carriedMs": 389108,
+  "carriedMs": 716628,
   "tirionRuns": 3,
   "attempts": [
     {
@@ -19,6 +19,14 @@
       "status": "failed",
       "exitCode": 1,
       "summary": "put_tokens\":45140,\"gate_input_tokens\":42766,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":45140,\"actual_context_utilization_millionths\":47287,\"estimated_usd_micros\":41322,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\",\"provider_tool_items_raw\":1,\"provider_tool_calls_effective\":1},{\"process_scope_id\":\"cde5679383064a2538a26db1a5bf5b02\",\"sequence\":6,\"logical_request_sequence\":6,\"attempt\":1,\"lane\":\"memory_extraction\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-haiku-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"requested_service_tier\":\"standard\",\"dispatch_evidence\":\"transport_dispatch\",\"settlement\":\"settled\",\"usage_authority\":\"unavailable\",\"usage_unavailable_reason\":\"attempt_not_accepted\",\"estimated_input_tokens\":9112,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"user override\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":2048,\"estimated_context_utilization_millionths\":11160,\"cost_unavailable_reason\":\"pricing_unavailable\",\"service_tier\":\"standard\",\"service_tier_source\":\"requested\"}],\"unpriced_provider_cost_exposure_usd_micros\":2846,\"unpriced_provider_cost_exposure_attempts\":1}},\"provider\":\"claude_code\",\"configured_model\":\"claude-sonnet-5-5\",\"model_steps\":5,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request\"}"
+    },
+    {
+      "attempt": 3,
+      "branch": "crew/case-001-20261223113917",
+      "commit": "9c7a0e230590b341fec5432e045557b5235ee0ea",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro still fails, so the bug isn't fixed. I got it from failing at line 119 of the expected output to failing at line 326, and ran out of time before the rest.\n\nThe specs (`npm run test:specs`) and the unit suite (2249 tests) pass with my changes. The task didn't ask for a commit, so I left the changes uncommitted in `src/Tokenizer.ts` and `src/rules.ts`.\n\n**Cause:** GFM table detection inside nested containers (lists and blockquotes) got three things wrong. A delimiter row that is only lazy paragraph text still became a table. Tabs after nested list markers were expanded from the wrong column. A lazy delimiter row was also treated as handled by a nested block when a blank line, heading, hr or fence had already ended that block.\n\n**Changes so far:**\n- **Tabs after nested list markers:** they are now expanded relative to the whole line, both on an item's first line and on its continuation lines. Tabs inside an open fence are left alone.\n- **Lazy lines in blockquote chunks:** lazy lines (no `>`) can no longer become a table delimiter row. This applies to lazy lines after a paragraph in a chunk, and to lazy lines replayed into a list.\n- **List padding:** the \"nested block handles the lazy row\" shortcut now stops applying once a blank line, heading, hr or fence ends that block.\n- **Leading whitespace:** `text()` now strips it, so a paragraph made from a text token doesn't keep a leading space.\n\n**Still failing:** the first remaining mismatch is the `- > > 1.<tab>A | B` case. It needs the absolute column of a tab inside a list that is inside a blockquote. I planned to track that as a `state.col` offset in the lexer, set by list items and blockquote chunks and used in the tab expansions. I haven't written it. Other tab-after-marker cases inside blockquotes later in the input will probably need the same fix."
     }
   ],
   "done": {
@@ -28,7 +36,10 @@
     "treat-1": true,
     "verify-1": true,
     "treat-2": true,
-    "verify-2": true
+    "verify-2": true,
+    "treat-3": true,
+    "verify-3": true,
+    "report": true
   },
   "round": "recheck",
   "previousRunId": "case-001-20261222222621",
@@ -130,11 +141,18 @@
       "auto_approved": 0,
       "denied": 2,
       "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
     }
   ],
-  "feedback": "repro test did not pass (exit 1):\nn</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li><blockquote>\\n<p>A | B\\n --\\t| -\\n\\nmore</p>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<p>here\\n a\\n\\n--\\t| -</p>\\n<hr>\\n<p>first\\nA | B\\n\\n--\\t| -</p>\\n<hr>\\n<ul>\\n<li><ul>\\n<li>foo\\nA | B\\n--\\t| -</li>\\n</ul>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n# A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n&gt; A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n- A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n<div></div> | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n~~~ A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\nbar\\nbaz</li>\\n<li>A | B\\n-- | -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo\\nbar\\n==</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\n-- | -</li>\\n<li>A | B\\n--\\t| -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n\"",
-  "running": {
-    "step": "treat-3",
-    "tirionRuns": 2
-  }
+  "feedback": "repro test did not pass (exit 1):\n/li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li><blockquote>\\n<p>A | B\\n --\\t| -\\n\\nmore</p>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<p>here\\n a\\n\\n--\\t| -</p>\\n<hr>\\n<p>first\\nA | B\\n\\n--\\t| -</p>\\n<hr>\\n<ul>\\n<li><ul>\\n<li>foo\\nA | B\\n  --\\t| -</li>\\n</ul>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n# A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n&gt; A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n- A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n<div></div> | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>first\\n~~~ A | B\\n-- | -</li>\\n</ul>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\nbar\\nbaz</li>\\n<li>A | B\\n-- | -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<blockquote>\\n<p>foo\\nbar\\n==</p>\\n<ol>\\n<li><table>\\n<thead>\\n<tr>\\n<th>A</th>\\n<th>B</th>\\n</tr>\\n</thead>\\n</table>\\n</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ol>\\n<hr>\\n<ol>\\n<li><blockquote>\\n<ol>\\n<li>foo\\n-- | -</li>\\n<li>A | B\\n--\\t| -</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ol>\\n\"",
+  "outcome": "unsolved",
+  "reason": "verification failed after 2 retries",
+  "finished": true
 }

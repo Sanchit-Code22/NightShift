@@ -1,0 +1,121 @@
+{
+  "runId": "case-023-20261223164333",
+  "caseId": "case-023",
+  "carriedMs": 67021,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-023-20261223164333",
+      "commit": "64912d21d55152cf8bbb588f34ac76583b686753",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed: `node .crew/repro.mjs` now passes, along with the spec tests (2017) and the unit tests (244).\n\n**Cause:** Commit 23b1706 made `Renderer.code` skip the trailing newline whenever `text` is empty. The fences regex gives an empty `text` both for a truly empty block (` ```\\n``` `) and for a block holding one blank line (` ```\\n\\n``` `). The blank-line block lost its required `\\n`.\n\n**Fix:** In `src/Tokenizer.ts` (`fences`), when the text is empty but the raw fence has a blank line between the markers, I set `text = '\\n'`. The renderer then emits `<pre><code>\\n</code></pre>` for that case. Truly empty blocks still render as `<pre><code></code></pre>`, so the commit's intended behavior is kept.\n\nI didn't run lint or the type tests."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-023-20261223151134",
+  "pass": 8,
+  "case": {
+    "id": "case-023",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\n\n```\n",
+    "expectedOutput": "<pre><code>\n</code></pre>\n",
+    "actualOutput": "<pre><code></code></pre>\n"
+  },
+  "baseCommit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>\\n</code></pre>\\n\"\nactual:   \"<pre><code></code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+    "subject": "fix: do not add a newline to an empty code block (#4073)",
+    "parent": "df575341940389880afde6372ae5aa19bd9eb205",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "95ccf6c186a38e092dfb666d68f70cfcd89c53a5",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "a426c4dd394b67249280a1f581bf10c64d184bf4",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "64912d21d55152cf8bbb588f34ac76583b686753",
+    "branch": "crew/case-023-20261223164333",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 400a1b91..f6246301 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -185,7 +185,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     const cap = this.rules.block.fences.exec(src);\n     if (cap) {\n       const raw = cap[0];\n-      const text = indentCodeCompensation(raw, cap[3] || '', this.rules);\n+      let text = indentCodeCompensation(raw, cap[3] || '', this.rules);\n+      // A fenced block holding only a blank line is not empty: keep its newline\n+      if (!text && raw.indexOf('\\n') !== -1 && raw.split('\\n', 2)[1].trim() === '' && raw.split('\\n').length > 2) {\n+        text = '\\n';\n+      }\n \n       return {\n         type: 'code',\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input but not every similar one. A fenced block holding two or more blank lines still comes out wrong.\n\nI built with `npm run build:esbuild` and ran `.crew/probe/a.mjs` under both `{renderExact:true,silent:true}` and default options.\n\n**What holds:**\n- The reported input (`` ``` ``, a blank line, `` ``` ``) now gives `<pre><code>\\n</code></pre>\\n`, with or without a trailing newline.\n- The same output comes back for `~~~` fences, indented fences, `` ```js `` (class kept), and fences inside a blockquote or list item.\n- A whitespace-only line (`` ``` ``, a line of one space, `` ``` ``) keeps its space: `<pre><code> \\n</code></pre>`.\n- An empty fence (`` ```\\n``` ``) and an unclosed fence still give `<pre><code></code></pre>`, which is correct.\n\n**What breaks:**\n- A fence containing two blank lines (`\"```\\n\\n\\n```\\n\"`) gives `<pre><code>\\n</code></pre>`. CommonMark expects `<pre><code>\\n\\n</code></pre>`.\n- Three blank lines give two newlines, so the count is always one short.\n- A fence with blank lines around content (`\"```\\n\\na\\n\\n```\\n\"`) gives `\\na\\n`. CommonMark expects `\\na\\n\\n`, so the trailing blank line is lost.\n\nThe fix in `src/Tokenizer.ts` `fences()` only forces `text='\\n'` when the trimmed text is empty. It doesn't change how trailing blank lines are trimmed, so the same cause remains for the multi-blank-line and trailing-blank cases.\n\nSome of these inputs may have been wrong before the fix. I didn't test the old build.\n\nVERDICT: BROKEN — `\"```\\n\\n\\n```\\n\"` (gives `\\n`, expected `\\n\\n`) and `\"```\\n\\na\\n\\n```\\n\"` (gives `\\na\\n`, expected `\\na\\n\\n`)"
+  },
+  "finished": true
+}

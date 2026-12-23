@@ -1,0 +1,137 @@
+{
+  "runId": "case-041-20261223153917",
+  "caseId": "case-041",
+  "carriedMs": 57784,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-041-20261223153917",
+      "commit": "79e03d21fcb51deb986e156c67fa9c46ed7c5d4e",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and the spec and unit tests still pass: 1963 spec tests and 223 unit tests, with no failures. I didn't run the lint, types or full `npm test` checks.\n\n**Cause:** `normalizeLabel` in `src/helpers.ts` trimmed and case-folded a label but didn't collapse runs of whitespace. The `reflink` tokenizer and the definition parser did collapse them. The reflink masking in `Lexer.#maskSrc` and `linkInText` didn't. For `[foo*][my  ref]`, the mask looked up `my  ref`, with two spaces, found no definition and left the span unmasked. The `*` then paired up as emphasis before the reference link was tokenized.\n\n**Fix:** `normalizeLabel` now collapses `\\s+` to a single space, so every lookup uses the same key. I changed only `src/helpers.ts`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-041-20261223140537",
+  "pass": 7,
+  "case": {
+    "id": "case-041",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*[foo*][my  ref]\n\n*[foo*][my\nref]\n\n*[my  ref*]\n\n*[my\nref*]\n\n[my ref]: /uri\n\n[my ref*]: /uri\n",
+    "expectedOutput": "<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">my  ref*</a></p>\n<p>*<a href=\"/uri\">my\nref*</a></p>\n",
+    "actualOutput": "<p><em>[foo</em>]<a href=\"/uri\">my  ref</a></p>\n<p><em>[foo</em>]<a href=\"/uri\">my\nref</a></p>\n<p><em>[my  ref</em>]</p>\n<p><em>[my\nref</em>]</p>\n"
+  },
+  "baseCommit": "c38704c2faa07f9d68b278133ec668039d58149b",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">my  ref*</a></p>\\n<p>*<a href=\\\"/uri\\\">my\\nref*</a></p>\\n\"\nactual:   \"<p><em>[foo</em>]<a href=\\\"/uri\\\">my  ref</a></p>\\n<p><em>[foo</em>]<a href=\\\"/uri\\\">my\\nref</a></p>\\n<p><em>[my  ref</em>]</p>\\n<p><em>[my\\nref</em>]</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 0551ab5968; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "a0098085f4ff80392cc5221ed803083d3b576904",
+        "code": 1
+      },
+      {
+        "commit": "0551ab596862f25a2631de1df5ac3b408ff76572",
+        "code": 1
+      },
+      {
+        "commit": "fb302605a58c9e6196a3fc42c2146d8faf9e30bb",
+        "code": 125
+      },
+      {
+        "commit": "edc857c628370a9eee5c5c161410f588d5dbe97f",
+        "code": 125
+      },
+      {
+        "commit": "a8730bf7b923bed5e5966d24163ac726a1e4f729",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "79e03d21fcb51deb986e156c67fa9c46ed7c5d4e",
+    "branch": "crew/case-041-20261223153917",
+    "changedFiles": [
+      "src/helpers.ts"
+    ],
+    "diff": "diff --git a/src/helpers.ts b/src/helpers.ts\nindex 49b38693..c0fa3252 100644\n--- a/src/helpers.ts\n+++ b/src/helpers.ts\n@@ -157,7 +157,7 @@ export function normalizeLabel(label: string) {\n   // The spec also asks for leading and trailing spaces, tabs and line endings\n   // to be stripped. Doing it here keeps every call site in agreement: the\n   // definition and the reference have to normalize to the same key.\n-  return label.trim().toLowerCase().toUpperCase().toLowerCase();\n+  return label.trim().replace(/\\s+/g, ' ').toLowerCase().toUpperCase().toLowerCase();\n }\n \n export function findClosingBracket(str: string, b: string) {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix doesn't hold. Collapsed reference links still fail.\n\nI rebuilt with `npm run build:esbuild` and ran the reported input plus about 18 variants (`.crew/probe/p1.mjs`). The reported input now gives the expected output exactly. The variants below also come out right:\n- full references: `*[foo*][ref]`, `_[foo_][ref]`, `**[foo**][ref]`\n- `*[foo*]` with a `[foo*]` definition (shortcut reference)\n- inline link `*[foo*](/uri)`\n- image `*![foo*][ref]`\n- nested emphasis `*[a *b*][r]`\n- ordinary links such as `[*foo*][ref]`, `*[foo][ref]*` and `*a* [foo][bar] *b*`\n- an undefined reference, `*[foo*][nope]`, which stays plain text as it should\n\nOne input gives the wrong output:\n\n```\n*[foo*][]\n\n[foo*]: /uri\n```\n- **Got:** `<p><em>[foo</em>][]</p>`\n- **Expected:** `<p>*<a href=\"/uri\">foo*</a></p>`\n\nThe collapsed reference `[foo*][]` is not recognized as a link, so the `*` pairs up as emphasis across the bracket. I did not check whether this was already broken before the fix. `git diff` showed no changes under `src/`, so the fix may already be committed.\n\nVERDICT: BROKEN — `*[foo*][]` with the definition `[foo*]: /uri`"
+  },
+  "finished": true
+}

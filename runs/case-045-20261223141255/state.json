@@ -1,0 +1,138 @@
+{
+  "runId": "case-045-20261223141255",
+  "caseId": "case-045",
+  "carriedMs": 72540,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-045-20261223141255",
+      "commit": "0b63c7ccc0d9947b77cb82cd2a2f46d1128aa674",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Image alt text now comes out as plain text, so the repro passes (`node .crew/repro.mjs` prints PASS and exits 0). The spec tests (1945) and unit tests (213) also pass. `npx tsc --noEmit` printed nothing, so I take it as clean. I didn't run lint or `test:types`.\n\n**Cause:** `_TextRenderer` builds the plain text used for image alt attributes. Its `strong`, `em`, `del`, `link` and `image` methods returned the token's raw `text`, so the markers (`**`, `*`, `~~`) leaked into the alt. A codespan inside `**` showed the same way.\n\n**Fix:**\n- In `src/TextRenderer.ts`, those methods now render the token's child `tokens` with the text renderer, and fall back to `text` when there are none. Codespan text is still emitted as-is, which keeps `a *b*` for the last case.\n- In `src/Parser.ts`, the text renderer now gets a reference to the parser so it can recurse.\n\nThe check you asked for passed. I ran `npm run build:esbuild && npx tsc --noEmit && npm run test:specs && npm run test:unit` as one chain, and it exited 0.\n\n- **Build and types:** the build and `tsc --noEmit` both succeeded.\n- **Spec tests:** the run reports `fail 0`. Some CommonMark and GFM sections show under 100% (for example \"Entity and numeric character references\" at 15 of 17). They did not fail the run, and I didn't check whether they differ from before my change.\n- **Unit tests:** 213 of 213 passed.\n\nThe shell output was truncated in the middle, so I'm relying on the `fail 0` line and the exit code for the spec run."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-045-20261223111048",
+  "pass": 6,
+  "case": {
+    "id": "case-045",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "![**a *b***](image.png)\n\n![*a **b***](image.png)\n\n![**a `b`**](image.png)\n\n![~~a **b**~~](image.png)\n\n![[a **b**](url)](image.png)\n\n![![a **b**](inner)](image.png)\n\n![**a `*b*`**](image.png)\n",
+    "expectedOutput": "<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a b\"></p>\n<p><img src=\"image.png\" alt=\"a *b*\"></p>\n",
+    "actualOutput": "<p><img src=\"image.png\" alt=\"a *b*\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a `b`\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a **b**\"></p>\n<p><img src=\"image.png\" alt=\"a `*b*`\"></p>\n"
+  },
+  "baseCommit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a b\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a *b*\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"image.png\\\" alt=\\\"a *b*\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a `b`\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a **b**\\\"></p>\\n<p><img src=\\\"image.png\\\" alt=\\\"a `*b*`\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is f9fa5bb70b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "3b386eafcd4a2cd8bac93dc1757e5e1c11c8e391",
+        "code": 1
+      },
+      {
+        "commit": "3363c9992123c5d5514a9251fcb01f75d811e660",
+        "code": 1
+      },
+      {
+        "commit": "8f432f0ef219439cb1b5efdb86018aee0e44a141",
+        "code": 1
+      },
+      {
+        "commit": "4063c638cb621c09091d41b26f323ff074416bb9",
+        "code": 1
+      },
+      {
+        "commit": "f9fa5bb70b00f103d0710e21a0914394e5dffcf3",
+        "code": 1
+      },
+      {
+        "commit": "cbf0b1d56c148b60aad8e8f2f7e6d18529e8fd4f",
+        "code": 125
+      },
+      {
+        "commit": "bb3ad60a9813e87d2dff0295e274e69ed87f25b6",
+        "code": 125
+      },
+      {
+        "commit": "4ddbe81c562f6321f2fe70db5fd67d0586c1c433",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "0b63c7ccc0d9947b77cb82cd2a2f46d1128aa674",
+    "branch": "crew/case-045-20261223141255",
+    "changedFiles": [
+      "src/Parser.ts",
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/Parser.ts b/src/Parser.ts\nindex 1fa984a2..e4949042 100644\n--- a/src/Parser.ts\n+++ b/src/Parser.ts\n@@ -18,6 +18,7 @@ export class _Parser<ParserOutput = string, RendererOutput = string> {\n     this.renderer.options = this.options;\n     this.renderer.parser = this;\n     this.textRenderer = new _TextRenderer<RendererOutput>();\n+    this.textRenderer.parser = this;\n   }\n \n   /**\ndiff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex 15f724f9..aae9822d 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -5,21 +5,27 @@ import type { Tokens } from './Tokens.ts';\n  * returns only the textual part of the token\n  */\n export class _TextRenderer<RendererOutput = string> {\n+  parser!: { parseInline(tokens: Tokens.Generic[], renderer?: unknown): unknown };\n+\n+  private inline(tokens: Tokens.Generic[] | undefined, text: string): RendererOutput {\n+    return (tokens ? this.parser.parseInline(tokens, this) : text) as RendererOutput;\n+  }\n+\n   // no need for block level renderers\n-  strong({ text }: Tokens.Strong): RendererOutput {\n-    return text as RendererOutput;\n+  strong({ text, tokens }: Tokens.Strong): RendererOutput {\n+    return this.inline(tokens, text);\n   }\n \n-  em({ text }: Tokens.Em): RendererOutput {\n-    return text as RendererOutput;\n+  em({ text, tokens }: Tokens.Em): RendererOutput {\n+    return this.inline(tokens, text);\n   }\n \n   codespan({ text }: Tokens.Codespan): RendererOutput {\n     return text as RendererOutput;\n   }\n \n-  del({ text }: Tokens.Del): RendererOutput {\n-    return text as RendererOutput;\n+  del({ text, tokens }: Tokens.Del): RendererOutput {\n+    return this.inline(tokens, text);\n   }\n \n   html({ text }: Tokens.HTML | Tokens.Tag): RendererOutput {\n@@ -30,12 +36,12 @@ export class _TextRenderer<RendererOutput = string> {\n     return text as RendererOutput;\n   }\n \n-  link({ text }: Tokens.Link): RendererOutput {\n-    return '' + text as RendererOutput;\n+  link({ text, tokens }: Tokens.Link): RendererOutput {\n+    return this.inline(tokens, '' + text);\n   }\n \n-  image({ text }: Tokens.Image): RendererOutput {\n-    return '' + text as RendererOutput;\n+  image({ text, tokens }: Tokens.Image): RendererOutput {\n+    return this.inline(tokens, '' + text);\n   }\n \n   br(): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix.\n\nI built with `npm run build:esbuild` and ran probes from `.crew/probe/a.mjs`. I ran each input with `{silent:true}`, `{silent:true, gfm:false}` and `{silent:true, pedantic:true}`.\n\n- **Reported input:** all 7 cases match the expected output, including `**a `*b*`**` → `alt=\"a *b*\"`.\n- **Reference-style images:** `![**a**][r]` and the collapsed form both give `alt=\"a\"`.\n- **Nested images and links:** a link inside an image and an image inside an image both flatten correctly, e.g. `![a ![b *c*](i) d](x.png)` → `alt=\"a b c d\"`. An image inside a link works too.\n- **Escapes and entities:** `\\*a\\*` gives `*a*`, and `<b>`, `&amp;` and `\"` are escaped. Underscores inside a word (`a_b_c`) and a multi-line alt behave correctly. The title attribute is kept.\n- **Empty and adjacent images:** `![](x.png)` gives an empty alt, and two adjacent images each get their own alt.\n- **Strikethrough:** `~~a **b**~~` gives `a b` under gfm and `~~a b~~` under `gfm:false` or pedantic. That is correct, because strikethrough isn't parsed there.\n\n`npm run test:specs` and `npm run test:unit` both pass. The unit run shows 1945 tests, 1945 pass and 0 fail. The only sandbox refusal reported was a macOS launch-services lookup, which I didn't tie to any test.\n\n`git diff` shows no changes in `src/`, so I couldn't review the fix itself. The build did rewrite the git-ignored `lib/` files, which a commit leaves out.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -1,0 +1,137 @@
+{
+  "runId": "case-026-20261223134229",
+  "caseId": "case-026",
+  "carriedMs": 69959,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-026-20261223134229",
+      "commit": "1dff7a7e3585ba5c89dfadc040a87e5a353eed72",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** `outputLink` in `src/Tokenizer.ts` removed backslashes before `[` and `]` from the link or image label *before* the label was lexed. That also stripped them inside code spans, so `` `\\]` `` turned into `` `]` ``. In a code span the backslash is literal.\n\n**Fix:** The label is now lexed from its raw text (`lexer.inlineTokens(cap[1])`). Escapes outside code spans are still handled by the normal inline escape rule. The token's `text` field is unchanged.\n\n`node .crew/repro.mjs` prints PASS and exits 0. The spec tests (2001) and unit tests (243) all pass. I did not run lint, type checks or the other `npm test` steps.\n\nThe standalone run `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the build, spec tests and unit tests all pass with the fix. The earlier repro run (`node .crew/repro.mjs`) also passed. I did not run lint or the type checks."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-026-20261223104238",
+  "pass": 6,
+  "case": {
+    "id": "case-026",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[`\\]`](https://x.test/)\n\n[`\\[`](https://x.test/)\n\n![`\\]`alt](https://img.test/)\n",
+    "expectedOutput": "<p><a href=\"https://x.test/\"><code>\\]</code></a></p>\n<p><a href=\"https://x.test/\"><code>\\[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"\\]alt\"></p>\n",
+    "actualOutput": "<p><a href=\"https://x.test/\"><code>]</code></a></p>\n<p><a href=\"https://x.test/\"><code>[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"]alt\"></p>\n"
+  },
+  "baseCommit": "ac2256e1130957341831a8308f73720ede7e6095",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://x.test/\\\"><code>\\\\]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>\\\\[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"\\\\]alt\\\"></p>\\n\"\nactual:   \"<p><a href=\\\"https://x.test/\\\"><code>]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"]alt\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 05d546992b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "7e8754d60b3c37be30aa17106ada623d1f0cf9db",
+        "code": 1
+      },
+      {
+        "commit": "61a944216dc80fcf21ab5beb0ec45f318d9a8da5",
+        "code": 1
+      },
+      {
+        "commit": "05d546992b8ddcc512007264be1031e49d911bd5",
+        "code": 1
+      },
+      {
+        "commit": "9ed6456a37648d6944e549e04e7e441686dd6c6f",
+        "code": 125
+      },
+      {
+        "commit": "cb87794867b146e94cf9cf4230b52b7bd5f44a7e",
+        "code": 125
+      },
+      {
+        "commit": "bea10d8fc1c27d4e05786a2267188a56f2d6ce2a",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "1dff7a7e3585ba5c89dfadc040a87e5a353eed72",
+    "branch": "crew/case-026-20261223134229",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex bfedacc0..608455fd 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -26,7 +26,8 @@ function outputLink(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, ra\n   const outerInRawBlock = lexer.state.inRawBlock;\n   lexer.state.inLink = true;\n   lexer.state.linkEmitted = false;\n-  const tokens = lexer.inlineTokens(text);\n+  // lex the raw label so escapes inside code spans are preserved\n+  const tokens = lexer.inlineTokens(cap[1]);\n   const textHasLink = lexer.state.linkEmitted;\n   lexer.state.linkEmitted = outerLinkEmitted;\n   lexer.state.inLink = outerInLink;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now produces the expected output with `{\"silent\":true}`. I also ran 29 new inputs under three option sets, and each one gave the expected output. The three sets were `{silent:true}`, `{silent:true,gfm:false}` and `{silent:true,pedantic:true}`.\n\nThe new inputs, run with all three option sets, were:\n- **Code spans:** `` [`a\\]` b](u) ``, ``[``a\\]``](u)``, `` [`a` `\\]`](u) ``, `` [`\\\\`](u) `` and `` [`\\]]`](u) `` all kept the backslash inside `<code>`.\n- **Plain escapes:** `[\\]](u)`, `[\\[](u)` and `[a\\]b](u)` still unescape to `]`, `[` and `a]b`.\n- **Nesting and emphasis:** `` [[`\\]`]](u) `` and `` [*`\\]`*](u) `` render correctly.\n- **Images:** `` ![\\]`x\\]`](u) `` gives alt `]x\\]`.\n- **Reference links:** `` [`\\]`][r] ``, `` [`\\]`][] `` and `` [`\\]`] `` with a matching definition render correctly.\n- **Titles:** `` [`\\]` ](u 'ti\\\"tle') `` keeps the escaped quote in the title.\n- **Two links in one paragraph:** `` [`a\\]`](u) [`b\\[`](v) `` renders both.\n- **Backticks:** ``[x `a](u)` y](v)`` and `` [`a](u)` `` give the same output as before the change.\n\n`npm run test:specs` exited 0 and `npm run test:unit` reported 2001 pass, 0 fail.\n\nIn pedantic mode, `` [`\\]`] `` and `` ![`\\]`] `` plus a definition stay as plain text. This looks like existing pedantic behaviour for reference links, not something this fix caused, but I didn't compare it against the unfixed code.\n\nThe `git diff` against HEAD showed nothing under `src/`, because the fix is already committed (`1dff7a7e crew attempt 1`). I only added `.crew/probe/a.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

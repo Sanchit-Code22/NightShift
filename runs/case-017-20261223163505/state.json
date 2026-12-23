@@ -1,0 +1,138 @@
+{
+  "runId": "case-017-20261223163505",
+  "caseId": "case-017",
+  "carriedMs": 102999,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-017-20261223163505",
+      "commit": "2f069f57e2d7a2689eeb389c6c516d4bcbd245d6",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes (`node .crew/repro.mjs` exits 0), and the spec tests (2037) and unit tests (260) all pass. I didn't run lint or the type checks.\n\n**Cause:** `TextRenderer` builds the plain-text alt text for images. It returned codespan text and backslash-escaped characters unescaped. `Renderer.image` then ran a lenient HTML escape over that text, and the lenient escape leaves anything that looks like an entity alone. A codespan `` `&amp;` `` therefore came out as `&amp;`, not `&amp;amp;`. The same thing happened to `\\&amp;`, where the escaped `&` joined the following `amp;` into a real entity.\n\n**Fix (`src/TextRenderer.ts`):**\n- `codespan` now fully escapes its text, so every `&` becomes `&amp;`.\n- `text` now does the same for `escape` tokens, since an escaped character is literal.\n\nPlain `&amp;` text in alt is still left as an entity.\n\nThe input in the task prompt was HTML-escaped. The real input in `.crew/case.json` uses `&amp;`, `&#38;` and `\\&amp;` (not `&amp;amp;`), and the repro checks against that.\n\nThe standalone run `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0. The build, the spec tests and the unit tests all passed, so the fix stands.\n\nI didn't re-run `node .crew/repro.mjs` in this call. It passed earlier, right after the fix, and nothing has changed since."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-017-20261223150227",
+  "pass": 8,
+  "case": {
+    "id": "case-017",
+    "project": "marked",
+    "version": "18.2.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![`&amp;`](u)\n\n![`&#38;`](u)\n\n![\\&amp;](u)\n\n![&amp;](u)\n\n![&#38;amp;](u)\n\n![**a `&amp;`**](u)\n\n![![`&amp;`](i)](u)\n",
+    "expectedOutput": "<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;#38;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"a &amp;amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n",
+    "actualOutput": "<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&#38;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;amp;\"></p>\n<p><img src=\"u\" alt=\"a &amp;\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n"
+  },
+  "baseCommit": "171f177a42f09d4812c68b045c3bb50122f6b2aa",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"u\\\" alt=\\\"&amp;amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;#38;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a &amp;amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;amp;\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&#38;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a &amp;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is bcdaf6a328; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "a1ddc722e797b8315a56ea2ab66043da294364af",
+        "code": 1
+      },
+      {
+        "commit": "c6b22e89baca9dfa4ed074380a511781e1c35e4a",
+        "code": 1
+      },
+      {
+        "commit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+        "code": 1
+      },
+      {
+        "commit": "0287341c94befe6bbb74da2d4561f5adfddd72ac",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "6fd880c3106990d197190a17ede789e8f9a10346",
+        "code": 1
+      },
+      {
+        "commit": "3a01ac45464f2397f67f88ff113dcdd704c219e7",
+        "code": 1
+      },
+      {
+        "commit": "df575341940389880afde6372ae5aa19bd9eb205",
+        "code": 1
+      },
+      {
+        "commit": "bcdaf6a328182103a2d46a4fec830f5c74603c15",
+        "code": 1
+      },
+      {
+        "commit": "2898bf01b5489623941470e917b3fea002ad08d9",
+        "code": 125
+      },
+      {
+        "commit": "79239e4a74ba28b4862451feb942a9cad690c20e",
+        "code": 125
+      },
+      {
+        "commit": "b0928cbdf0525ce8de80002945fd99c0ca3672d1",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "2f069f57e2d7a2689eeb389c6c516d4bcbd245d6",
+    "branch": "crew/case-017-20261223163505",
+    "changedFiles": [
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex c0aa8fd4..b174eca9 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -1,5 +1,6 @@\n import type { Tokens } from './Tokens.ts';\n import type { _Parser } from './Parser.ts';\n+import { escapeHtmlEntities } from './helpers.ts';\n \n /**\n  * TextRenderer\n@@ -17,7 +18,7 @@ export class _TextRenderer<RendererOutput = string> {\n   }\n \n   codespan({ text }: Tokens.Codespan): RendererOutput {\n-    return text as RendererOutput;\n+    return escapeHtmlEntities(text, true) as RendererOutput;\n   }\n \n   del({ text, tokens }: Tokens.Del): RendererOutput {\n@@ -28,8 +29,9 @@ export class _TextRenderer<RendererOutput = string> {\n     return text as RendererOutput;\n   }\n \n-  text({ text }: Tokens.Text | Tokens.Escape | Tokens.Tag): RendererOutput {\n-    return text as RendererOutput;\n+  text(token: Tokens.Text | Tokens.Escape | Tokens.Tag): RendererOutput {\n+    // an escaped character is literal, so it must not join its neighbours into a reference\n+    return (token.type === 'escape' ? escapeHtmlEntities(token.text, true) : token.text) as RendererOutput;\n   }\n \n   link({ text, tokens }: Tokens.Link): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix does not hold: two of the seven inputs in the given example still produce the wrong output. I ran the exact options `{\"renderExact\":true,\"silent\":true}` on both failing inputs and got the same result.\n\n| Input | Expected `alt` | Actual `alt` |\n|---|---|---|\n| ``![`&#38;`](u)`` | `&amp;amp;#38;` | `&amp;#38;` |\n| `![&#38;amp;](u)` | `&amp;amp;amp;` | `&amp;amp;` |\n\nThe other five inputs from the example match the expected output. I also tried about 20 extra edge cases (emphasis, strikethrough, links, HTML, entities, reference images, titles). I found nothing in them that I could judge against the expected behaviour, apart from the two failures above.\n\nMy probes are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\nVERDICT: BROKEN — ``![`&#38;`](u)`` and `![&#38;amp;](u)`"
+  },
+  "finished": true
+}

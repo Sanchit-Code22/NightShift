@@ -1,0 +1,138 @@
+{
+  "runId": "case-048-20261223154817",
+  "caseId": "case-048",
+  "carriedMs": 77947,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-048-20261223154817",
+      "commit": "f7d3af564aea0348f9c1113831453c70e356bca6",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "I fixed the bug. `.crew/repro.mjs` now prints PASS, and the spec tests (1927 pass) and unit tests (213 pass) pass.\n\n`npm run test:lint` still fails with one error, a space-before-function-paren error in `.crew/repro.mjs`. That is a test file I was told not to change, and I didn't touch it. I didn't check whether lint was already failing before my edits.\n\n**Cause:** the list tokenizer in `src/Tokenizer.ts` treats an unindented `===` as a lazy continuation line of the list item, so the item's text became `foo\\n===`. That text was then parsed again as a block, and the setext-heading rule turned it into `<h1>foo</h1>`. A lazy continuation line can't be a setext underline, so this was wrong.\n\n**Fix:** when the tokenizer appends a lazy continuation line that is only `=` characters, it now indents the line by four spaces. The heading rule no longer matches it, and it stays paragraph text. The check is a new `lazySetextUnderline` regex in `src/rules.ts`.\n\nThe fix only covers `=` underlines. A lazy `-` line already ended the item before my change, since it matches the bullet or horizontal-rule check.\n\nThe one lint error is in `.crew/repro.mjs`, which I didn't change. It is a test file I was told not to edit. `git status` shows only my two edits, `src/Tokenizer.ts` and `src/rules.ts`, and lint reports nothing in either file. So the failure was there before my change, and I left it alone.\n\n**Task:** The cause was in the list-item tokenizer in `src/Tokenizer.ts`. An unindented `===` line is a lazy continuation of the item, but the item text `foo\\n===` was then parsed again as a setext heading. The tokenizer now indents a lazy `===` line by four spaces, using the new `lazySetextUnderline` regex in `src/rules.ts`. That keeps it as paragraph text, so the output is `<li>foo\\n===</li>`.\n\n**Checks:**\n- `node .crew/repro.mjs` prints PASS.\n- The spec tests pass (1927 pass, 0 fail).\n- The unit tests pass (213 pass, 0 fail).\n- `npm run test:lint` fails with only the `.crew/repro.mjs` err"
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-048-20261223141602",
+  "pass": 7,
+  "case": {
+    "id": "case-048",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- foo\n===\n",
+    "expectedOutput": "<ul>\n<li>foo\n===</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><h1>foo</h1>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "6b63189546f7dd842adac65c799c749a00bdd598",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\n===</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><h1>foo</h1>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 091d5f96c3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "38c7e552072e60681369c4ea393787f49fd761bb",
+        "code": 1
+      },
+      {
+        "commit": "f0fd3e0e22c1acc7b5a65ebfe54138af38955e10",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "4ee44f7f2167bec4079255e32b520dd47f16486c",
+        "code": 1
+      },
+      {
+        "commit": "300bb1dce07bc262d74778b28bd6644770269be0",
+        "code": 1
+      },
+      {
+        "commit": "95f98ec7b9635ad96504225585c4e7e77a30405e",
+        "code": 1
+      },
+      {
+        "commit": "091d5f96c37845d5e0f5f3daae3614707f316be9",
+        "code": 1
+      },
+      {
+        "commit": "a3887a181778059c54754c073d27ba254afb5812",
+        "code": 125
+      },
+      {
+        "commit": "73a7bf5cd964317ec939c7255cbd8e2ea6cc169e",
+        "code": 125
+      },
+      {
+        "commit": "53cc11c009bb0200d7ae4b63b4e6d79a5db719e5",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "f7d3af564aea0348f9c1113831453c70e356bca6",
+    "branch": "crew/case-048-20261223154817",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex b4440b3f..85590292 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -454,7 +454,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n                 break;\n               }\n \n-              itemContents += '\\n' + nextLine;\n+              // a lazy continuation line cannot be a setext heading underline\n+              itemContents += '\\n' + (this.rules.other.lazySetextUnderline.test(nextLine) ? '    ' + nextLine.trimStart() : nextLine);\n             }\n \n             blankLine = !nextLine.trim();\ndiff --git a/src/rules.ts b/src/rules.ts\nindex bcad12ac..c2b20925 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -55,6 +55,7 @@ export const other = {\n   leadingSpaceTab: /^[ \\t]+/,\n   multipleSpaceGlobal: /\\s+/g,\n   blankLine: /^[ \\t]*$/,\n+  lazySetextUnderline: /^ {0,3}=+ *$/,\n   doubleBlankLine: /\\n[ \\t]*\\n[ \\t]*$/,\n   blockquoteStart: /^ {0,3}>/,\n   blockquoteSetextReplace: /\\n {0,3}((?:=+|-+) *)(?=\\n|$)/g,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "I'm wrapping up. The fix is on the exact reported input, but I found inputs it doesn't cover.\n\nThe fix (commit f7d3af56) only neutralises lazy lines made of `=` at the top list level. It rewrites them with 4 spaces of indent, so they stop being setext underlines.\n\n**Passing cases:**\n- `- foo\\n===` now gives `<li>foo\\n===</li>`, with or without a trailing newline.\n- The same holds for `1. foo\\n===`, `> - foo\\n> ===` and `- foo\\n===\\n- bar`.\n- `- foo\\n ===` (1 space) and `- foo\\n===x` give plain text, as expected.\n- `- foo\\n  ===` and `- foo\\n   ===` still give `<h1>`. That is correct, because an indented `===` is a real setext underline.\n- `- foo\\n---` still gives a list plus `<hr>`.\n- `- # h\\n===` and `- ```\\n===\\n```` behave as before.\n\n**Wrong outputs:**\n1. **Nested list:** `- a\\n  - b\\n===\\n` gives `<li>a<ul><li><h1>b</h1></li></ul></li>`. The correct output is `<li>b\\n===</li>`. The lazy `===` isn't neutralised at the nested level.\n2. **Lazy `--` underline:** `- foo\\n--\\n` gives `<li><h2>foo</h2></li>`. The correct output is `foo\\n--` as plain text. This is the same class of bug, using `-` instead of `=`. I didn't check whether it already behaved this way before the fix.\n\n**Minor:** `- foo\\n===\\nbar` renders as `foo\\n===\\n\\nbar`, with a blank line before `bar`. A plain `- foo\\nbar` doesn't do this. It may disappear in the HTML comparison, since whitespace is ignored.\n\nVERDICT: BROKEN — `- a\\n  - b\\n===\\n` and `- foo\\n--\\n`"
+  },
+  "finished": true
+}

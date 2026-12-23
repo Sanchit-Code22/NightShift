@@ -1,0 +1,137 @@
+{
+  "runId": "case-028-20261223165039",
+  "caseId": "case-028",
+  "carriedMs": 83143,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-028-20261223165039",
+      "commit": "11001dba6d46b2298b3a579dde71f38905722be0",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now passes, along with all 1997 spec tests and 243 unit tests. I didn't run lint or the type check.\n\n**Cause:** The blockquote regex correctly treats a line like `</span>` or `<a href=\"bar\">` as a lazy continuation of the paragraph. `Tokenizer.blockquote` then split off that unmarked line and lexed it on its own as a new block. A closing tag or `<a ...>` alone on a line parses as a type-7 HTML block, so it ended the `<p>` early and landed outside it.\n\n**Fix:** In `src/Tokenizer.ts`, `blockquote()` now checks whether the last token is an open paragraph and the next lines have no `>` marker. If so, it appends those lines straight to the paragraph's `raw` and `text`, updates the pending inline-lexing source, and doesn't re-lex them as blocks.\n\nThe fix holds. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0. Earlier, `.crew/repro.mjs` printed \"PASS: output is as expected\", and the spec and unit counts were 1997 and 243, all passing.\n\nI haven't run lint or the type check (`npm run test:lint`, `npm run test:types`)."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-028-20261223151910",
+  "pass": 8,
+  "case": {
+    "id": "case-028",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> foo\n</span>\n\n> foo\n<a href=\"bar\">\n> baz\n\n> > foo\n</em>\n\n> foo\n<div>\n</div>\n",
+    "expectedOutput": "<blockquote>\n<p>foo\n</span></p>\n</blockquote>\n<blockquote>\n<p>foo\n<a href=\"bar\">\nbaz</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>foo\n</em></p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n",
+    "actualOutput": "<blockquote>\n<p>foo</p>\n</span></blockquote>\n<blockquote>\n<p>foo</p>\n<a href=\"bar\">\nbaz</blockquote>\n<blockquote>\n<blockquote>\n<p>foo</p>\n</em></blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n"
+  },
+  "baseCommit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<p>foo\\n</span></p>\\n</blockquote>\\n<blockquote>\\n<p>foo\\n<a href=\\\"bar\\\">\\nbaz</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo\\n</em></p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"\nactual:   \"<blockquote>\\n<p>foo</p>\\n</span></blockquote>\\n<blockquote>\\n<p>foo</p>\\n<a href=\\\"bar\\\">\\nbaz</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo</p>\\n</em></blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is fa70b90c7b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "219492a64e5cd0a7f264678b7a80bdd2201c970b",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "627d9ae4e5ea403580782a8f6e21fbc8bf56f4c1",
+        "code": 1
+      },
+      {
+        "commit": "641e5df93577d7b29614900b10bc771c250a249b",
+        "code": 1
+      },
+      {
+        "commit": "fa70b90c7bee1a000631077c7fac2b4514c5a726",
+        "code": 1
+      },
+      {
+        "commit": "e6167a9a4096592689f17a026867618ecc42dd45",
+        "code": 125
+      },
+      {
+        "commit": "f2dbda1c84bc3e5a9f461b335edbc05c1273eca4",
+        "code": 125
+      },
+      {
+        "commit": "a7949596ce705152069842493acffe85bced2252",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "11001dba6d46b2298b3a579dde71f38905722be0",
+    "branch": "crew/case-028-20261223165039",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 5ddd4eb4..cfbe1997 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -215,6 +215,22 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n       const tokens: Token[] = [];\n \n       while (lines.length > 0) {\n+        // Lines the blockquote rule accepted without a '>' marker after an open\n+        // paragraph are lazy continuation text, never new blocks (e.g. `</span>`).\n+        const lazyParagraph = tokens.at(-1);\n+        if (lazyParagraph?.type === 'paragraph' && !this.rules.other.blockquoteStart.test(lines[0])) {\n+          let n = 0;\n+          while (n < lines.length && !this.rules.other.blockquoteStart.test(lines[n])) n++;\n+          const lazy = lines.slice(0, n).join('\\n');\n+          lines = lines.slice(n);\n+          lazyParagraph.raw += '\\n' + lazy;\n+          lazyParagraph.text += '\\n' + lazy;\n+          this.lexer.inlineQueue.at(-1)!.src = lazyParagraph.text;\n+          raw = `${raw}\\n${lazy}`;\n+          text = `${text}\\n${lazy}`;\n+          continue;\n+        }\n+\n         let inBlockquote = false;\n         const currentLines = [];\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran about 40 new inputs with `{\"silent\":true}`. The probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. All outputs matched what I expect from CommonMark.\n\n- **Reported input:** the output now matches the expected HTML.\n- **Lazy continuation:** `</span>`, `<a>`, `<br>` and indented text after a quoted paragraph now stay inside the paragraph. This also held when:\n  - the lazy line came before a following `> bar`;\n  - it sat in a nested quote or in a quote inside a list item;\n  - it used CRLF line endings;\n  - it contained an unclosed `*em` that closes on the lazy line.\n- **Interrupting blocks:** these still end the quote: `<div>`, `<pre>`, `<script>`, `<!-- -->`, `<?php ?>`, `<![CDATA[`, headings, lists, fences, `---` and `* * *`.\n- **Lines that stay literal:** setext `===` stays literal paragraph text, a lazy `[ref]:` line is not parsed as a definition, and a table delimiter line after a quoted paragraph stays paragraph text.\n- **Old behaviours:**\n  - `> - a\\nlazy` and `> > a\\n> b\\nc` still continue as before.\n  - `> ```` followed by a non-`>` line still closes the quote.\n  - `> # h\\nlazy` still gives a separate paragraph.\n  - `> foo\\n> ---` still gives an h2.\n\n**VERDICT: HOLDS**"
+  },
+  "finished": true
+}

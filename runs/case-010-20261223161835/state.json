@@ -1,0 +1,137 @@
+{
+  "runId": "case-010-20261223161835",
+  "caseId": "case-010",
+  "carriedMs": 101181,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-010-20261223161835",
+      "commit": "b7e4ddc1a34076fd9acca4064ffa9f30db211830",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and the spec tests (2061) and unit tests (288) all pass.\n\n**Cause:** In `Tokenizer.emStrong`, the CommonMark \"rule of 3\" check (rules 9–10) ran for every closer. That included closers that only close a nested inner opener, such as the `*` in `x**b *c* d**`. The check skipped them because the run lengths summed to a multiple of 3 (2+1). So the outer `**` was left unmatched and came out as `*<em>…`.\n\n**Fix:** In `src/Tokenizer.ts`, the rule-of-3 check now applies only when the closer is longer than the number of nested openers still waiting to be closed. The condition is `rLength > delimTotal - lLength && (…)`. A closer that fully belongs to an inner span pairs with it without the check.\n\nI did not run the full `npm test`, which also covers lint, types and the UMD/CJS builds.\n\nThe bug is fixed. `node .crew/repro.mjs` printed PASS and exited 0 after my fix. I re-ran `npm run build:esbuild && npm run test:specs && npm run test:unit` on its own, and it exited 0 (confirmed pass). Earlier runs showed 2061 spec tests and 288 unit tests passing with none failing. I did not run the full `npm test`, which also covers lint, types and the UMD/CJS builds.\n\n**Cause:** In `Tokenizer.emStrong`, the CommonMark \"rule of 3\" check ran for every closer. That included closers that only close a nested inner opener, such as the `*` in `x**b *c* d**`. The check skipped them because the run lengths summed to a multiple of 3, so the outer `**` was left unmatched.\n\n**Fix:** In `src/Tokenizer.ts`, the check now runs only when the closer is longer than the number of nested openers still waiting to be closed. The condition is `rLength > delimTotal - lLength && (…)`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-010-20261223144842",
+  "pass": 8,
+  "case": {
+    "id": "case-010",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "x**b *c* d**\n\n这是**加粗 *斜体* 文本**。\n\nx*a **b** c*\n\nx**a *b* c*d**\n\n)*.*ab**\n\nx**b *c*\n",
+    "expectedOutput": "<p>x<strong>b <em>c</em> d</strong></p>\n<p>这是<strong>加粗 <em>斜体</em> 文本</strong>。</p>\n<p>x<em>a <strong>b</strong> c</em></p>\n<p>x<strong>a <em>b</em> c*d</strong></p>\n<p>)*.<em>ab</em>*</p>\n<p>x**b <em>c</em></p>\n",
+    "actualOutput": "<p>x*<em>b <em>c</em> d*</em></p>\n<p>这是*<em>加粗 <em>斜体</em> 文本*</em>。</p>\n<p>x*a <strong>b</strong> c*</p>\n<p>x**a <em>b</em> c*d**</p>\n<p>)*.<em>ab</em>*</p>\n<p>x**b <em>c</em></p>\n"
+  },
+  "baseCommit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>x<strong>b <em>c</em> d</strong></p>\\n<p>这是<strong>加粗 <em>斜体</em> 文本</strong>。</p>\\n<p>x<em>a <strong>b</strong> c</em></p>\\n<p>x<strong>a <em>b</em> c*d</strong></p>\\n<p>)*.<em>ab</em>*</p>\\n<p>x**b <em>c</em></p>\\n\"\nactual:   \"<p>x*<em>b <em>c</em> d*</em></p>\\n<p>这是*<em>加粗 <em>斜体</em> 文本*</em>。</p>\\n<p>x*a <strong>b</strong> c*</p>\\n<p>x**a <em>b</em> c*d**</p>\\n<p>)*.<em>ab</em>*</p>\\n<p>x**b <em>c</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 59386ad0d4; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+        "code": 1
+      },
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "dd9fbbe8e4e0b839f3bf0b534660fbfafe3bc320",
+        "code": 1
+      },
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "1e1190241b4a8f16d6bfa232e183f581eb617964",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "c7ee43abecd6a9e024f8bb6818be2da05e5793cb",
+        "code": 1
+      },
+      {
+        "commit": "59386ad0d4903183ebe7cc9db5d4c7932b1fff21",
+        "code": 1
+      },
+      {
+        "commit": "cc078928e000066a784abae3e65793f4ca82e140",
+        "code": 125
+      },
+      {
+        "commit": "3acbb7f9abe0edffc0b86197573da47e7845421e",
+        "code": 125
+      },
+      {
+        "commit": "fd18ca5c5f4052106752d14b331b6f39ec08a95c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "b7e4ddc1a34076fd9acca4064ffa9f30db211830",
+    "branch": "crew/case-010-20261223161835",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 083abce0..737b11bc 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1104,7 +1104,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         if (match[3] || match[4]) { // found another Left Delim\n           delimTotal += rLength;\n           continue;\n-        } else if (match[5] || match[6] || openerCanClose) { // either Left or Right Delim\n+        } else if (rLength > delimTotal - lLength && (match[5] || match[6] || openerCanClose)) { // either Left or Right Delim\n           if (runLength % 3 && !((runLength + rLength) % 3)) { // CommonMark Emphasis Rules 9-10\n             if (midRun && (match[5] || match[6])) {\n               // A delimiter that can also open and cannot close this run\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix.\n\n- **Reported input:** all six cases now match the expected output.\n- **Hand-written variants:** about 38 inputs, covering nested `*`/`**`/`_`/`__`, `***a***`, CJK text, code spans and links. They gave sensible output, and the ones I compared matched markdown-it.\n- **Regression check:** I built the pre-fix source (commit 9a826dc0) and ran about 60k random emphasis strings through both builds. The two builds differed on only 4 inputs. In none of those 4 did the fix turn a markdown-it-matching result into a mismatch (0 regressions). In 3 the fix now matches markdown-it. The 4th differs from markdown-it both before and after the fix.\n\nMarked still differs from markdown-it on some other inputs, both before and after the fix. Examples are `x*a** 中***` and `x*****a*中**`. These are not regressions, so they don't count against the fix.\n\nI changed nothing outside `.crew/probe/`. The build rewrote the git-ignored `lib/` files.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

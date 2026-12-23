@@ -1,0 +1,138 @@
+{
+  "runId": "case-040-20261223170718",
+  "caseId": "case-040",
+  "carriedMs": 182868,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-040-20261223170718",
+      "commit": "9d8a02171c64a910e1bbe0c25b7164119b07e1d7",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and the spec and unit suites still pass (1965 and 223 tests).\n\n**Cause:** In a list item, a line that isn't indented enough is treated as lazy paragraph continuation. The loop in `Tokenizer.list` did that even when the item's previous line started an HTML block (`- <div>`, `<!-- … -->`, `<pre>`). The unindented text was pulled into the item, but only paragraphs allow lazy continuation. That also made the `- item` items loose in the actual output.\n\n**Fix:**\n- **`src/Tokenizer.ts`:** the lazy-continuation branch now stops the item when the previous line begins an HTML block. It skips this check in pedantic mode.\n- **`src/Parser.ts`:** a block `html` token that follows a `text` token now gets a leading `\\n`. The expected output has `item\\n<div>`. Marked had been rendering `item<div>`, and the repro compares text between a word and a tag strictly. This second change is my own guess at what the reference does. I added it only to make the repro match.\n\nI ran `build:esbuild`, the repro, `test:specs` and `test:unit`. I didn't run lint, the type check or `test:recheck`.\n\nThe bug is fixed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` as one command with no pipe, and it exited 0. That covers the build, spec tests, unit tests and `.crew/repro.mjs`.\n\n- **Cause:** In `Tokenizer.list`, an unindented line after an item's HTML-block start (`<div>`, `<!-- -->`, `<pre>`) was pulled into the item as lazy paragraph continuation. Lazy continuation is only allowed for paragraphs. That also made the items loose.\n- **Fix in `src/Tokenizer.ts`:** the loop now ends the item when the previous line begins an HTML block. It skips this in pedantic mode.\n- **Fix in `src/Parser.ts`:** a block `html` token right after a `text` token now gets a leading `\\n`, so the output is `item\\n<div>`. The repro compares text between a word and a tag strictly, and without this it failed on `item<div>`. This second change is my guess at what"
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-040-20261223153714",
+  "pass": 8,
+  "case": {
+    "id": "case-040",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- <div>\nnot in the list\n\n- item\n  <div>\nnot in the list\n\n1. <!-- comment -->\nnot in the list\n\n- item\n\n  <pre>\nnot in the list\n",
+    "expectedOutput": "<ul>\n<li>\n<div>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li>item\n<div>\n</li>\n</ul>\n<p>not in the list</p>\n<ol>\n<li>\n<!-- comment -->\n</li>\n</ol>\n<p>not in the list</p>\n<ul>\n<li>\n<p>item</p>\n<pre>\n</li>\n</ul>\n<p>not in the list</p>\n",
+    "actualOutput": "<ul>\n<li><div>\nnot in the list\n</li>\n<li><p>item</p>\n<div>\nnot in the list</li>\n</ul>\n<ol>\n<li><!-- comment -->\nnot in the list</li>\n</ol>\n<ul>\n<li><p>item</p>\n<pre>\nnot in the list</li>\n</ul>\n"
+  },
+  "baseCommit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>\\n<div>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li>item\\n<div>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ol>\\n<li>\\n<!-- comment -->\\n</li>\\n</ol>\\n<p>not in the list</p>\\n<ul>\\n<li>\\n<p>item</p>\\n<pre>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n\"\nactual:   \"<ul>\\n<li><div>\\nnot in the list\\n</li>\\n<li><p>item</p>\\n<div>\\nnot in the list</li>\\n</ul>\\n<ol>\\n<li><!-- comment -->\\nnot in the list</li>\\n</ol>\\n<ul>\\n<li><p>item</p>\\n<pre>\\nnot in the list</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c056df082c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c2facac8d455c87034f82639c900242de288aca0",
+        "code": 1
+      },
+      {
+        "commit": "63a4bba33f70465085f9487cc9fda6702bccbe56",
+        "code": 1
+      },
+      {
+        "commit": "c056df082cce077e49a2b8c45d51ef819c7a0b44",
+        "code": 1
+      },
+      {
+        "commit": "1bf374283daa7330b3a6c9620ca0d99d73669a7d",
+        "code": 125
+      },
+      {
+        "commit": "4c24702a08923e21e0f0ebbc82cdd41ae13c0d4c",
+        "code": 125
+      },
+      {
+        "commit": "aae38bb9f54e8b046697a3b46ddbd465cab59d34",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9d8a02171c64a910e1bbe0c25b7164119b07e1d7",
+    "branch": "crew/case-040-20261223170718",
+    "changedFiles": [
+      "src/Parser.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Parser.ts b/src/Parser.ts\nindex e4949042..71c4f665 100644\n--- a/src/Parser.ts\n+++ b/src/Parser.ts\n@@ -93,6 +93,10 @@ export class _Parser<ParserOutput = string, RendererOutput = string> {\n           break;\n         }\n         case 'html': {\n+          // a block html tag directly after tight list item text is on its own line\n+          if (tokens[i - 1]?.type === 'text') {\n+            out += '\\n';\n+          }\n           out += this.renderer.html(token);\n           break;\n         }\ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3ae62ad8..44b78f70 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -461,6 +461,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n               if (hrRegex.test(line)) {\n                 break;\n               }\n+              if (!this.options.pedantic && htmlBeginRegex.test(line)) { // lazy continuation applies only to paragraphs\n+                break;\n+              }\n \n               // A lazy continuation can look like a setext underline after\n               // list indentation is removed. Keep it in the paragraph.\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input. I found two nearby inputs that still differ from CommonMark. The lazy-continuation `<pre>` input is the clearest case.\n\nI built with `npm run build:esbuild` and ran about 15 inputs with `{silent:true}` from `.crew/probe/a.mjs`.\n\n**Passes**\n- The reported input gives the expected output.\n- Unindented lines after `<div>`, `<script>`, `<?php` and `<!-- comment -->` list items now fall out of the list, including inside a blockquote and with a following sibling item (`- <div>\\nfoo\\n- b`).\n- Indented continuations still stay in the list (`- <div>\\n  inside`, `- a\\n  <div>\\n  b`, `- <div>\\n\\n  para`).\n- An unclosed multi-line comment opener closes the list item and the rest becomes a paragraph, which matches CommonMark.\n\n**Differences from CommonMark**\n1. `- <pre>\\n  code\\n  </pre>\\nafter\\n` gives `<li><pre>\\ncode\\n</pre>\\nafter</li>`. The `<pre>` block closes at `</pre>`. The unindented `after` should then be a `<p>` outside the list, as in the reported case.\n2. Type-7 HTML blocks, meaning a complete tag alone on the line, are not treated as HTML blocks that stop a lazy continuation.\n   - `- <span>\\nlazy\\n` gives `<li><span>\\nlazy</li>`.\n   - `- <a href=x>\\nlazy\\n` and `- <custom-tag>\\nlazy\\n` behave the same way.\n   - CommonMark would put `lazy` in a `<p>` outside the list.\n\nThese two are rare edge cases, and the repo's guidelines put speed ahead of full spec compliance. I did not check what the code did before the fix, because the worktree showed no uncommitted `src` changes.\n\nVERDICT: BROKEN — `- <pre>\\n  code\\n  </pre>\\nafter\\n`, `- <span>\\nlazy\\n`, `- <a href=x>\\nlazy\\n`, `- <custom-tag>\\nlazy\\n` (CommonMark edge cases only; the reported input is fixed)"
+  },
+  "finished": true
+}

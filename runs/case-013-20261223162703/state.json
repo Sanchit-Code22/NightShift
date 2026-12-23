@@ -1,0 +1,140 @@
+{
+  "runId": "case-013-20261223162703",
+  "caseId": "case-013",
+  "carriedMs": 73898,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-013-20261223162703",
+      "commit": "5351045eb6bd0f6d17ccbe005d4386dae761126f",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes (exit 0), and all 2053 tests in the spec run pass. The unit test run printed no pass/fail summary lines, so I can't say it passed.\n\n**Cause:** `Tokenizer.link` cleaned up the link destination with `String#trim()`. That strips Unicode whitespace as well as ASCII whitespace, including NBSP, U+1680, U+2003, U+2028, U+2029, U+202F, U+3000 and U+FEFF. CommonMark only allows ASCII whitespace around a destination, so the other characters should stay in the URL and be percent-encoded.\n\n**Fix:**\n- I added a `trimAscii()` helper in `src/helpers.ts`. It trims only space, tab, LF, CR and FF.\n- I used it in place of `.trim()` on the destination in `src/Tokenizer.ts`, both for `trimmedUrl` and for `href`.\n\nI rebuilt with `npm run build:esbuild` before running the checks.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, so the spec and unit suites both pass. The repro (`node .crew/repro.mjs`) passed earlier on this same build."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-013-20261223145615",
+  "pass": 8,
+  "case": {
+    "id": "case-013",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "gfm": true,
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x](　/url)\n\n---\n\n[x](/url　)\n\n---\n\n[x](　/url　)\n\n---\n\n![x](　/url)\n\n---\n\n![x](/url　)\n\n---\n\n![x](　/url　)\n\n---\n\n[x](﻿/url)\n\n---\n\n[x](/url﻿)\n\n---\n\n[x](﻿/url﻿)\n\n---\n\n![x](﻿/url)\n\n---\n\n![x](/url﻿)\n\n---\n\n![x](﻿/url﻿)\n\n---\n\n[x](\n/url\n)\n\n[x](< /url > \"title\")\n\n[x]( /url  \"title\")\n",
+    "expectedOutput": "<p><a href=\"%C2%A0/url\">x</a></p>\n<hr>\n<p><a href=\"/url%C2%A0\">x</a></p>\n<hr>\n<p><a href=\"%C2%A0/url%C2%A0\">x</a></p>\n<hr>\n<p><img src=\"%C2%A0/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%C2%A0\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%C2%A0/url%C2%A0\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E1%9A%80/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E1%9A%80\">x</a></p>\n<hr>\n<p><a href=\"%E1%9A%80/url%E1%9A%80\">x</a></p>\n<hr>\n<p><img src=\"%E1%9A%80/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E1%9A%80\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E1%9A%80/url%E1%9A%80\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%83/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%83\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%83/url%E2%80%83\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%83/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%83\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%83/url%E2%80%83\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%A8/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%A8\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%A8/url%E2%80%A8\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%A8/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%A8\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%A8/url%E2%80%A8\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%A9/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%A9\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%A9/url%E2%80%A9\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%A9/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%A9\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%A9/url%E2%80%A9\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%AF/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%AF\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%AF/url%E2%80%AF\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%AF/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%AF\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%AF/url%E2%80%AF\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E3%80%80/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E3%80%80\">x</a></p>\n<hr>\n<p><a href=\"%E3%80%80/url%E3%80%80\">x</a></p>\n<hr>\n<p><img src=\"%E3%80%80/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E3%80%80\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E3%80%80/url%E3%80%80\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%EF%BB%BF/url\">x</a></p>\n<hr>\n<p><a href=\"/url%EF%BB%BF\">x</a></p>\n<hr>\n<p><a href=\"%EF%BB%BF/url%EF%BB%BF\">x</a></p>\n<hr>\n<p><img src=\"%EF%BB%BF/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%EF%BB%BF\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%EF%BB%BF/url%EF%BB%BF\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<p><a href=\"%C2%A0/url%C2%A0\" title=\"title\">x</a></p>\n<p><a href=\"%C2%A0/url%C2%A0\" title=\"title\">x</a></p>\n",
+    "actualOutput": "<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<p><a href=\"%C2%A0/url%C2%A0\" title=\"title\">x</a></p>\n<p><a href=\"/url\" title=\"title\">x</a></p>\n"
+  },
+  "baseCommit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+  "reproOutput": "x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<p><a href=\\\"%C2%A0/url%C2%A0\\\" title=\\\"title\\\">x</a></p>\\n<p><a href=\\\"/url\\\" title=\\\"title\\\">x</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c732dd2221; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "dd9fbbe8e4e0b839f3bf0b534660fbfafe3bc320",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "5c0869f8ab352219eef03202b31a2fba6d957efc",
+        "code": 1
+      },
+      {
+        "commit": "283f74f24bc6df1c39c4b2a74ef923a68752e6e5",
+        "code": 1
+      },
+      {
+        "commit": "a1ddc722e797b8315a56ea2ab66043da294364af",
+        "code": 1
+      },
+      {
+        "commit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "4eb2d97ca61e2f558aa0fb5860509f5399d74338",
+        "code": 1
+      },
+      {
+        "commit": "c732dd2221b611d6070e65b8c710765b54d31af4",
+        "code": 1
+      },
+      {
+        "commit": "ab54c6ca2657e437b058118fd3a6f7ecc35b48d3",
+        "code": 125
+      },
+      {
+        "commit": "a5bbe1928cab7ad6acc742476d3b782520c87ff2",
+        "code": 125
+      },
+      {
+        "commit": "83992f81b5397b18563d82a6d4b904a2b9da054c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "5351045eb6bd0f6d17ccbe005d4386dae761126f",
+    "branch": "crew/case-013-20261223162703",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/helpers.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3b2cc1ea..fe6c86f1 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1,6 +1,7 @@\n import { _defaults } from './defaults.ts';\n import {\n   rtrim,\n+  trimAscii,\n   splitCells,\n   findClosingBracket,\n   expandTabs,\n@@ -937,7 +938,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         return;\n       }\n \n-      const trimmedUrl = cap[2].trim();\n+      const trimmedUrl = trimAscii(cap[2]);\n       if (!this.options.pedantic && this.rules.other.startAngleBracket.test(trimmedUrl)) {\n         // commonmark requires matching angle brackets\n         if (!(this.rules.other.endAngleBracket.test(trimmedUrl))) {\n@@ -985,7 +986,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         title = cap[3] ? cap[3].slice(1, -1) : '';\n       }\n \n-      href = href.trim();\n+      href = trimAscii(href);\n       if (this.rules.other.startAngleBracket.test(href)) {\n         if (this.options.pedantic && !(this.rules.other.endAngleBracket.test(trimmedUrl))) {\n           // pedantic allows starting angle bracket without ending angle bracket\ndiff --git a/src/helpers.ts b/src/helpers.ts\nindex 41e26c4d..36928383 100644\n--- a/src/helpers.ts\n+++ b/src/helpers.ts\n@@ -108,6 +108,18 @@ export function splitCells(tableRow: string, count?: number) {\n  * @param c\n  * @param invert Remove suffix of non-c chars instead. Default falsey.\n  */\n+/**\n+ * Trim only ASCII whitespace (space, tab, newline, CR, FF); unlike String#trim,\n+ * Unicode spaces such as NBSP are preserved.\n+ */\n+export function trimAscii(str: string) {\n+  let start = 0;\n+  let end = str.length;\n+  while (start < end && ' \\t\\n\\r\\f'.includes(str[start])) start++;\n+  while (end > start && ' \\t\\n\\r\\f'.includes(str[end - 1])) end--;\n+  return str.slice(start, end);\n+}\n+\n export function rtrim(str: string, c: string, invert?: boolean) {\n   const l = str.length;\n   if (l === 0) {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix for the reported inputs. I built with `npm run build:esbuild` and ran `.crew/probe/a.mjs` against `lib/marked.esm.js`.\n\nI tried NBSP, U+1680, U+2003, U+2028, U+2029, U+202F, U+3000, U+FEFF, plain space and tab. Each was placed before the destination, after it, or on both sides, in links and images. I also tried them in titles with `\"` and `'`, in `<...>` destinations, and in empty or whitespace-only destinations. Multi-line forms were included.\n\n- **Unicode whitespace:** it is kept and percent-encoded, for example `%C2%A0/url`, `/url%E1%9A%80` and `%E3%80%80/url%E3%80%80`. The last three lines of the reported input, with NBSP, gave the expected `/url`, `%C2%A0/url%C2%A0` and `%C2%A0/url%C2%A0`.\n- **Unicode whitespace inside a destination:** `[x](/a<NBSP>b)` gives `href=\"/a%C2%A0b\"`.\n- **Unicode whitespace glued to a title:** `[x](/url<NBSP>\"t\")` stays literal text, which is correct because NBSP doesn't separate the title.\n- **ASCII space and tab:** these are still trimmed. `[x]( /url )` gives `/url`, and `[x](\\t/url\\t)` gives `/url`.\n- **`<...>` destinations:** spaces and tabs are kept, so `< /url >` gives `%20/url%20` and `<\\t/url\\t>` gives `%09/url%09`.\n- **Empty and multi-line forms:** `[x]()`, `[x](<>)` and `[x](\\n/url\\n)` all still work. A blank line inside the parentheses still breaks the link.\n\nOne divergence outside the reported symptom: a reference definition with an unbracketed destination that starts or ends in Unicode whitespace, such as `[x]: <NBSP>/url`, is not treated as a definition. The same goes for a tab, as in `[x]: \\t/url`. The bracketed form `[x]: <<NBSP>/url>` works. This looks like existing behaviour in the definition rule and not a regression from the fix, but I didn't check that against the original code.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

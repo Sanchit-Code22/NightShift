@@ -1,0 +1,152 @@
+{
+  "runId": "case-012-20261223130601",
+  "caseId": "case-012",
+  "carriedMs": 247214,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-012-20261223130601",
+      "commit": "ac2c6a3d3285e676056333438e59136596e759a4",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the leading-zero bug, but `.crew/repro.mjs` still exits 1 because of a separate whitespace difference I left alone.\n\n**Cause:** the rules that decide whether an ordered list can interrupt a paragraph, a table or a list item only accepted a literal `1.` or `1)`. Markers like `01.`, `001.` and `000000001.` were treated as plain text. CommonMark allows up to 9 digits, so these should open a list when the number is 1.\n\n**Fix:** in `src/rules.ts` I changed `1[.)]` to `0{0,8}1[.)]` in four places:\n- `listInterruptsParagraph`\n- `paragraph`\n- the GFM table-ending `list` rule\n- the GFM block `list` rule\n\nZero-padded markers up to 9 digits now start a list. `00.`, `02.` and 10-digit markers still don't, and an empty `01.` still doesn't.\n\n**Checks:**\n- The spec suite, the unit tests (2057 pass, 0 fail) and lint pass.\n- `.crew/repro.mjs` still exits 1. The only remaining difference is whitespace between text and a tag. The expected output has `<li>a\\n<ol>`, but marked renders `<li>a<ol>` for every nested list.\n- That includes plain `- a\\n  1. b`, which I didn't change.\n- Ignoring all whitespace, my output matches the expected output.\n\nI didn't change nested-list rendering to force the repro through. Doing so would alter output for all nested lists."
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-012-20261223130601",
+      "commit": "70f2366921181d103e00880ab630e32285ce5c89",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro test still fails, and I couldn't make it pass without breaking an existing spec test. The parsing fix is in place and the spec and unit suites pass.\n\n**Cause:** marked only lets an ordered list interrupt a paragraph when it starts at exactly `1.` or `1)`. Leading zeros were rejected, so `01.`, `000000001.` and `01)` were treated as plain text. The rules are in `src/rules.ts` (the paragraph, GFM paragraph and table-end rules) and `listInterruptsParagraph`, which `Tokenizer.list` uses inside list items.\n\n**Fix:** each of those patterns now accepts `0{0,8}1[.)]`. A start of `00.` or `02.` still can't interrupt a paragraph, and a non-empty `01.` now ends a table. The fix is already in the last commit, \"crew attempt 1\", so it needed no further edits.\n\n**Repro:** `node .crew/repro.mjs` still reports a whitespace difference. The expected output has `<li>a\\n<ol>`, but marked produces `<li>a<ol>`, the same as it does for a plain `1.` nested list. The repro's normalizer only ignores whitespace between tags, so it flags this.\n\nI tried adding a newline after a text token that is followed by a list. That made the repro pass, but it broke an existing exact-output spec test in `list-tab-stops-nested`, which expects `outer<ul>` with no newline. I reverted it, so `src/Parser.ts` is unchanged and I made no new edits this round.\n\nThe behavior in the issue now matches the expected output apart from that one newline."
+    },
+    {
+      "attempt": 3,
+      "branch": "crew/case-012-20261223130601",
+      "commit": "c24f165434b8edc19bc425ae3ff17ecfe94016a3",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I made no new change. The parsing fix from the earlier attempts is already in HEAD, and the remaining repro failure comes from the repro's whitespace check, not from the parser.\n\n**Cause:** nested and paragraph-interrupting ordered lists with leading zeros (`01.`, `000000001.`) weren't recognised as list starts. The interrupt rules only accepted a literal `1`. They now accept `0{0,8}1[.)]` in the following places:\n- `listInterruptsParagraph`\n- the paragraph rule\n- the GFM paragraph rule\n- the GFM table rule\n\nItems such as `00.`, `02.` and `0000000001.` still don't interrupt, and an empty `01.` doesn't either.\n\n**Verification:** after `npm run build:esbuild`, the parsing output matches the expected output, and all 2057 spec and unit tests pass.\n\n**Remaining repro failure:** `.crew/repro.mjs` still exits 1. The only difference is `<li>a<ol>` in our output against `<li>a\\n<ol>` in the expected text. Its `normalize` only strips whitespace between tags, not between text and a tag. I did not change the renderer to add that newline. Existing specs such as `em_list_links.html` and `list-tab-stops-nested-*.html` expect `<li>outer<ul>` with no newline. The task's own comparison rule says whitespace differences are ignored, so I'm treating this as a repro strictness issue."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true,
+    "treat-3": true,
+    "verify-3": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-012-20261223101757",
+  "pass": 6,
+  "case": {
+    "id": "case-012",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- a\n  01. b\n  02. c\n\ntext\n\n- a\n  000000001. b\n  000000002. c\n\ntext\n\n- a\n  01) b\n\ntext\n\n- a\n  00. b\n\ntext\n\n- a\n  02. b\n\ntext\n\n- a\n  0000000001. b\n\ntext\n\n- a\n  01.\n  02. b\n\na\n01. b\n02. c\n\na\n000000001. b\n\na\n00. b\n\na\n02. b\n\na\n0000000001. b\n\na\n01.\n02. b\n\n| a |\n| - |\n| 1 |\n01. b\n",
+    "expectedOutput": "<ul>\n<li>a\n<ol>\n<li>b</li>\n<li>c</li>\n</ol>\n</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n<ol>\n<li>b</li>\n<li>c</li>\n</ol>\n</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n<ol>\n<li>b</li>\n</ol>\n</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n00. b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n02. b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n0000000001. b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n01.\n02. b</li>\n</ul>\n<p>a</p>\n<ol>\n<li>b</li>\n<li>c</li>\n</ol>\n<p>a</p>\n<ol>\n<li>b</li>\n</ol>\n<p>a\n00. b</p>\n<p>a\n02. b</p>\n<p>a\n0000000001. b</p>\n<p>a\n01.\n02. b</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n</tr>\n</tbody>\n</table>\n<ol>\n<li>b</li>\n</ol>\n",
+    "actualOutput": "<ul>\n<li>a\n01. b\n02. c</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n000000001. b\n000000002. c</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n01) b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n00. b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n02. b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n0000000001. b</li>\n</ul>\n<p>text</p>\n<ul>\n<li>a\n01.\n02. b</li>\n</ul>\n<p>a\n01. b\n02. c</p>\n<p>a\n000000001. b</p>\n<p>a\n00. b</p>\n<p>a\n02. b</p>\n<p>a\n0000000001. b</p>\n<p>a\n01.\n02. b</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>1</td>\n</tr>\n<tr>\n<td>01. b</td>\n</tr>\n</tbody></table>\n"
+  },
+  "baseCommit": "fe0d3496e940442f7df964e28030034512cb050f",
+  "reproOutput": "c</li>\\n</ol>\\n</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n<ol>\\n<li>b</li>\\n</ol>\\n</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n00. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n02. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n0000000001. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n01.\\n02. b</li>\\n</ul>\\n<p>a</p>\\n<ol>\\n<li>b</li>\\n<li>c</li>\\n</ol>\\n<p>a</p>\\n<ol>\\n<li>b</li>\\n</ol>\\n<p>a\\n00. b</p>\\n<p>a\\n02. b</p>\\n<p>a\\n0000000001. b</p>\\n<p>a\\n01.\\n02. b</p>\\n<table>\\n<thead>\\n<tr>\\n<th>a</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>1</td>\\n</tr>\\n</tbody>\\n</table>\\n<ol>\\n<li>b</li>\\n</ol>\\n\"\nactual:   \"<ul>\\n<li>a\\n01. b\\n02. c</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n000000001. b\\n000000002. c</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n01) b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n00. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n02. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n0000000001. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n01.\\n02. b</li>\\n</ul>\\n<p>a\\n01. b\\n02. c</p>\\n<p>a\\n000000001. b</p>\\n<p>a\\n00. b</p>\\n<p>a\\n02. b</p>\\n<p>a\\n0000000001. b</p>\\n<p>a\\n01.\\n02. b</p>\\n<table>\\n<thead>\\n<tr>\\n<th>a</th>\\n</tr>\\n</thead>\\n<tbody><tr>\\n<td>1</td>\\n</tr>\\n<tr>\\n<td>01. b</td>\\n</tr>\\n</tbody></table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 811ea59aca; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+        "code": 1
+      },
+      {
+        "commit": "dd9fbbe8e4e0b839f3bf0b534660fbfafe3bc320",
+        "code": 1
+      },
+      {
+        "commit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+        "code": 1
+      },
+      {
+        "commit": "c57230757e32a2b27c4bc75b1274b25e379fd465",
+        "code": 1
+      },
+      {
+        "commit": "171f177a42f09d4812c68b045c3bb50122f6b2aa",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "e136da7c7dedcb58af046086005f89350020c416",
+        "code": 1
+      },
+      {
+        "commit": "811ea59aca1a76a0add55f59b703b50fc5605195",
+        "code": 1
+      },
+      {
+        "commit": "c056b1d964d1161a8eb28b0d34c461330a33c3dc",
+        "code": 125
+      },
+      {
+        "commit": "0ced8a56a8785c9df85c0c044e38ba2d3ffac145",
+        "code": 125
+      },
+      {
+        "commit": "a8389b2d08d683009f57badccf5bcae04b43c9ec",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "feedback": "repro test did not pass (exit 1):\n</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n00. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n02. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n0000000001. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n01.\\n02. b</li>\\n</ul>\\n<p>a</p>\\n<ol>\\n<li>b</li>\\n<li>c</li>\\n</ol>\\n<p>a</p>\\n<ol>\\n<li>b</li>\\n</ol>\\n<p>a\\n00. b</p>\\n<p>a\\n02. b</p>\\n<p>a\\n0000000001. b</p>\\n<p>a\\n01.\\n02. b</p>\\n<table>\\n<thead>\\n<tr>\\n<th>a</th>\\n</tr>\\n</thead>\\n<tbody>\\n<tr>\\n<td>1</td>\\n</tr>\\n</tbody>\\n</table>\\n<ol>\\n<li>b</li>\\n</ol>\\n\"\nactual:   \"<ul>\\n<li>a<ol>\\n<li>b</li>\\n<li>c</li>\\n</ol>\\n</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a<ol>\\n<li>b</li>\\n<li>c</li>\\n</ol>\\n</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a<ol>\\n<li>b</li>\\n</ol>\\n</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n00. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n02. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n0000000001. b</li>\\n</ul>\\n<p>text</p>\\n<ul>\\n<li>a\\n01.\\n02. b</li>\\n</ul>\\n<p>a</p>\\n<ol>\\n<li>b</li>\\n<li>c</li>\\n</ol>\\n<p>a</p>\\n<ol>\\n<li>b</li>\\n</ol>\\n<p>a\\n00. b</p>\\n<p>a\\n02. b</p>\\n<p>a\\n0000000001. b</p>\\n<p>a\\n01.\\n02. b</p>\\n<table>\\n<thead>\\n<tr>\\n<th>a</th>\\n</tr>\\n</thead>\\n<tbody><tr>\\n<td>1</td>\\n</tr>\\n</tbody></table>\\n<ol>\\n<li>b</li>\\n</ol>\\n\"",
+  "outcome": "unsolved",
+  "reason": "verification failed after 2 retries",
+  "finished": true
+}

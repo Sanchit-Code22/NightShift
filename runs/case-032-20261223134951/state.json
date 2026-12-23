@@ -1,0 +1,137 @@
+{
+  "runId": "case-032-20261223134951",
+  "caseId": "case-032",
+  "carriedMs": 87720,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-032-20261223134951",
+      "commit": "c724053a0fe18e027e1f908ec862b0cf4f7fa3d3",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The task is done, and the repro now passes. The lint step still fails, but not because of my change.\n\n- **Fix:** In `src/rules.ts` I replaced the `html` part of `blockSkip` with a stricter tag pattern. It no longer treats things like `<*name*>` or `<bar* baz>` as HTML, and it handles quoted attribute values such as `title=\">*\"`.\n- **Checks:** `npm run build:esbuild` passes. `npm run test:specs` passes (1987 tests), and `npm run test:unit` passes (242 tests). `node .crew/repro.mjs` exits 0.\n- **Lint failure:** `npm run test:lint` reports one error, at `.crew/repro.mjs:27:8` (space before function parentheses). That file is the provided repro test, which I'm not allowed to change. The same error appears with my change stashed, so it was already there.\n\nThe fix is in and the repro passes, but `npm run test:lint` still fails on a file I'm not allowed to change.\n\n- **Fix:** In `src/rules.ts` I tightened the `html` part of the `blockSkip` regex. `<*name*>` and `<bar* baz>` are no longer masked as HTML. Quoted attribute values such as `title=\">*\"` are now handled.\n- **Checks that pass:** `npm run build:esbuild` succeeds. `npm run test:specs` passes (1987 tests), and `npm run test:unit` passes (242 tests). `node .crew/repro.mjs` exits 0.\n- **Lint failure:** The only error is in `.crew/repro.mjs` at 27:8, \"Unexpected space before function parentheses\". That file is the provided repro test, which the task says not to change. The same error appears with my change stashed, so it was already there and my edit didn't cause it.\n\nTo get a clean lint run, either the repro file needs formatting, which only you can authorize, or `.crew/` needs excluding from ESLint."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-032-20261223104931",
+  "pass": 6,
+  "case": {
+    "id": "case-032",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "Replace <*name*> with your name.\n\nPick <_one_> or <**two**>.\n\n*foo <bar* baz>\n\n*a <b x=\"*\">*\n\n*a <b title=\">*\">*\n\n*a <http://x.y/*z>*\n\n*a <!-- * -->*\n",
+    "expectedOutput": "<p>Replace &lt;<em>name</em>&gt; with your name.</p>\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\n<p><em>foo &lt;bar</em> baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a <b title=\">*\"></em></p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n",
+    "actualOutput": "<p>Replace &lt;*name*&gt; with your name.</p>\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\n<p>*foo &lt;bar* baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n"
+  },
+  "baseCommit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>Replace &lt;<em>name</em>&gt; with your name.</p>\\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\\n<p><em>foo &lt;bar</em> baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a <b title=\\\">*\\\"></em></p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"\nactual:   \"<p>Replace &lt;*name*&gt; with your name.</p>\\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\\n<p>*foo &lt;bar* baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4c6595129b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "d899c2e5f7ed80cf754fe923034ec87af113288e",
+        "code": 1
+      },
+      {
+        "commit": "4c6595129bd7d1de8af1d719ae104843ab139379",
+        "code": 1
+      },
+      {
+        "commit": "60626572f1e16d256317b40f9472faa6b5a02352",
+        "code": 125
+      },
+      {
+        "commit": "a1f33a7dfbc491e845530ba9059cd150eb1a38db",
+        "code": 125
+      },
+      {
+        "commit": "6a9c4c3d453786b5911872400ab0f68657d02ebd",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "c724053a0fe18e027e1f908ec862b0cf4f7fa3d3",
+    "branch": "crew/case-032-20261223134951",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 77c160c0..86d1d166 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -333,7 +333,7 @@ const blockSkip = edit(/link|precode-code|html/, 'g')\n   .replace('link', /\\[(?:[^\\[\\]`]|(?<a>`+)[^`]+\\k<a>(?!`))*?\\]\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)]|\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)])*\\))*\\)/)\n   .replace('precode-', supportsLookbehind ? '(?<!`)()' : '(^^|[^`])')\n   .replace('code', /(?<b>`+)[^`]+\\k<b>(?!`)/)\n-  .replace('html', /<(?! )[^<>]*?>/)\n+  .replace('html', /<(?:[a-zA-Z][a-zA-Z0-9-]*(?:\\s+[a-zA-Z:_][\\w.:-]*(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s\"'=<>`]+))?)*\\s*\\/?|[a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\\s\\x00-\\x1f<>]*|[^\\s<>@]+@[^\\s<>]+|\\/[a-zA-Z][^<>]*|[!?][^<>]*)>/)\n   .getRegex();\n \n const emStrongLDelimCore = /^(?:\\*+(?:((?!\\*)punct)|([^\\s*]))?)|^_+(?:((?!_)punct)|([^\\s_]))?/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I ran the full input from the report plus about 30 new variants through `new Marked({silent:true}).parse`, using `.crew/probe/a.mjs`.\n\n- **Reported input:** all seven paragraphs match the expected HTML. This includes `<*name*>`, `<_one_>`, `<**two**>`, `*foo <bar* baz>`, `*a <b title=\">*\">*`, and the URL and comment cases. The one difference is that I got `&lt;` where the report's expected text shows `&amp;lt;`. The report's \"Actual\" output has the same `&amp;lt;`, so I take it as a formatting artifact.\n- **Inputs that used to work:** these still render correctly.\n  - Tags: `*a <b>*`, `**a <b>**`, `_a <b>_`, `*<a>*`, `*a <b/>*`, `*a </b>*` and `<a>*b*</a>`.\n  - Emphasis spanning a tag: `*a <b>c* d`.\n  - Quoted attributes: `*a <b x='>*'>*`, `*a <b x=\">*\" y='*'>*` and `**a <b title=\">**\">**`.\n  - Other constructs: `*a <?php * ?>*`, `*a <![CDATA[ * ]]>*` and `*a <!DOCTYPE *>*`.\n  - Context: `[<*a*>](u)`, `` `<*a*>` `` and `<a href=\"*\">*b*</a>`.\n- **New edge cases:** these give sensible output.\n  - Non-tags are escaped with emphasis kept: `<*a*>`, `<*a* b>`, `a <*b*> <*c*>`, `<<*a*>`, `<*a*`, `a <3 *b* >` and `1 < 2 *x* > 0`.\n  - Unterminated or invalid tags fall back to escaped text: `*a <b x=\">*>*` and `*a <b x=\">*\"`.\n  - `*a <b\\n*>*` gives `*a &lt;b\\n<em>&gt;</em>`. That is correct, because `*` can't start an attribute name, so it isn't a tag.\n\nI did not run the repo's test suite.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}
