@@ -82,7 +82,7 @@ function secondRound(cfg, ids) {
 }
 
 // Per pass and per case: how many re-checks ran and how many solved the case again.
-function recheckTotals(results) {
+export function recheckTotals(results) {
   const done = results.filter((r) => r.round === 'recheck' && !r.error);
   const tally = (list) => ({ runs: list.length, solved: list.filter((r) => r.outcome === 'solved').length });
   const passes = [...new Set(done.map((r) => r.pass))].sort((a, b) => a - b);

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyLog } from '../src/crew/log.js';
 import { treatPrompt } from '../src/crew/prompts.js';
-import { nextOccurrence, notesFrom, shift } from '../src/crew/shift.js';
+import { nextOccurrence, notesFrom, recheckTotals, shift } from '../src/crew/shift.js';
 import { runsOfCase } from '../src/crew/workflow.js';
 import { EXPECTED, FAKE_TIRION, makeWorld } from './helpers/synthetic.js';
 
@@ -225,6 +225,13 @@ describe('shift helpers', () => {
     assert.strictEqual(nextOccurrence('06:00', at(2, 5, 0)), at(2, 6, 0));
     assert.strictEqual(nextOccurrence('06:00', at(2, 6, 0)), at(3, 6, 0));
     for (const bad of ['', '6', '24:00', '06:60', 'soon', undefined]) assert.throws(() => nextOccurrence(bad, at(1, 0, 0)), /HH:MM/);
+  });
+
+  it('lists re-check passes numerically and consistency cases sorted', () => {
+    const r = (caseId, pass, outcome) => ({ caseId, round: 'recheck', pass, outcome });
+    const totals = recheckTotals([r('case-010', 2, 'solved'), r('case-002', 10, 'unsolved'), r('case-010', 1, 'solved'), r('case-002', 2, 'solved')]);
+    assert.deepStrictEqual(totals.rechecks.map((x) => x.pass), [1, 2, 10]);
+    assert.deepStrictEqual(Object.keys(totals.consistency.cases), ['case-002', 'case-010']);
   });
 
   it('keeps the notes short and leaves them out of a first try', () => {
