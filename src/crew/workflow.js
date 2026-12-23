@@ -152,7 +152,8 @@ function forgetInterrupted(ctx) {
 
 // Where the report of a run goes. A re-check keeps the report of the run that solved the case.
 export function reportName(state) {
-  return state.round === 'recheck' ? `${state.caseId}-recheck.md` : `${state.caseId}.md`;
+  if (state.round !== 'recheck') return `${state.caseId}.md`;
+  return state.pass === undefined ? `${state.caseId}-recheck.md` : `${state.caseId}-recheck-${state.pass}.md`;
 }
 
 // True when a run's log does not end with the end of the run: its process was killed.
@@ -164,15 +165,18 @@ export function wasInterrupted(root, runId) {
 }
 
 // Run a case, or resume it from its last checkpoint. Never throws for a failed step: the state says what happened.
-// second: { previousRunId, notes, round } marks a new run as the second try of the shift,
-// or with round 'recheck' as the re-check of a solved case.
+// second: { previousRunId, notes, round, pass } marks a new run as the second try of the shift,
+// or with round 'recheck' as pass number `pass` of the re-check of a solved case (never with notes).
 export async function runCase(cfg, { caseId, resume, second }) {
   assertCaseId(caseId);
   if (resume !== undefined) assertRunId(resume);
   if (!cfg.allowReadable) assertNothingReadable(cfg.root);
   const runId = resume ?? newRunId(cfg, caseId);
   const ctx = makeContext(cfg, runId, caseId);
-  if (!resume && second) Object.assign(ctx.state, { round: second.round ?? 2, previousRunId: second.previousRunId, previousNotes: second.notes });
+  if (!resume && second) {
+    Object.assign(ctx.state, { round: second.round ?? 2, previousRunId: second.previousRunId, previousNotes: second.notes });
+    if (second.pass !== undefined) ctx.state.pass = second.pass;
+  }
   const saved = resume ? readJson(ctx.paths.checkpoint, undefined) : undefined;
   // Saved before the first log line: a run that has a log can always be resumed.
   ctx.save();

@@ -1,0 +1,137 @@
+{
+  "runId": "case-025-20261223104141",
+  "caseId": "case-025",
+  "carriedMs": 56760,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-025-20261223104141",
+      "commit": "8c16f3ab0fd9667c7ebbb74117722b286468c2e5",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed: `.crew/repro.mjs` now passes, and the spec suite passes (2013 tests, 0 failures). I did not run the unit tests separately. The shell reported a sandbox refusal on a LaunchServices lookup, which looks unrelated to the test results.\n\n**Cause:** The `blockquote` rule in `src/rules.ts` treats a line like `> -` as the start of a paragraph. That paragraph then lazily continues onto the following unprefixed line (`foo`, `bar`, `baz`, `qux`). So those lines were pulled into the blockquote. A line that is only a bare list marker should start an empty list item, not a paragraph. A list item is not a paragraph, so lazy continuation must not apply.\n\n**Fix:** I added a lookahead to the blockquote regex so a line that is only a bare list marker (`-`, `*`, `+`, `1.`, `1)`) does not start a lazy-continuation paragraph. Such a line is consumed on its own and the blockquote ends there. Lazy continuation after real paragraph text and after non-empty list items is unchanged.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, so the spec and unit suites pass. Earlier, `.crew/repro.mjs` printed \"PASS\" and exited 0 with the same change."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-025-20261223092826",
+  "pass": 5,
+  "case": {
+    "id": "case-025",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> -\nfoo\n\n> 1.\nbar\n\n> > *\nbaz\n\n> -\nqux\n> quux\n",
+    "expectedOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>foo</p>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n</blockquote>\n<p>bar</p>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n</blockquote>\n<p>baz</p>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>qux</p>\n<blockquote>\n<p>quux</p>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>foo</p>\n</blockquote>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n<p>bar</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>baz</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>qux\nquux</p>\n</blockquote>\n"
+  },
+  "baseCommit": "0b8b3b33863822681a1cb5a365baec684c368230",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>foo</p>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n</blockquote>\\n<p>bar</p>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n</blockquote>\\n<p>baz</p>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>qux</p>\\n<blockquote>\\n<p>quux</p>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>foo</p>\\n</blockquote>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n<p>bar</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>baz</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>qux\\nquux</p>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 533f4f734c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "81592c3fddc4b9179295f2482be6663d39c6f2f6",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "699a969fe30855bce777364e9692df2279e8a65b",
+        "code": 1
+      },
+      {
+        "commit": "681373ccc058b5dc93c1f63291d755d7d714c2fa",
+        "code": 1
+      },
+      {
+        "commit": "533f4f734cf04f2e913a2815b16e1a0ed4f8b553",
+        "code": 1
+      },
+      {
+        "commit": "9d7b7287495d719e0a9c5d4def403a6d0284a20d",
+        "code": 125
+      },
+      {
+        "commit": "e43753b365369dc82321950c58d8e65c45738dea",
+        "code": 125
+      },
+      {
+        "commit": "63454d245761cee16302919f8daa35971a1f062f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "8c16f3ab0fd9667c7ebbb74117722b286468c2e5",
+    "branch": "crew/case-025-20261223104141",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 8fe88ca5..4e622cc6 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -209,7 +209,7 @@ const blockquoteParagraph = createParagraph(/ {0,3}(?:[*+-]|\\d{1,9}[.)])(?:[ \\t]\n \n // a line with only whitespace after the marker is blank, so it must not start a\n // paragraph that lazily continues onto the next line\n-const blockquote = edit(/^( {0,3}> ?(?:(?![ \\t]*(?:\\n|$))(paragraph)|[^\\n]*)(?:\\n|$))+/)\n+const blockquote = edit(/^( {0,3}> ?(?:(?![ \\t]*(?:\\n|$))(?! {0,3}(?:[*+-]|\\d{1,9}[.)])[ \\t]*(?:\\n|$))(paragraph)|[^\\n]*)(?:\\n|$))+/)\n   .replace('paragraph', blockquoteParagraph)\n   .getRegex();\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix mostly holds, but I found two inputs that give wrong output.\n\nI rebuilt with `npm run build:esbuild`. The exact input from the task now gives the expected output. Related inputs also look right. These include `> 2.`, `> 1)`, `> -   `, a doubled `> > -` followed by `foo` or `> foo`, `> -` followed by `---` or `# h`, and `> -\\n>\\n> foo`. They also include `> -\\n> bar\\nbaz` (lazy continuation, correct), `> -\\n    foo` (code block, correct) and the non-blockquote `-\\nfoo` and `- \\nfoo`.\n\nInputs with wrong output:\n1. `> - -\\nfoo` gives `<blockquote><ul><li><ul><li></li></ul></li></ul><p>foo</p></blockquote>`. CommonMark puts `foo` outside the blockquote, as in the task's case. The fix doesn't cover an empty list item nested inside another list item.\n2. `> -\\n  foo` gives `<blockquote><ul><li></li></ul></blockquote><p>  foo</p>`. The paragraph keeps its two leading spaces, where CommonMark gives `<p>foo</p>`. This may not come from the fix, and I didn't check the unfixed build.\n\nScripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. I changed nothing else, apart from the rebuilt `lib/` files, which are git-ignored.\n\nVERDICT: BROKEN — `> - -\\nfoo` and `> -\\n  foo`"
+  },
+  "finished": true
+}

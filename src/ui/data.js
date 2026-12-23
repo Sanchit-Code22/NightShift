@@ -108,6 +108,7 @@ function summarizeRun(root, runId, now) {
     activeMs: state?.carriedMs ?? 0,
     attempts: attemptCount(state, events),
     round: [2, 'recheck'].includes(state?.round) ? state.round : 1,
+    pass: state?.round === 'recheck' && Number.isInteger(state.pass) ? state.pass : null,
     limits: { wallMs: DEFAULT_LIMITS.wallMs, tirionRuns: DEFAULT_LIMITS.tirionRuns },
     tirionRuns: state?.tirionRuns ?? 0,
     retries: retryCounts(events),

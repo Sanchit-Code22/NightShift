@@ -1,0 +1,138 @@
+{
+  "runId": "case-026-20261222231123",
+  "caseId": "case-026",
+  "carriedMs": 61561,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-026-20261222231123",
+      "commit": "fef3c8320b8d2e2538d463eacaec81b19c256828",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Backslash escapes inside code spans in link and image text were being stripped, so `[`\\]`](url)` rendered `]` instead of `\\]`. `.crew/repro.mjs` now passes and exits 0. The spec suite passes with 2001 tests and 0 failures. I did not capture the unit-test or lint results, so those are unchecked.\n\n**Cause:** `outputLink` in `src/Tokenizer.ts` removed `\\[` and `\\]` from the link text with `outputLinkReplace`, before the text was tokenized. That pass didn't distinguish code spans, so the backslash inside a code span was removed too.\n\n**Fix:** I changed `outputLinkReplace` in `src/rules.ts` so it also matches whole code spans, and the replacement callback in `outputLink` leaves those spans unchanged. It still unescapes `\\[` and `\\]` everywhere else.\n\nThe code-span matching is a regex approximation of the CommonMark rule, so unusual backtick patterns could still be mishandled.\n\nThe fix holds. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0. That covers the build, the spec suite and the unit tests. I did not run lint."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-026-20261222215621",
+  "pass": 1,
+  "case": {
+    "id": "case-026",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[`\\]`](https://x.test/)\n\n[`\\[`](https://x.test/)\n\n![`\\]`alt](https://img.test/)\n",
+    "expectedOutput": "<p><a href=\"https://x.test/\"><code>\\]</code></a></p>\n<p><a href=\"https://x.test/\"><code>\\[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"\\]alt\"></p>\n",
+    "actualOutput": "<p><a href=\"https://x.test/\"><code>]</code></a></p>\n<p><a href=\"https://x.test/\"><code>[</code></a></p>\n<p><img src=\"https://img.test/\" alt=\"]alt\"></p>\n"
+  },
+  "baseCommit": "ac2256e1130957341831a8308f73720ede7e6095",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><a href=\\\"https://x.test/\\\"><code>\\\\]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>\\\\[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"\\\\]alt\\\"></p>\\n\"\nactual:   \"<p><a href=\\\"https://x.test/\\\"><code>]</code></a></p>\\n<p><a href=\\\"https://x.test/\\\"><code>[</code></a></p>\\n<p><img src=\\\"https://img.test/\\\" alt=\\\"]alt\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 05d546992b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "7e8754d60b3c37be30aa17106ada623d1f0cf9db",
+        "code": 1
+      },
+      {
+        "commit": "61a944216dc80fcf21ab5beb0ec45f318d9a8da5",
+        "code": 1
+      },
+      {
+        "commit": "05d546992b8ddcc512007264be1031e49d911bd5",
+        "code": 1
+      },
+      {
+        "commit": "9ed6456a37648d6944e549e04e7e441686dd6c6f",
+        "code": 125
+      },
+      {
+        "commit": "cb87794867b146e94cf9cf4230b52b7bd5f44a7e",
+        "code": 125
+      },
+      {
+        "commit": "bea10d8fc1c27d4e05786a2267188a56f2d6ce2a",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "fef3c8320b8d2e2538d463eacaec81b19c256828",
+    "branch": "crew/case-026-20261222231123",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex bfedacc0..55a03cbd 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -18,7 +18,7 @@ import type { MarkedOptions } from './MarkedOptions.ts';\n function outputLink(cap: string[], link: Pick<Tokens.Link, 'href' | 'title'>, raw: string, lexer: _Lexer, rules: Rules): Tokens.Link | Tokens.Image | undefined {\n   const href = link.href;\n   const title = link.title || null;\n-  const text = cap[1].replace(rules.other.outputLinkReplace, '$1');\n+  const text = cap[1].replace(rules.other.outputLinkReplace, (m, _ticks, ch) => ch ?? m);\n   const isImage = cap[0].charAt(0) === '!';\n \n   const outerInLink = lexer.state.inLink;\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 8fe88ca5..ee9a0598 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -43,7 +43,7 @@ try {\n export const other = {\n   codeRemoveIndent: /^(?: {0,3}\\t| {1,4})/gm,\n   listInterruptsParagraph: /^ {0,3}(?:[*+-]|1[.)])[ \\t]+[^ \\t\\n]/,\n-  outputLinkReplace: /\\\\([\\[\\]])/g,\n+  outputLinkReplace: /(`+)(?!`)[\\s\\S]*?(?<!`)\\1(?!`)|\\\\([\\[\\]])/g,\n   indentCodeCompensation: /^(\\s+)(?:```)/,\n   beginningSpace: /^\\s+/,\n   endingHash: /#$/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds for the reported input and for every variant I tried.\n\nI rebuilt with `npm run build:esbuild` and ran two probe scripts, `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. The fix changes `outputLinkReplace` in `src/rules.ts` to skip code spans, and the callback in `outputLink` in `src/Tokenizer.ts` to match.\n\n**Reported input:** all three cases now give `\\]`, `\\[` and alt `\\]alt`, as expected.\n\n**Variants that still work:**\n- **Plain escapes:** `[a\\]b](u)` gives `a]b`, and `[a\\[b\\]](u)` gives `a[b]`.\n- **Mixed text:** `[`a` \\] `b`](u)` unescapes the bare `\\]` and leaves the code spans alone.\n- **Longer fences:** a double-backtick span such as ``[``a`\\]``](u)`` keeps `\\]` inside the code.\n- **Multiple spans:** `[`\\]`\\]`\\]`](u)` gives code, then `]`, then code.\n- **Images:** `![\\[`\\]`](u)` gives alt `[\\]`.\n- **Reference links:** `[`\\]`][r]` and the shortcut form with a matching definition render correctly.\n- **Titles:** a link title on a code-span link still works.\n- **Other cases:** an escaped backtick before a code span, and a code span that runs across a line break, also behave sensibly.\n\n**Two oddities, probably not from the fix:**\n- `[`a\\]](u)` renders as literal text with no link.\n- `[\\`\\]`](u)` also renders as literal text with no link.\n\nI didn't confirm that. I didn't build the pre-fix commit to compare, so it's an inference from the diff, which doesn't touch the link-matching rule. If you want it settled, build `HEAD~1` and run `.crew/probe/b.mjs` against it.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

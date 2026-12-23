@@ -1,0 +1,137 @@
+{
+  "runId": "case-022-20261223092310",
+  "caseId": "case-022",
+  "carriedMs": 105571,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-022-20261223092310",
+      "commit": "7d576a08eabd2db0072ac91f145750f07cd0930d",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes (`node .crew/repro.mjs` exits 0). The spec and unit suites also pass: the unit run showed 2021 passing and 0 failing. The spec run exited 0, and I only looked at its last lines. I didn't run lint or the type check.\n\n**Cause:** `emStrong` in `src/Tokenizer.ts` has a \"mid-run opener\" guard. It applies when a `*` run fails to match as a whole and the lexer retries from the next star. The guard stopped a mid-run opener from closing against any ambiguous delimiter, which is one that can both open and close, such as the `*` in `a*a`. That blocked the legitimate retry in `***a*a`, where the third star should pair with the `*` after the first `a`. The first two stars should stay literal. The same thing happened in `***a**a` and `a***b*c`.\n\n**Fix:** the guard now breaks only when CommonMark's rule of 3 would also reject the pair, meaning `runLength % 3` is nonzero and `(runLength + rLength) % 3` is zero. The change is one line, at line 1036.\n\nThe case the guard was written for, `**a*b*c`, still gives `**a<em>b</em>c`. `**a*a` stays literal, which is what CommonMark gives."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-022-20261223081025",
+  "pass": 4,
+  "case": {
+    "id": "case-022",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "***a*a\n\n***a**a\n\n***a*a*\n\n****a*a\n\n-***[h]*\"a\n\n**a*a*\n",
+    "expectedOutput": "<p>**<em>a</em>a</p>\n\n<p>*<strong>a</strong>a</p>\n\n<p>*<em><em>a</em>a</em></p>\n\n<p>***<em>a</em>a</p>\n\n<p>-**<em>[h]</em>&quot;a</p>\n\n<p>**a<em>a</em></p>\n",
+    "actualOutput": "<p>***a*a</p>\n<p>***a**a</p>\n<p>***a<em>a</em></p>\n<p>****a*a</p>\n<p>-***[h]*&quot;a</p>\n<p>**a<em>a</em></p>\n"
+  },
+  "baseCommit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>**<em>a</em>a</p>\\n\\n<p>*<strong>a</strong>a</p>\\n\\n<p>*<em><em>a</em>a</em></p>\\n\\n<p>***<em>a</em>a</p>\\n\\n<p>-**<em>[h]</em>&quot;a</p>\\n\\n<p>**a<em>a</em></p>\\n\"\nactual:   \"<p>***a*a</p>\\n<p>***a**a</p>\\n<p>***a<em>a</em></p>\\n<p>****a*a</p>\\n<p>-***[h]*&quot;a</p>\\n<p>**a<em>a</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 00f4a0a5be; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "6fd880c3106990d197190a17ede789e8f9a10346",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "2f90743801b8dfee146b8fc0e78b5f1719e2854c",
+        "code": 1
+      },
+      {
+        "commit": "58367a53dbdb328f55d426e4437fa1cb84f77c19",
+        "code": 1
+      },
+      {
+        "commit": "00f4a0a5be598b149f3fecbacfde25c663c50e98",
+        "code": 1
+      },
+      {
+        "commit": "8b821c0a4ae2359d79e817d3598ed8c0bfafb4e7",
+        "code": 125
+      },
+      {
+        "commit": "22ac2cf2d2cf352b90a1f76b3523bc3d6894d5f6",
+        "code": 125
+      },
+      {
+        "commit": "11656f8bd4ea7a40cd083748834625e639654bda",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "7d576a08eabd2db0072ac91f145750f07cd0930d",
+    "branch": "crew/case-022-20261223092310",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 9daf72ea..181dbef3 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1033,7 +1033,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           delimTotal += rLength;\n           continue;\n         } else if (match[5] || match[6] || openerCanClose) { // either Left or Right Delim\n-          if (midRun && (match[5] || match[6])) {\n+          if (midRun && (match[5] || match[6]) && runLength % 3 && !((runLength + rLength) % 3)) {\n             // A mid-run opener cannot close against an ambiguous delimiter that\n             // can also open; that delimiter opens its own emphasis span instead.\n             break;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I couldn't find an input that worked before and breaks now.\n\n- **Reported input:** all six paragraphs give the expected output. That covers `***a*a`, `***a**a`, `***a*a*`, `****a*a`, `-***[h]*\"a` and `**a*a*`.\n- **Similar inputs:** results matched CommonMark in my spot checks. These included `***a**`, `***a***`, `***a*a**`, `*a**`, `**a*`, `a***b*c` and `***[h](u)*a`. The `_` variants (`_**a_a`, `___a_a`) and `****a**a` also matched CommonMark, so the fix didn't change them.\n- **Regression check:** I built the pre-fix `src` (HEAD~1) separately and compared it with the fixed build and the `commonmark` package. I ran about 200k random strings made of `*`, `**`, `***`, `_`, `a`, `b`, spaces, `\"`, `[h]` and `` `c` ``.\n  - 1375 inputs changed output.\n  - 1362 of those now match CommonMark.\n  - 0 went from matching CommonMark to not matching.\n  - 13 changed but still differ from CommonMark. The old output was wrong for each of them too. Examples are `**[h]*b**a`, `***\"*b**a` and `**_*a**aa`.\n- **Other differences from CommonMark:** these are unrelated to the fix, and I didn't confirm each against the old build. Examples are `*a**ba**`, `*b**b**`, `_**_***` and `***a*a*b*`.\n\nI only added scripts under `.crew/probe/`. I also rebuilt `lib/` with `npm run build:esbuild`, as the task instructed.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

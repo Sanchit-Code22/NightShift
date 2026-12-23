@@ -1,0 +1,137 @@
+{
+  "runId": "case-036-20261222232612",
+  "caseId": "case-036",
+  "carriedMs": 53567,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-036-20261222232612",
+      "commit": "f2316e03785234d17a70f86b0a4411e00af6981d",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Repro passes, and the spec and unit tests pass (1973 passed, 0 failed).\n\n**Cause:** The block-level link-definition label pattern, `_blockLabel` in `src/rules.ts`, matched any character other than brackets. That included newlines, so a label could span a blank line. As a result, `[foo\\n\\nbar]: /url` was wrongly parsed as a definition.\n\n**Fix:** The label can no longer contain a bare `\\n`. A newline is allowed only when the next line isn't blank, so multi-line labels like `[baz\\nqux]` still work. The pattern is now `(?:\\\\[\\s\\S]|[^\\[\\]\\\\\\n]|\\n(?![ \\t]*\\n))+`.\n\nI didn't run the lint, types or recheck scripts.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit` run on its own now exits 0, and `.crew/repro.mjs` printed \"PASS\" in the earlier run.\n\nA link-definition label such as `[foo\\n\\nbar]: /url` could span a blank line, so `_blockLabel` in `src/rules.ts` accepted it as a definition. The label can now contain a newline only when the next line isn't blank. Multi-line labels such as `[baz\\nqux]` still parse as links.\n\nI didn't run lint, the type check or recheck."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-036-20261222221046",
+  "pass": 1,
+  "case": {
+    "id": "case-036",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[foo\n\nbar]: /url\n\n[foo\n\nbar]\n\n[baz\nqux]: /url\n\n[baz\nqux]\n",
+    "expectedOutput": "<p>[foo</p>\n\n<p>bar]: /url</p>\n\n<p>[foo</p>\n\n<p>bar]</p>\n\n<p><a href=\"/url\">baz\nqux</a></p>\n",
+    "actualOutput": "<p>[foo</p>\n<p>bar]</p>\n<p><a href=\"/url\">baz\nqux</a></p>\n"
+  },
+  "baseCommit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>[foo</p>\\n\\n<p>bar]: /url</p>\\n\\n<p>[foo</p>\\n\\n<p>bar]</p>\\n\\n<p><a href=\\\"/url\\\">baz\\nqux</a></p>\\n\"\nactual:   \"<p>[foo</p>\\n<p>bar]</p>\\n<p><a href=\\\"/url\\\">baz\\nqux</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1711dbb573; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "c1e6ca1b7f06a61f94f27bef606b4f0a5f7a240b",
+        "code": 1
+      },
+      {
+        "commit": "4b7b5b2d1e05d24c85ac2c2fa96bbfe6952e6770",
+        "code": 1
+      },
+      {
+        "commit": "cead8de96f2ee32d79e1de187bd099929f7409a8",
+        "code": 1
+      },
+      {
+        "commit": "eee05c6e6c81fccaae226d4cfa74b29c8d52a999",
+        "code": 1
+      },
+      {
+        "commit": "1711dbb573a5df9d0f4932f40b675ddfa9ddcd30",
+        "code": 1
+      },
+      {
+        "commit": "0a3b2569fa7e7bcb973d4dcddd672a10857054cd",
+        "code": 125
+      },
+      {
+        "commit": "26e2942889790609d3a9ce7816a5c3535765dcc6",
+        "code": 125
+      },
+      {
+        "commit": "a21f3480ed660cd9c9598191e830e21f03319cda",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "f2316e03785234d17a70f86b0a4411e00af6981d",
+    "branch": "crew/case-036-20261222232612",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 5086d19a..07e7dc32 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -148,7 +148,7 @@ const lheadingGfm = edit(lheadingCore)\n   .getRegex();\n const _paragraph = /^([^\\n]+(?:\\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \\t]+\\n)[^\\n]+)*)/;\n const blockText = /^[^\\n]+/;\n-const _blockLabel = /(?!\\s*\\])(?:\\\\[\\s\\S]|[^\\[\\]\\\\])+/;\n+const _blockLabel = /(?!\\s*\\])(?:\\\\[\\s\\S]|[^\\[\\]\\\\\\n]|\\n(?![ \\t]*\\n))+/;\n const def = edit(/^ {0,3}\\[(label)\\]: *(?:\\n[ \\t]*)?([^<\\s][^\\s]*|<.*?>)(?:(?: +(?:\\n[ \\t]*)?| *\\n[ \\t]*)(title))? *(?:\\n+|$)/)\n   .replace('label', _blockLabel)\n   // An escaped delimiter is part of the title, so a backslash must consume the\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I couldn't break it with new inputs, and the target input now gives the expected output.\n\nI tested these inputs, all with `{silent:true}`:\n- **Target input:** `[foo`, `bar]: /url`, `[foo`, `bar]` come out as four separate paragraphs, and `[baz\\nqux]: /url` still defines a link that `[baz\\nqux]` uses.\n- **Multi-line label with a title:** `[foo\\nbar]: /url \"title\"` is still a definition, and `[foo bar]` resolves to it.\n- **Blank lines in a label:** a label with two blank lines, a whitespace-only line (`\\n \\n`), and a label starting or ending with a newline (`[\\nfoo]`, `[foo\\n]`) all behave correctly.\n- **Containers:** a split label inside a blockquote or a list item stays as paragraphs.\n- **Mixed and standard cases:** two definitions in a row, with one multi-line, both resolve. A definition whose destination is on the next line (`[foo]:\\n/url`) and the plain `[foo]: /url` and `[foo]: /url\\n\"title\"` forms still work.\n- **Unclosed label:** `[foo\\n\\n\\n[bar]: /url` followed by `[foo]` leaves `[foo]` as plain text.\n\nI did find one odd output, but it isn't caused by this fix. `[foo]: /url\\n\"title\\n\\nmore\"` yields empty output, so the `\"title` and `more\"` lines are swallowed as part of the definition. The commit only changed the label part of the `def` rule in `src/rules.ts`. The title pattern is separate, and this input has a normal single-line label. I didn't check it against the code before the fix (I didn't want to change files in the folder).\n\nThe probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

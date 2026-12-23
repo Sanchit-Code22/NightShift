@@ -1,0 +1,113 @@
+{
+  "runId": "case-038-20261222221228",
+  "caseId": "case-038",
+  "carriedMs": 47605,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-038-20261222221228",
+      "commit": "9327a2f6e462af70984d520619b6b839d3bc8184",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` prints PASS and exits 0, and the spec and unit tests all pass (1969 tests, 0 failures).\n\n**Cause:** Commit e136da7 changed how tabs are handled in list items. The task-checkbox regexes in `src/rules.ts` still required plain spaces after `[ ]`, `[x]` or `[X]`. With a tab after the marker, the item was never recognised as a task, so the checkbox text stayed in the output.\n\n**Fix:** In `src/rules.ts`, I changed `listIsTask` from `/^\\[[ xX]\\] +\\S/` to `/^\\[[ xX]\\][ \\t]+\\S/`. I made the same change to `listReplaceTask`. Both now accept spaces or tabs after the marker.\n\nI rebuilt with `npm run build:esbuild` before testing. The build rewrote the git-ignored files in `lib/`, so a commit won't include them.\n\nThe fix is confirmed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` as one chain, and it exited 0. That covers the build, the spec tests, the unit tests and the repro script."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-038",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "# tab after the marker\n\n- [ ]\titem\n- [x]\titem\n\n# space and tab after the marker\n\n- [X] \titem\n",
+    "expectedOutput": "<h1>tab after the marker</h1>\n<ul>\n<li><input disabled=\"\" type=\"checkbox\"> item</li>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> item</li>\n</ul>\n<h1>space and tab after the marker</h1>\n<ul>\n<li><input checked=\"\" disabled=\"\" type=\"checkbox\"> item</li>\n</ul>\n",
+    "actualOutput": "<h1>tab after the marker</h1>\n<ul>\n<li>[ ]\titem</li>\n<li>[x]\titem</li>\n</ul>\n<h1>space and tab after the marker</h1>\n<ul>\n<li>[X] \titem</li>\n</ul>\n"
+  },
+  "baseCommit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h1>tab after the marker</h1>\\n<ul>\\n<li><input disabled=\\\"\\\" type=\\\"checkbox\\\"> item</li>\\n<li><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> item</li>\\n</ul>\\n<h1>space and tab after the marker</h1>\\n<ul>\\n<li><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> item</li>\\n</ul>\\n\"\nactual:   \"<h1>tab after the marker</h1>\\n<ul>\\n<li>[ ]\\titem</li>\\n<li>[x]\\titem</li>\\n</ul>\\n<h1>space and tab after the marker</h1>\\n<ul>\\n<li>[X] \\titem</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "e136da7c7dedcb58af046086005f89350020c416",
+    "subject": "fix: preserve internal tabs in list item content (#4086)",
+    "parent": "4eb2d97ca61e2f558aa0fb5860509f5399d74338",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "e7dcf52ddbf88171e630ec1b88d8242d67b29e0b",
+        "code": 1
+      },
+      {
+        "commit": "7ba42f445cd88286dbad4e4104e6b3842ed814b5",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "15f59bb88bd462876cbc3af075baf73ec9337e31",
+        "code": 1
+      },
+      {
+        "commit": "b137d897bc46c76ee3309b522511c6b28a796b3d",
+        "code": 1
+      },
+      {
+        "commit": "4eb2d97ca61e2f558aa0fb5860509f5399d74338",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9327a2f6e462af70984d520619b6b839d3bc8184",
+    "branch": "crew/case-038-20261222221228",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex b37b508a..aa23c9b4 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -64,8 +64,8 @@ export const other = {\n   blockquoteSetextReplace2: /^ {0,3}>[ \\t]?/gm,\n   blockquoteMarkerWhitespace: /^( {0,3}>)([ \\t]+)/gm,\n   listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,\n-  listIsTask: /^\\[[ xX]\\] +\\S/,\n-  listReplaceTask: /^\\[[ xX]\\] +/,\n+  listIsTask: /^\\[[ xX]\\][ \\t]+\\S/,\n+  listReplaceTask: /^\\[[ xX]\\][ \\t]+/,\n   listTaskCheckbox: /\\[[ xX]\\]/,\n   anyLine: /\\n.*\\n/,\n   hrefBrackets: /^<(.*)>$/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against every new input I tried. I rebuilt with `npm run build:esbuild` and ran the probe script `.crew/probe/a.mjs`, which covers the cases below.\n\n- **Reported input:** the output matches the expected HTML. This includes `- [X] \\titem`.\n- **Tab variants:** a double tab, mixed space and tab after the marker (`  \\t  `), and `1. [x]\\tfoo` all give a checkbox.\n- **Tab after the list marker:** `-\\t[ ]\\titem` renders a checkbox.\n- **Nested content:** inline content after the tab (bold, code) and a loose item with a following paragraph render correctly. `- [ ]\\t- a` and `- [ ]\\t# h` keep the text as plain content next to the checkbox. A second `[ ]` after the tab is also left as text.\n- **Cases that must not become checkboxes:** `- [ ]item` stays as `[ ]item`. `- [ ]\\t` with nothing after it stays as `[ ]`.\n- **Other modes:** with `gfm:false`, `[ ]\\titem` stays as plain text. Pedantic mode still renders a checkbox.\n\nThe only change I found is in `src/rules.ts`: `listIsTask` and `listReplaceTask` now accept `[ \\t]+` after the bracket, where they previously needed a space.\n\nI didn't run the repo's spec or unit test suites, only my probe cases.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

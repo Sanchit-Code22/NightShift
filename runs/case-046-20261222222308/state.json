@@ -1,0 +1,136 @@
+{
+  "runId": "case-046-20261222222308",
+  "caseId": "case-046",
+  "carriedMs": 84304,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-046-20261222222308",
+      "commit": "16d0b0f653b42f161d2a928808d6188d76920124",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** The blockquote tokenizer stripped the `>` marker plus one optional space or tab (`blockquoteSetextReplace2`). When a tab followed `>`, the whole tab was dropped. CommonMark says a tab after `>` is only partly consumed, because one column belongs to the marker. The rest of the tab, and any later tabs on the line, still count as indentation.\n\n**Fix:**\n- In `src/rules.ts`, the regex now also captures the whitespace after the optional marker space.\n- In `src/Tokenizer.ts`, a new `stripQuoteMarker` replacer handles that match. When a tab follows `>`, it consumes one column and turns the remaining whitespace into spaces, using real tab-stop columns.\n- Both places in `blockquote()` that stripped markers now use it.\n\n`.crew/repro.mjs` now exits 0. All 1943 spec tests and 213 unit tests pass, and ESLint on `src` reported nothing.\n\nThe fix is verified. The full chain ran as one command and exited 0: `npm run build:esbuild && npm run test:specs && npm run test:unit && npx eslint src && node .crew/repro.mjs`. The build, spec tests, unit tests, ESLint and the repro script all passed."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-046",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": ">\t\tfoo\n>\tbar\n",
+    "expectedOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n<p>  bar</p>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<pre><code>foo\n</code></pre>\n<p>bar</p>\n</blockquote>\n"
+  },
+  "baseCommit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n<p>  bar</p>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<pre><code>foo\\n</code></pre>\\n<p>bar</p>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1da8fb5da9; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "42f34a8411c4c14ca2019d69e6b1771f663248f9",
+        "code": 1
+      },
+      {
+        "commit": "6dd5b3c892d5dd06046b8a52c1cefb3335613fea",
+        "code": 1
+      },
+      {
+        "commit": "0d2022025d3cd44750a3ffbb77e2da60635589ee",
+        "code": 1
+      },
+      {
+        "commit": "44ddc319a2fbbfcbcecbaf4c974975ab2d6b6e98",
+        "code": 1
+      },
+      {
+        "commit": "b55410f846570a2dbdd1f1afe1d51c6a7dd2a188",
+        "code": 1
+      },
+      {
+        "commit": "1da8fb5da93f9623ce975369a1d4e67eee4d8ba8",
+        "code": 1
+      },
+      {
+        "commit": "52e6ce558d04aebe4fb9f8679b3ed4fccaf70a95",
+        "code": 125
+      },
+      {
+        "commit": "b430f8b2ebb33ddb37db8e35afcdbbafa4dbdcef",
+        "code": 125
+      },
+      {
+        "commit": "9b5cd7331d93e1b3f5e2530ceaabc00e94c1aa18",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "16d0b0f653b42f161d2a928808d6188d76920124",
+    "branch": "crew/case-046-20261222222308",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 9d48d89e..7dc402c5 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -115,6 +115,23 @@ function isLabelEndInsideToken(src: string, label: string, labelStart: number, r\n   return false;\n }\n \n+// strip a blockquote marker; if a tab follows it, one column is consumed and\n+// the remaining whitespace is expanded to spaces so columns stay correct\n+function stripQuoteMarker(_: string, marker: string, sp: string, rest: string) {\n+  if (sp !== '\\t') {\n+    return rest;\n+  }\n+  let col = marker.length;\n+  let out = '';\n+  const ws = '\\t' + rest;\n+  for (let i = 0; i < ws.length; i++) {\n+    const w = ws[i] === '\\t' ? 4 - (col % 4) : 1;\n+    out += ' '.repeat(w);\n+    col += w;\n+  }\n+  return out.slice(1);\n+}\n+\n /**\n  * Tokenizer\n  */\n@@ -234,7 +251,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         const currentText = currentRaw\n           // precede setext continuation with 4 spaces so it isn't a setext\n           .replace(this.rules.other.blockquoteSetextReplace, '\\n    $1')\n-          .replace(this.rules.other.blockquoteSetextReplace2, '');\n+          .replace(this.rules.other.blockquoteSetextReplace2, stripQuoteMarker);\n         raw = raw ? `${raw}\\n${currentRaw}` : currentRaw;\n         text = text ? `${text}\\n${currentText}` : currentText;\n \n@@ -263,7 +280,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // strip one marker from them too. Otherwise a restated marker after a\n           // lazy line is re-parsed as a spurious deeper blockquote.\n           const continuation = lines.join('\\n');\n-          const newText = oldToken.raw + '\\n' + continuation.replace(this.rules.other.blockquoteSetextReplace2, '');\n+          const newText = oldToken.raw + '\\n' + continuation.replace(this.rules.other.blockquoteSetextReplace2, stripQuoteMarker);\n           const newToken = this.blockquote(newText)!;\n           tokens[tokens.length - 1] = newToken;\n \ndiff --git a/src/rules.ts b/src/rules.ts\nindex 04c676f3..3ed31b95 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -58,7 +58,7 @@ export const other = {\n   doubleBlankLine: /\\n[ \\t]*\\n[ \\t]*$/,\n   blockquoteStart: /^ {0,3}>/,\n   blockquoteSetextReplace: /\\n {0,3}((?:=+|-+) *)(?=\\n|$)/g,\n-  blockquoteSetextReplace2: /^ {0,3}>[ \\t]?/gm,\n+  blockquoteSetextReplace2: /^( {0,3}>)([ \\t]?)([ \\t]*)/gm,\n   listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,\n   listIsTask: /^\\[[ xX]\\] +\\S/,\n   listReplaceTask: /^\\[[ xX]\\] +/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input, but I found inputs that give the wrong output. Output is exact (`renderExact:true`). I ran 16 probes in `.crew/probe/a.mjs` after `npm run build:esbuild`.\n\n**Passing:**\n- The reported case, `>\\t\\tfoo\\n>\\tbar`, gives exactly the expected output.\n- `>>\\t\\tfoo\\n>>\\tbar` gives `  foo` and `<p>  bar</p>` inside nested blockquotes.\n- `>\\t\\tfoo` gives `  foo`.\n- `>\\t\\t\\tfoo` gives six spaces, as expected.\n- `-\\t\\tfoo` and `> - \\t\\tfoo` give `  foo`.\n\n**Wrong (CommonMark computes columns from tab stops):**\n1. `> \\t\\tfoo\\n` gives `<pre><code>\\tfoo`. The `> ` marker leaves column 2, so the first tab is two columns wide. Four columns of indent are consumed, leaving `  foo` (two spaces), not a literal tab.\n2. `> \\t\\tfoo\\n> \\tbar\\n` gives `\\tfoo\\nbar`. The expected output is `  foo\\nbar`, or `  foo` followed by a paragraph.\n3. `> > \\t\\tfoo` gives `\\tfoo`. This is the same bug in nested form.\n4. `> \\t foo` gives ` foo` (one space). The correct result is `foo`: two columns for the tab, then one space, then the four-space indent that makes the code block.\n5. `1.\\t\\tfoo` gives ` foo` (one space), where I expected `  foo` (two spaces) at minimum. I did not work out the exact CommonMark result for this case.\n\n**Likely wrong:**\n- `>\\tfoo\\n>\\tbar` gives `<p>  foo\\n  bar</p>`. CommonMark gives `<p>foo\\nbar</p>`. Likewise `> a\\n>\\tb` gives `a\\n  b`. This follows the same convention as the expected output's `<p>  bar</p>`, so it may be consistent with the fix's intent, but it leaves leading spaces in paragraphs.\n\nI did not compare against pre-fix behavior, so I can't say which of these are regressions and which were already wrong.\n\nVERDICT: BROKEN — `> \\t\\tfoo`, `> \\t\\tfoo\\n> \\tbar`, `> > \\t\\tfoo`, `> \\t foo`, `1.\\t\\tfoo`"
+  },
+  "finished": true
+}

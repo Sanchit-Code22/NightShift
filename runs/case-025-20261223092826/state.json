@@ -1,0 +1,137 @@
+{
+  "runId": "case-025-20261223092826",
+  "caseId": "case-025",
+  "carriedMs": 56911,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-025-20261223092826",
+      "commit": "4d944e6bd55ee61a9f57d351a00ea0b47fa5e040",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed: the repro now passes (exit 0), and `npm run test:specs` and `npm run test:unit` pass. I didn't run lint, type checks or the full `npm test`.\n\n**Cause:** inside a blockquote, a line after an empty list item (such as `> -` followed by `foo`) was treated as lazy continuation of that list. In `Tokenizer.blockquote`, the non-`>` line was appended to the list and re-parsed, so `foo` ended up inside the blockquote. It also swallowed `qux` and `quux` into one paragraph. An empty list item has no paragraph, so lazy continuation shouldn't apply.\n\n**Fix:** in the `lastToken?.type === 'list'` branch of `src/Tokenizer.ts`, I added a check. If the last item's raw text is only a list marker (`-`, `*`, `+`, `1.` or `1)`), the blockquote stops there. The remaining lines are lexed normally, so `foo` becomes a paragraph and `> quux` its own blockquote.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0. The earlier repro run also passed, printing \"PASS: output is as expected\".\n\nI didn't run lint or the type check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-025-20261223081517",
+  "pass": 4,
+  "case": {
+    "id": "case-025",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> -\nfoo\n\n> 1.\nbar\n\n> > *\nbaz\n\n> -\nqux\n> quux\n",
+    "expectedOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>foo</p>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n</blockquote>\n<p>bar</p>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n</blockquote>\n<p>baz</p>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>qux</p>\n<blockquote>\n<p>quux</p>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>foo</p>\n</blockquote>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n<p>bar</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>baz</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>qux\nquux</p>\n</blockquote>\n"
+  },
+  "baseCommit": "0b8b3b33863822681a1cb5a365baec684c368230",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>foo</p>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n</blockquote>\\n<p>bar</p>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n</blockquote>\\n<p>baz</p>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>qux</p>\\n<blockquote>\\n<p>quux</p>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>foo</p>\\n</blockquote>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n<p>bar</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>baz</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>qux\\nquux</p>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 533f4f734c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "81592c3fddc4b9179295f2482be6663d39c6f2f6",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "699a969fe30855bce777364e9692df2279e8a65b",
+        "code": 1
+      },
+      {
+        "commit": "681373ccc058b5dc93c1f63291d755d7d714c2fa",
+        "code": 1
+      },
+      {
+        "commit": "533f4f734cf04f2e913a2815b16e1a0ed4f8b553",
+        "code": 1
+      },
+      {
+        "commit": "9d7b7287495d719e0a9c5d4def403a6d0284a20d",
+        "code": 125
+      },
+      {
+        "commit": "e43753b365369dc82321950c58d8e65c45738dea",
+        "code": 125
+      },
+      {
+        "commit": "63454d245761cee16302919f8daa35971a1f062f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "4d944e6bd55ee61a9f57d351a00ea0b47fa5e040",
+    "branch": "crew/case-025-20261223092826",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 39ea1149..088f56fb 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -323,6 +323,10 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         } else if (lastToken?.type === 'list') {\n           // include continuation in nested list\n           const oldToken = lastToken as Tokens.List;\n+          // an empty last item has no paragraph, so a following line cannot be lazy continuation\n+          if (/^(?:[*+-]|\\d{1,9}[.)])$/.test(oldToken.items.at(-1)!.raw.trim())) {\n+            break;\n+          }\n           const newText = oldToken.raw + '\\n' + lines.join('\\n');\n           const newToken = this.list(newText)!;\n           tokens[tokens.length - 1] = newToken;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I ran about 27 new variants, and none gave a wrong result for the bug's pattern. I did not test the same inputs against the unfixed code, so the one doubtful case below is not confirmed as unrelated to the fix.\n\nThe original input now gives exactly the expected output.\n\nEach of these now keeps `foo` outside the blockquote and the list:\n- Empty marker `-` in a blockquote with an unquoted line after it.\n- The same with `1.`, `1) `, `2.` (the list keeps `start=\"2\"`), `+`, and a trailing-space `- `.\n- A nested `> > -` followed by an unquoted `foo`.\n\nThese cases also behave correctly:\n- A real list item with a lazy continuation still merges: `> - a\\nfoo` gives `<li>afoo</li>`, and `> - a\\n> - b\\nlazy` gives `<li>blazy</li>`.\n- A quoted `> foo` after the empty item correctly becomes a paragraph inside the blockquote, after the list.\n- A quoted `foo` followed by an unquoted `bar` is treated as one paragraph, `foobar`.\n- A heading, `---`, a fenced code block, an HTML block, a table or a following `- foo` or `*` after the empty item ends the blockquote correctly.\n- An indented `foo` becomes a code block.\n- A blank quoted line followed by `foo` also behaves correctly.\n\nOne case looks doubtful, and it is a different construct. `> - a\\n>   -\\nfoo` gives `<blockquote><ul><li><h2>a</h2>foo</li></ul></blockquote>`. CommonMark would put `foo` outside the list, because it follows a heading and can't be a lazy continuation. It involves a setext heading inside a list item, not the empty-item bug, so it is most likely a quirk that was already there.\n\nMy probe script is `.crew/probe/a.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

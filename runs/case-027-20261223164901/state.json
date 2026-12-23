@@ -1,0 +1,138 @@
+{
+  "runId": "case-027-20261223164901",
+  "caseId": "case-027",
+  "carriedMs": 98186,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-027-20261223164901",
+      "commit": "1384d50e87dcab51917407b748ec32ffcdce8cf4",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The check still fails, but not because of my changes.\n\n- **What I did:** I fixed the bug in `src/rules.ts` and `src/Tokenizer.ts`. A lazy continuation line is no longer pulled into a list item when the item's last line opens an empty nested list, an empty blockquote or an indented code block.\n- **Checks:**\n  - `npm run build:esbuild` passes.\n  - `npm run test:specs` passes (1999 tests).\n  - `npm run test:unit` passes (243 tests).\n  - `.crew/repro.mjs` exits 0.\n  - `npx eslint src` is clean.\n- **What fails:** `npm run test:lint` exits 1 with one error. It is `Unexpected space before function parentheses` at line 27, col 8 of `.crew/repro.mjs`. That is the provided repro file, not a source file. I stashed my changes and re-ran lint, and it fails the same way, so the error was there before this turn.\n- **Why I left it:** The rules say not to change test files, and fixing a lint error in the repro file isn't part of the bug. The user would need to fix or exclude `.crew/repro.mjs` in the lint config for `npm run test:lint` to pass.\n\n`npm run test:lint` still fails, and my changes don't cause it. I didn't change anything this turn, so the state is the same as in my last report.\n\n- **Task:** The bug is fixed in `src/rules.ts` and `src/Tokenizer.ts`. `.crew/repro.mjs` exits 0. The spec tests (1999) and unit tests (243) pass, and `npx eslint src` is clean.\n- **Failure:** `npm run test:lint` reports one error: `Unexpected space before function parentheses` at line 27, col 8 of `.crew/repro.mjs`. That is the provided repro file. With my changes stashed, lint failed the same way, so the error was there before this turn.\n- **Why I left it:** The rules forbid changing test files, and the file isn't part of the bug. The fix is on your side: correct the spacing in `.crew/repro.mjs` or exclude `.crew/` in `eslint.config.js`. Either way `npm run test:lint` should then pass."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-027-20261223151721",
+  "pass": 8,
+  "case": {
+    "id": "case-027",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- -\nnot in the list\n\n1. - \nnot in the list\n\n- 1.\nnot in the list\n\n- > \nnot in the list\n\n- - # heading\nnot in the list\n\n- - ```\nnot in the list\n\n- - ***\nnot in the list\n\n- -     code\nnot in the list\n\n- - item\nin the nested item\n",
+    "expectedOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ol>\n<li><ul>\n<li></li>\n</ul>\n</li>\n</ol>\n<p>not in the list</p>\n<ul>\n<li><ol>\n<li></li>\n</ol>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><blockquote>\n</blockquote>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code></code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><hr>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li>item\nin the nested item</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>not in the list</p>\n</li>\n</ul>\n<ol>\n<li><ul>\n<li></li>\n</ul>\n<p>not in the list</p>\n</li>\n</ol>\n<ul>\n<li><ol>\n<li></li>\n</ol>\n<p>not in the list</p>\n</li>\n<li><blockquote>\n</blockquote>\n<p>not in the list</p>\n</li>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code></code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><hr>\n</li>\n</ul>\n</li>\n</ul>\n<p>not in the list</p>\n<ul>\n<li><ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not in the list</p>\n</li>\n<li><ul>\n<li>item\nin the nested item</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+  "reproOutput": "ckquote>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code></code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><hr>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li>item\\nin the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n</ol>\\n<ul>\\n<li><ol>\\n<li></li>\\n</ol>\\n<p>not in the list</p>\\n</li>\\n<li><blockquote>\\n</blockquote>\\n<p>not in the list</p>\\n</li>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code></code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><hr>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n<ul>\\n<li><ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not in the list</p>\\n</li>\\n<li><ul>\\n<li>item\\nin the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 163c06298c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "e4ab77f6e46d478cfed8697c308dddc60b9ddf99",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+        "code": 1
+      },
+      {
+        "commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+        "code": 1
+      },
+      {
+        "commit": "8e858a4f8e7f53ffeae7392a4c9f455e693aa737",
+        "code": 1
+      },
+      {
+        "commit": "163c06298c4a630586d8ddeb4c8f763c84382c19",
+        "code": 1
+      },
+      {
+        "commit": "2ff0547e878ee82cd05913fc40fb2471d4a7a61d",
+        "code": 125
+      },
+      {
+        "commit": "d0e97fb26e2f4a2ef6c273a63f22eac4b8e6869c",
+        "code": 125
+      },
+      {
+        "commit": "fa31e3dd6d2df52a873bbc71618499cfef5bde0e",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "1384d50e87dcab51917407b748ec32ffcdce8cf4",
+    "branch": "crew/case-027-20261223164901",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 6db8c9be..cdcddc0c 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -488,7 +488,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n                 // the item indent is. A nested list item or blockquote on it, as in `- # heading` or `> ---`, holds\n                 // a block that a lazy line cannot continue either, so check what follows those markers too.\n                 const lastBlockLine = line.replace(this.rules.other.nestedContainerMarkers, '');\n-                if (this.rules.block.fences.test(lastBlockLine) || this.rules.block.heading.test(lastBlockLine) || this.rules.block.hr.test(lastBlockLine)) {\n+                if ((lastBlockLine !== line && (!lastBlockLine.trim() || lastBlockLine.startsWith('    '))) || this.rules.block.fences.test(lastBlockLine) || this.rules.block.heading.test(lastBlockLine) || this.rules.block.hr.test(lastBlockLine)) {\n                   break;\n                 }\n               }\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 45e21992..f1bb28df 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -112,7 +112,7 @@ export const other = {\n   htmlBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:</?(?:${_tag})(?:[ \\\\t]+|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)`, 'i')),\n   blockquoteBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}>`)),\n   // list item and blockquote markers that open nested blocks at the start of a line, as in `- > # heading`\n-  nestedContainerMarkers: /^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)])[ \\t]+|>[ \\t]?))+/,\n+  nestedContainerMarkers: /^(?: {0,3}(?:(?:[*+-]|\\d{1,9}[.)])(?:[ \\t]|$)|>[ \\t]?))+/,\n };\n \n /**\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against about 40 new inputs, so I couldn't break it. I built with `npm run build:esbuild` and ran the probes in `.crew/probe/a.mjs` and `b.mjs`. I did not run the full test suite.\n\n- **Original input:** each of the nine cases gives the expected structure, with \"not in the list\" outside the list. I probed the nine as separate cases rather than as one document.\n- **Empty markers:** `- -`, `1. -`, `- 1.`, `- 1)`, `- >`, `- > >` and `- - -` all behave correctly. `- - -` gives an `<hr>`, which is right.\n- **Lazy continuation:** `- - a\\nlazy` and `- > a\\nlazy` still fold `lazy` into the paragraph. The same holds for `- > a\\n  > b\\nc`.\n- **Empty items:**\n  - `-\\nfoo`, `1.\\nfoo`, `- a\\n-\\nb`, `- -\\n- b` and `- a\\n  - b\\n  -\\nlazy` still end the list at the non-indented line.\n  - `- -\\n  foo` and `- - \\n\\n  x` keep the indented text in the outer item.\n  - `- >\\n  x` keeps `x` in the item after the empty blockquote.\n- **Setext:** `- foo\\n  -` still gives an h2, as CommonMark does.\n- **Not a list marker:** `- a\\n  1.\\nfoo` still treats `1.` as paragraph text.\n\nOne output looks wrong, but I think it was already wrong before this fix. `> -\\nfoo` and `> - \\nfoo` put `foo` as a paragraph inside the blockquote, after the empty list. CommonMark would put `foo` outside the blockquote. I didn't check this against the previous build because I'm not allowed to change files. The bug's inputs don't touch it.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

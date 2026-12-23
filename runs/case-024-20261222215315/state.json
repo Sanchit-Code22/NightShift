@@ -1,0 +1,134 @@
+{
+  "runId": "case-024-20261222215315",
+  "caseId": "case-024",
+  "carriedMs": 132742,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-024-20261222215315",
+      "commit": "971f48f556fe4161da78fdbdb96b667b8083365b",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "The setext-heading bug is fixed. The combined check still fails, but only at its last step, `npm run test:lint`, and the failure is not in code I changed.\n\n- **Build, specs and unit tests:** `npm run build:esbuild`, `npm run test:specs` and `npm run test:unit` all exit 0. The repro passes.\n- **Lint:** it reports one error, `@stylistic/space-before-function-paren` at `.crew/repro.mjs:27`. That file is the provided repro harness and has no changes in git. You said not to change test files, so I left it. Running `npx eslint src` on its own exits 0.\n- **What I changed:** only `src/rules.ts`, as described in my earlier summary.\n\nTo get `npm run test:lint` to pass, someone needs to fix the spacing at `.crew/repro.mjs:27`, or exclude `.crew` from linting. I didn't do either.\n\nThe combined check still fails at `npm run test:lint`, and I haven't changed anything since the last run.\n\n- **Passing:** `npm run build:esbuild`, `npm run test:specs` (2015 pass) and `npm run test:unit` (243 pass) all exit 0. The repro `node .crew/repro.mjs` exits 0.\n- **Failing:** lint reports one error, `@stylistic/space-before-function-paren` at `.crew/repro.mjs:27`. `npx eslint src` exits 0, and my only change is in `src/rules.ts`.\n- **Why I left it:** `.crew/repro.mjs` is the provided repro harness and has no changes in git. The task rules forbid changing test files, so I did not edit it.\n\nTo get the full chain green, someone needs to fix the spacing at `.crew/repro.mjs:27` or exclude `.crew` from ESLint. I'm not making either change.\n\n**The fix:** setext heading rules in `src/rules.ts` now treat only real HTML block starts (types 1–6) as interrupting a heading. `<http://example.com>`, `<user@example.com>` and `<span>` followed by `===` or `---` now become headings, while `foo\\n<div>\\n===` stays a paragraph followed by an HTML block."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-024",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<http://example.com>\n===\n\n<user@example.com>\n---\n\nfoo\n<span>\n===\n\nfoo\n<div>\n===\n",
+    "expectedOutput": "<h1><a href=\"http://example.com\">http://example.com</a></h1>\n<h2><a href=\"mailto:user@example.com\">user@example.com</a></h2>\n<h1>foo\n<span></h1>\n<p>foo</p>\n<div>\n===\n",
+    "actualOutput": "<p><a href=\"http://example.com\">http://example.com</a>\n===</p>\n<p><a href=\"mailto:user@example.com\">user@example.com</a></p>\n<hr>\n<p>foo\n<span>\n===</p>\n<p>foo</p>\n<div>\n===\n"
+  },
+  "baseCommit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h1><a href=\\\"http://example.com\\\">http://example.com</a></h1>\\n<h2><a href=\\\"mailto:user@example.com\\\">user@example.com</a></h2>\\n<h1>foo\\n<span></h1>\\n<p>foo</p>\\n<div>\\n===\\n\"\nactual:   \"<p><a href=\\\"http://example.com\\\">http://example.com</a>\\n===</p>\\n<p><a href=\\\"mailto:user@example.com\\\">user@example.com</a></p>\\n<hr>\\n<p>foo\\n<span>\\n===</p>\\n<p>foo</p>\\n<div>\\n===\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 6b585065fc; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "0b8b3b33863822681a1cb5a365baec684c368230",
+        "code": 1
+      },
+      {
+        "commit": "81592c3fddc4b9179295f2482be6663d39c6f2f6",
+        "code": 1
+      },
+      {
+        "commit": "ac2256e1130957341831a8308f73720ede7e6095",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "9552b6bbca7f587f96b7249c5833358a17a18e2b",
+        "code": 1
+      },
+      {
+        "commit": "6b585065fc501a78af47be7666d8d42f188a6d48",
+        "code": 1
+      },
+      {
+        "commit": "0309c2f6f00324c18563d1e503107e56517c05a9",
+        "code": 125
+      },
+      {
+        "commit": "60c3b7f8cc9b48e253e0c88c67b293deb61ccb9f",
+        "code": 125
+      },
+      {
+        "commit": "ec38dd1d0b2920bd01ee1d5ee5e89b98acabaa96",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "971f48f556fe4161da78fdbdb96b667b8083365b",
+    "branch": "crew/case-024-20261222215315",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 8fe88ca5..64cf4c7d 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -129,6 +129,13 @@ const bullet = / {0,3}(?:[*+-]|\\d{1,9}[.)])/;\n // The underline may end with spaces or tabs (CommonMark §4.3). Internal\n // spaces or tabs still fail to match, and more than three spaces of indent\n // still do not.\n+const _tag = 'address|article|aside|base|basefont|blockquote|body|caption'\n+  + '|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption'\n+  + '|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe'\n+  + '|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option'\n+  + '|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title'\n+  + '|tr|track|ul';\n+const _htmlInterrupt = ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)';\n const lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\\n(?!\\s*?\\n|bull |fences|blockquote|heading|hr|html|table))+?)\\n {0,3}(=+|-+)[ \\t]*(?:\\n+|$)/;\n const lheading = edit(lheadingCore)\n   .replace(/bull/g, bullet) // lists can interrupt\n@@ -137,7 +144,8 @@ const lheading = edit(lheadingCore)\n   .replace(/blockquote/g, / {0,3}>/) // blockquote can interrupt\n   .replace(/heading/g, / {0,3}#{1,6}(?:\\s|$)/) // ATX heading can interrupt\n   .replace(/hr/g, / {0,3}(?:(?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/) // thematic break can interrupt\n-  .replace(/html/g, / {0,3}<[^\\n>]+>\\n/) // block html can interrupt\n+  .replace(/html/g, _htmlInterrupt) // block html (types 1-6) can interrupt\n+  .replace(/tag/g, _tag)\n   .replace(/\\|table/g, '') // table not in commonmark\n   .getRegex();\n const lheadingGfm = edit(lheadingCore)\n@@ -147,8 +155,9 @@ const lheadingGfm = edit(lheadingCore)\n   .replace(/blockquote/g, / {0,3}>/) // blockquote can interrupt\n   .replace(/heading/g, / {0,3}#{1,6}(?:\\s|$)/) // ATX heading can interrupt\n   .replace(/hr/g, / {0,3}(?:(?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/) // thematic break can interrupt\n-  .replace(/html/g, / {0,3}<[^\\n>]+>\\n/) // block html can interrupt\n   .replace(/table/g, / {0,3}\\|?(?:[:\\- ]*\\|)+[\\:\\- ]*\\n/) // table can interrupt\n+  .replace(/html/g, _htmlInterrupt) // block html (types 1-6) can interrupt\n+  .replace(/tag/g, _tag)\n   .getRegex();\n const _paragraph = /^([^\\n]+(?:\\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \\t]+\\n)[^\\n]+)*)/;\n const blockText = /^[^\\n]+/;\n@@ -165,12 +174,6 @@ const list = edit(/^(bull)([ \\t][^\\n]*?)?(?:\\n|$)/)\n   .replace(/bull/g, bullet)\n   .getRegex();\n \n-const _tag = 'address|article|aside|base|basefont|blockquote|body|caption'\n-  + '|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption'\n-  + '|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe'\n-  + '|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option'\n-  + '|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title'\n-  + '|tr|track|ul';\n const _comment = /<!--(?:-?>|[\\s\\S]*?(?:-->|$))/;\n const html = edit(\n   '^ {0,3}(?:' // optional indentation\n@@ -293,13 +296,13 @@ const blockPedantic: Record<BlockKeys, RegExp> = {\n   paragraph: edit(_paragraph)\n     .replace('hr', hr)\n     .replace('heading', ' *#{1,6} *[^\\n]')\n-    .replace('lheading', lheading)\n     .replace('|table', '')\n     .replace('blockquote', ' {0,3}>')\n     .replace('|fences', '')\n     .replace('|list', '')\n     .replace('|html', '')\n     .replace('|tag', '')\n+    .replace('lheading', lheading)\n     .getRegex(),\n };\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now gives the expected output, and the other inputs I tried look right.\n\nI built with `npm run build:esbuild`, which exited 0. The sandbox logged one refused Launch Services lookup, which had no effect on the build. I ran two probe scripts, `.crew/probe/a.mjs` and `.crew/probe/b.mjs`, and changed no other files.\n\n- **Reported input:** the output matches the expected HTML. The autolinks become `<h1>` and `<h2>` headings, `foo\\n<span>\\n===` becomes `<h1>`, and `foo\\n<div>\\n===` stays `<p>foo</p>` followed by the `<div>` block.\n- **HTML blocks that must still interrupt a paragraph:** `foo` followed by `<div>`, `<p>`, `</div>`, `<pre>`, `<script>`, `<!-- -->`, `<?php`, `<![CDATA[` or `<!DOCTYPE>`, then `---` or `===`, still gives a paragraph plus an HTML block or `<hr>`. These are the cases that behaved correctly before the fix.\n- **Inline-style tags:** `<span>`, `<a href=x>`, `<custom-el>` and `<span> x` after a text line become setext headings, including inside blockquotes and list items.\n- **Tag at the start of a block:** `<span>\\n===` and `<br>\\n---` stay as HTML blocks. This is correct under CommonMark, where a lone complete tag starts a block.\n- **Other options:** I ran the same cases with `pedantic: true` and `gfm: false`. The pedantic output differs, as expected, since pedantic mode doesn't follow CommonMark. I saw nothing that looked like a regression.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

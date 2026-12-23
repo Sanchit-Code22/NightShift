@@ -1,0 +1,134 @@
+{
+  "runId": "case-018-20261222214605",
+  "caseId": "case-018",
+  "carriedMs": 99143,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-018-20261222214605",
+      "commit": "ea6072db62964857b391bf77ece1a587c8f4b94e",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "`npm run test:lint` still fails, but not because of my change. It fails the same way with my change stashed.\n\nThe one error is in `.crew/repro.mjs` at 27:8, `@stylistic/space-before-function-paren`. That file is the task's own repro script, and I was told not to change test files. I left it alone.\n\nMy change to `src/Lexer.ts` adds no lint errors, and my last run still shows the following:\n- The repro exits 0.\n- `npm run test:specs` and `npm run test:unit` pass (2031 tests, 0 failures).\n- `tsc --noEmit` is clean.\n\nI stashed and restored my change for the lint comparison. `git status` afterwards shows only `src/Lexer.ts` modified, so the working tree is as before."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-018",
+    "project": "marked",
+    "version": "18.2.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Run this\n      after wrapping\n\n      npm install\n\n- a\n      b\n\n      c\n\n  d\n",
+    "expectedOutput": "<ul>\n<li><p>Run this\nafter wrapping</p>\n<pre><code>npm install\n</code></pre>\n</li>\n<li><p>a\nb</p>\n<pre><code>c\n</code></pre>\n<p>d</p>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Run this\nafter wrapping\n\nnpm install\n</p>\n</li>\n<li><p>a\nb\n\nc</p>\n<p>d</p>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p>Run this\\nafter wrapping</p>\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n<li><p>a\\nb</p>\\n<pre><code>c\\n</code></pre>\\n<p>d</p>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Run this\\nafter wrapping\\n\\nnpm install\\n</p>\\n</li>\\n<li><p>a\\nb\\n\\nc</p>\\n<p>d</p>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is bced6159d3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "73d5116de4e183be2fc59ca45f567da0bfca41a3",
+        "code": 1
+      },
+      {
+        "commit": "b4eeb40b5473b932f518d99bf890ee7609d98eea",
+        "code": 1
+      },
+      {
+        "commit": "0287341c94befe6bbb74da2d4561f5adfddd72ac",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "bced6159d37753a6cff2b2d31d34a08d46e6c999",
+        "code": 1
+      },
+      {
+        "commit": "dfcbc604e6dd98d790c4e6a59762ee56c0ab647c",
+        "code": 125
+      },
+      {
+        "commit": "ea01b9ff17a6eb3657570d6d390cdc59a146523a",
+        "code": 125
+      },
+      {
+        "commit": "65febe408e54b496e952084a30d5e25d56af63c4",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "ea6072db62964857b391bf77ece1a587c8f4b94e",
+    "branch": "crew/case-018-20261222214605",
+    "changedFiles": [
+      "src/Lexer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 07c55eff..33b3edec 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -172,8 +172,17 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n \n       // code\n       if (token = this.tokenizer.code(src)) {\n+        let lastToken = tokens.at(-1);\n+        if ((lastToken?.type === 'paragraph' || lastToken?.type === 'text') && !this.options.pedantic) {\n+          // Only the lines before a blank line continue the paragraph;\n+          // what follows the blank line is a new block, possibly code.\n+          const blank = /\\n[ \\t]*\\n/.exec(token.raw);\n+          if (blank) {\n+            token = { ...token, raw: token.raw.slice(0, blank.index), text: token.raw.slice(0, blank.index).replace(this.tokenizer.rules.other.codeRemoveIndent, '') } as Tokens.Code;\n+          }\n+        }\n         src = src.substring(token.raw.length);\n-        const lastToken = tokens.at(-1);\n+        lastToken = tokens.at(-1);\n         // An indented code block cannot interrupt a paragraph.\n         if (lastToken?.type === 'paragraph' || lastToken?.type === 'text') {\n           lastToken.raw += (lastToken.raw.endsWith('\\n') ? '' : '\\n') + token.raw;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. None of the new inputs gave a wrong result. I ran about 24 inputs from `.crew/probe/a.mjs` and `.crew/probe/b.mjs` with `{silent:true}`, and some also with `pedantic`. The fix is the `src/Lexer.ts` change in commit `ea6072db`.\n\n- **Original input:** it now gives the expected output exactly.\n- **Related list items:**\n  - Items with an indented code block after a blank line come out as paragraph plus `<pre><code>`. This includes ordered lists, nested lists, several code lines separated by blank lines, a following `- d` item and a blockquote container.\n  - A paragraph, a code block and then a paragraph \"d\" come out in the right order.\n  - Plain `- a\\n  b\\n\\n  c` and lazy continuation still give two paragraphs.\n  - Blank lines containing spaces or a tab still split the paragraph from the code.\n- **Top level:**\n  - `a\\n    b\\n\\n    c` gives a paragraph then code, as in CommonMark.\n  - `a\\n\\n    c` still gives code, as before.\n  - Multiple blank lines inside the code are preserved.\n- **Pedantic:** the lexer change is skipped when `pedantic` is set, so those outputs are unchanged.\n\nTwo outputs look odd but are probably unchanged. Neither is a wrong tag or wrong text.\n- **Leading spaces kept:** `<p>a\\n    b</p>` and `<p>a\\n  b</p>` keep the leading spaces on continuation lines. Your HTML comparison most likely ignores these.\n- **Tab continuation:** `- a\\n\\tb\\n\\n\\tc` gives paragraph `c` with two leading spaces, not code. That matches CommonMark.\n\nI did not run the repo's spec or unit test suites, and I did not compare against the pre-fix build.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

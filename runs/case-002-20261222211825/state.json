@@ -1,0 +1,139 @@
+{
+  "runId": "case-002-20261222211825",
+  "caseId": "case-002",
+  "carriedMs": 60786,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-002-20261222211825",
+      "commit": "4f0cf1f7d36ab1585c32e3375451f781c18d3a02",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Intraword `_` emphasis was being applied after combining marks and invisible format characters. For example, `كَتَبَ_قطة_` got `<em>` because the character before the `_` was a diacritic. The repro now prints PASS and exits 0. The spec tests and all 2233 unit tests pass.\n\n**Cause:** `emStrong` returns early for an `_` opener when the previous character matches `other.unicodeAlphaNumeric` (`/[\\p{L}\\p{N}]/u`). The characters in your input are not letters or numbers:\n- the Arabic diacritic is a combining mark (`\\p{M}`);\n- U+200F (right-to-left mark) and U+200D (zero-width joiner) are format characters (`\\p{Cf}`);\n- the combining accent in `x́` is also `\\p{M}`.\n\nSo the check didn't fire and `_` was treated as a valid opener.\n\n**Fix:** in `src/rules.ts`, I changed the regex to `/[\\p{L}\\p{N}\\p{M}\\p{Cf}]/u`. Marks and format characters now count as part of the word, so no emphasis starts after them.\n\nThis also means `_` won't open emphasis after any other `\\p{Cf}` character, such as a soft hyphen. I didn't run the lint or type checks.\n\nI re-ran `npm run build:esbuild && npm run test:specs && npm run test:unit` as one command, and it exited 0. The spec and unit suites pass with the fix in `src/rules.ts`, and the earlier repro run (`node .crew/repro.mjs`) already printed PASS and exited 0."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-002",
+    "project": "marked",
+    "version": "18.4.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "gfm": true,
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "كَتَبَ_قطة_\n\na‏_b_\n\na‍_b_\n\nx́_y_\n\nكتب _قطة_\n\n(_قطة_)\n",
+    "expectedOutput": "<p>كَتَبَ_قطة_</p>\n<p>a‏_b_</p>\n<p>a‍_b_</p>\n<p>x́_y_</p>\n<p>كتب <em>قطة</em></p>\n<p>(<em>قطة</em>)</p>\n",
+    "actualOutput": "<p>كَتَبَ<em>قطة</em></p>\n<p>a‏<em>b</em></p>\n<p>a‍<em>b</em></p>\n<p>x́<em>y</em></p>\n<p>كتب <em>قطة</em></p>\n<p>(<em>قطة</em>)</p>\n"
+  },
+  "baseCommit": "0b4480e45ad790db7a7be84d9361a58162efadf9",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>كَتَبَ_قطة_</p>\\n<p>a‏_b_</p>\\n<p>a‍_b_</p>\\n<p>x́_y_</p>\\n<p>كتب <em>قطة</em></p>\\n<p>(<em>قطة</em>)</p>\\n\"\nactual:   \"<p>كَتَبَ<em>قطة</em></p>\\n<p>a‏<em>b</em></p>\\n<p>a‍<em>b</em></p>\\n<p>x́<em>y</em></p>\\n<p>كتب <em>قطة</em></p>\\n<p>(<em>قطة</em>)</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 9d7f8647ef; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "7d695d0faed13c37babd4b5933c0e87a3b43ff3a",
+        "code": 1
+      },
+      {
+        "commit": "b2df4fe2d35b61c0ef0ef90f54f9f80b83b676cf",
+        "code": 1
+      },
+      {
+        "commit": "26199fe769c96a33b4c0fc4c9a490b87a7c20220",
+        "code": 1
+      },
+      {
+        "commit": "36d2941f6af1cb0dfeddd16b9397ff98055e103d",
+        "code": 1
+      },
+      {
+        "commit": "563fc3a53e0268f2a750a566f6288339c7b63977",
+        "code": 1
+      },
+      {
+        "commit": "476771d6758cb9dadb57337e87565e104cabd6c7",
+        "code": 1
+      },
+      {
+        "commit": "507b647b0c2ce4d574c1c57878a9e705f2d1907e",
+        "code": 1
+      },
+      {
+        "commit": "a6cf9daec8d002407c0f6715dd4e258990fd044d",
+        "code": 1
+      },
+      {
+        "commit": "c1e6ca1b7f06a61f94f27bef606b4f0a5f7a240b",
+        "code": 1
+      },
+      {
+        "commit": "9d7f8647ef4191545ee4511c5003807821ac620b",
+        "code": 1
+      },
+      {
+        "commit": "0743d4adb48f7ccf410912d4c211545772882479",
+        "code": 125
+      },
+      {
+        "commit": "226bbe70b70dc325232be5606b152a62a3f09487",
+        "code": 125
+      },
+      {
+        "commit": "3c0baff53ab238f267d2540b3b9954ef40686186",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "4f0cf1f7d36ab1585c32e3375451f781c18d3a02",
+    "branch": "crew/case-002-20261222211825",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 6ff4606c..16829144 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -96,7 +96,7 @@ export const other = {\n   startAngleBracket: /^</,\n   endAngleBracket: />$/,\n   pedanticHrefTitle: /^([^'\"]*[^\\s])\\s+(['\"])(.*)\\2/,\n-  unicodeAlphaNumeric: /[\\p{L}\\p{N}]/u,\n+  unicodeAlphaNumeric: /[\\p{L}\\p{N}\\p{M}\\p{Cf}]/u,\n   numericCharacterReference: /&#(?:(\\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,\n   numericCharacterReferenceOrAmpersand: /&#(?:(\\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\\w+);)/g,\n   escapeTest: /[&<>\"']/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I couldn't break it.\n\nI built it with `npm run build:esbuild`. Then I ran your six inputs plus about 20 new ones through `.crew/probe/a.mjs`. I compared the output against the build from before the fix (`HEAD~1`).\n\n- **Your inputs:** all six give the expected output. The Arabic with diacritics, RLM, ZWJ and the combining accent keep a literal `_`. `كتب _قطة_` and `(_قطة_)` still give `<em>`.\n- **Inputs that used to work:** these are unchanged: `_a_`, `a_b_c`, `foo-_b_`, `«_b_»`, `😀_b_`, `*a*_b_`, `x́*y*` and `a ‏ _b_` (RLM then space). The same goes for `a_b_` with an accented letter, and for the closing side, `_a_‏` and `a_‏b_`.\n- **Behaviour that changed:** a mark or format character directly before `_` now blocks emphasis. That covers ZWSP, LRM, soft hyphen, word joiner and BOM, alone or after a letter. Before the fix these gave `<em>`. This follows from the change to `unicodeAlphaNumeric`, and I judged it consistent with the same fix. It is also the same treatment the fix gives your RLM and ZWJ cases.\n\nI only wrote scripts under `.crew/probe/`. The rebuild rewrote the git-ignored `lib/` bundles, and `git status` is clean.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

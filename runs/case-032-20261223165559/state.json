@@ -1,0 +1,137 @@
+{
+  "runId": "case-032-20261223165559",
+  "caseId": "case-032",
+  "carriedMs": 65518,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-032-20261223165559",
+      "commit": "d1454bf86a3cf0fa70ab64a62fdad8d829e24262",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` now prints PASS, the spec suite passes (1987 of 1987) and the unit tests pass (242 of 242). I did not run lint, the type checks or `test:recheck`.\n\n**Cause:** The `html` part of `blockSkip` in `src/rules.ts` was `<(?! )[^<>]*?>`. It masked anything that looked like `<...>`, so `<*name*>` counted as an HTML tag and its `*` could not open emphasis. It also stopped at the first `>`, so `<b title=\">*\">` was cut short.\n\n**Fix:** I replaced that part of `blockSkip` with a pattern for real inline HTML, built from the same grammar as the inline `tag` rule:\n- Comments, closing tags, open tags with proper attribute and quote handling, processing instructions, declarations and CDATA.\n- Autolinks of the `<scheme:...>` and `<email@host>` forms. They have to be included because `blockSkip` masks the text before the autolink tokenizer runs, so `<http://x.y/*z>` still needs masking.\n\nI did not hand-write a regex-backtracking check for the new pattern. `npm run test:recheck` would cover that."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-032-20261223152359",
+  "pass": 8,
+  "case": {
+    "id": "case-032",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "Replace <*name*> with your name.\n\nPick <_one_> or <**two**>.\n\n*foo <bar* baz>\n\n*a <b x=\"*\">*\n\n*a <b title=\">*\">*\n\n*a <http://x.y/*z>*\n\n*a <!-- * -->*\n",
+    "expectedOutput": "<p>Replace &lt;<em>name</em>&gt; with your name.</p>\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\n<p><em>foo &lt;bar</em> baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a <b title=\">*\"></em></p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n",
+    "actualOutput": "<p>Replace &lt;*name*&gt; with your name.</p>\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\n<p>*foo &lt;bar* baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n"
+  },
+  "baseCommit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>Replace &lt;<em>name</em>&gt; with your name.</p>\\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\\n<p><em>foo &lt;bar</em> baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a <b title=\\\">*\\\"></em></p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"\nactual:   \"<p>Replace &lt;*name*&gt; with your name.</p>\\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\\n<p>*foo &lt;bar* baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4c6595129b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "d899c2e5f7ed80cf754fe923034ec87af113288e",
+        "code": 1
+      },
+      {
+        "commit": "4c6595129bd7d1de8af1d719ae104843ab139379",
+        "code": 1
+      },
+      {
+        "commit": "60626572f1e16d256317b40f9472faa6b5a02352",
+        "code": 125
+      },
+      {
+        "commit": "a1f33a7dfbc491e845530ba9059cd150eb1a38db",
+        "code": 125
+      },
+      {
+        "commit": "6a9c4c3d453786b5911872400ab0f68657d02ebd",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "d1454bf86a3cf0fa70ab64a62fdad8d829e24262",
+    "branch": "crew/case-032-20261223165559",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 77c160c0..d153be94 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -333,7 +333,7 @@ const blockSkip = edit(/link|precode-code|html/, 'g')\n   .replace('link', /\\[(?:[^\\[\\]`]|(?<a>`+)[^`]+\\k<a>(?!`))*?\\]\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)]|\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)])*\\))*\\)/)\n   .replace('precode-', supportsLookbehind ? '(?<!`)()' : '(^^|[^`])')\n   .replace('code', /(?<b>`+)[^`]+\\k<b>(?!`)/)\n-  .replace('html', /<(?! )[^<>]*?>/)\n+  .replace('html', /<(?:!--(?:-?>|[\\s\\S]*?-->)|\\/[a-zA-Z][a-zA-Z0-9-]*\\s*>|[a-zA-Z][a-zA-Z0-9-]*(?:\\s+[a-zA-Z:_][\\w.:-]*(?:\\s*=\\s*\"[^\"]*\"|\\s*=\\s*'[^']*'|\\s*=\\s*[^\\s\"'=<>`]+)?)*?\\s*\\/?>|\\?[\\s\\S]*?\\?>|![a-zA-Z]+\\s[\\s\\S]*?>|!\\[CDATA\\[[\\s\\S]*?\\]\\]>|[a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\\s<>]*>|[a-zA-Z0-9.!#$%&'*+\\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+>)/)\n   .getRegex();\n \n const emStrongLDelimCore = /^(?:\\*+(?:((?!\\*)punct)|([^\\s*]))?)|^_+(?:((?!_)punct)|([^\\s_]))?/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I rebuilt with `npm run build:esbuild` and ran about 38 new inputs under three option sets: `{silent:true}`, `{silent:true, gfm:false}` and `{silent:true, pedantic:true}`.\n\n- **Reported input:** all seven cases now match the expected output.\n- **Emphasis inside a non-tag `<…>`:** `<*a*>`, `<_a_>`, `<<*a*>>`, `<*a*`, `<*a* >`, `1 < *a* > 2` and `[<*a*>](u)` all give `&lt;<em>a</em>&gt;`.\n- **Real tags that contain `*`, `_` or `>` in attributes:** `<b x=\"*\">`, `<b title=\">*\">`, `<b title='>'>` and a newline-separated attribute all stay raw HTML inside the emphasis.\n- **Other inline HTML:** `<?php * ?>`, `<![CDATA[ * ]]>`, `<br/>`, `<http://x.y/*z>` and `<!-- * -->` render correctly, and `*a <b>* c` and `**a <b x='*'> b**` still work.\n- **Cases that used to work:** code spans, `<div>*a*</div>`, `<a>*x*</a>` and `*a* <b>*c*` are unchanged.\n- **Malformed tags:** `*a <b\\n*>` stays text, because `<b` followed by `*>` isn't a valid tag. `*a <b x=y*> c` stays raw HTML with no emphasis, because `x=y*` is a valid unquoted attribute value. Both are consistent with CommonMark.\n- **Existing tests:** `npm run test:specs` and `npm run test:unit` pass, with 1987 unit tests passing and 0 failing. The sandbox logged one Launch Services refusal during the run, which doesn't match any failed test. I did not run lint, types or the other test scripts.\n\nThe probe script is `.crew/probe/a.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -1,0 +1,134 @@
+{
+  "runId": "case-025-20261222215528",
+  "caseId": "case-025",
+  "carriedMs": 52845,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-025-20261222215528",
+      "commit": "3eeb3dfb03b235bd320ecb325629a4ae4e0b0c51",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro passes, and the spec suite (2013 tests) passes with no failures. I didn't see the unit-test summary, and I haven't run the full `npm test` or the lint and type checks.\n\n**Cause:** The `blockquote` rule in `src/rules.ts` treated a line like `> -` or `> 1.` (an empty list marker) as the start of a paragraph. That paragraph then lazily swallowed the following unquoted line (`foo`, `bar`, `baz`, `qux`) into the blockquote.\n\n**Fix:** In that same regex, a line whose content is only a bare list marker (`*`, `+`, `-`, or a number followed by `.` or `)`) now counts as blank for paragraph-start purposes. The marker line is consumed as an ordinary quoted line, so the lazy continuation no longer applies. The change is one line in `src/rules.ts`.\n\nThe fix is verified. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0. That covers the build, the spec tests and the unit tests.\n\nI haven't run lint, the type checks or the full `npm test`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-025",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> -\nfoo\n\n> 1.\nbar\n\n> > *\nbaz\n\n> -\nqux\n> quux\n",
+    "expectedOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>foo</p>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n</blockquote>\n<p>bar</p>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n</blockquote>\n<p>baz</p>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\n<p>qux</p>\n<blockquote>\n<p>quux</p>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>foo</p>\n</blockquote>\n<blockquote>\n<ol>\n<li></li>\n</ol>\n<p>bar</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>baz</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li></li>\n</ul>\n<p>qux\nquux</p>\n</blockquote>\n"
+  },
+  "baseCommit": "0b8b3b33863822681a1cb5a365baec684c368230",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>foo</p>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n</blockquote>\\n<p>bar</p>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n</blockquote>\\n<p>baz</p>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\n<p>qux</p>\\n<blockquote>\\n<p>quux</p>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>foo</p>\\n</blockquote>\\n<blockquote>\\n<ol>\\n<li></li>\\n</ol>\\n<p>bar</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>baz</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n<p>qux\\nquux</p>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 533f4f734c; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "81592c3fddc4b9179295f2482be6663d39c6f2f6",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "699a969fe30855bce777364e9692df2279e8a65b",
+        "code": 1
+      },
+      {
+        "commit": "681373ccc058b5dc93c1f63291d755d7d714c2fa",
+        "code": 1
+      },
+      {
+        "commit": "533f4f734cf04f2e913a2815b16e1a0ed4f8b553",
+        "code": 1
+      },
+      {
+        "commit": "9d7b7287495d719e0a9c5d4def403a6d0284a20d",
+        "code": 125
+      },
+      {
+        "commit": "e43753b365369dc82321950c58d8e65c45738dea",
+        "code": 125
+      },
+      {
+        "commit": "63454d245761cee16302919f8daa35971a1f062f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3eeb3dfb03b235bd320ecb325629a4ae4e0b0c51",
+    "branch": "crew/case-025-20261222215528",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 8fe88ca5..af81d6c9 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -209,7 +209,7 @@ const blockquoteParagraph = createParagraph(/ {0,3}(?:[*+-]|\\d{1,9}[.)])(?:[ \\t]\n \n // a line with only whitespace after the marker is blank, so it must not start a\n // paragraph that lazily continues onto the next line\n-const blockquote = edit(/^( {0,3}> ?(?:(?![ \\t]*(?:\\n|$))(paragraph)|[^\\n]*)(?:\\n|$))+/)\n+const blockquote = edit(/^( {0,3}> ?(?:(?![ \\t]*(?:(?:[*+-]|\\d{1,9}[.)])[ \\t]*)?(?:\\n|$))(paragraph)|[^\\n]*)(?:\\n|$))+/)\n   .replace('paragraph', blockquoteParagraph)\n   .getRegex();\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 24 inputs through `new Marked({silent:true}).parse` with a script in `.crew/probe/`.\n\n- **Reported input:** the output now matches the expected HTML. The empty list item sits in its own blockquote, `foo`, `bar`, `baz` and `qux` are paragraphs outside it, and `> quux` is a separate blockquote.\n- **Variants that behave correctly:**\n  - `> 2.` gives `<ol start=\"2\">`.\n  - `> - a\\n> -\\nfoo` and `> 1.\\n> 2.\\nfoo` keep both empty items and put `foo` outside.\n  - `> > -\\nfoo` closes both blockquotes before `foo`.\n  - `> -\\n> foo` keeps `foo` as a paragraph inside the blockquote.\n  - `> -\\n>   foo` gives `<li>foo</li>`.\n  - An empty item followed by a blank line, a heading, `---`, a fenced block, `<div>`, indented code, or `- b` or `1. x` outside the quote all close the blockquote correctly.\n- **Cases that used to work and still do:**\n  - `> - a\\nfoo` still treats `foo` as a lazy continuation of the item.\n  - `> - a\\n> - b\\nlazy` also still treats `lazy` as a lazy continuation.\n  - Unquoted `-\\nfoo` and `- a\\n-\\nfoo` behave as before.\n  - `> - a\\n>   -` still produces a setext heading, which CommonMark also does.\n- **One oddity:** `> -\\n  foo` outputs `<p>  foo</p>`. The paragraph correctly sits outside the blockquote, but it keeps its leading spaces. I couldn't check whether the old build did the same, because the stash/rebuild comparison had nothing to stash and so compared the same build twice. I don't think the HTML comparison would flag it.\n\nMy builds rewrote the git-ignored `lib/` files, and I changed nothing else outside `.crew/probe/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

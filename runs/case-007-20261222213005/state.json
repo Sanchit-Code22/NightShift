@@ -1,0 +1,134 @@
+{
+  "runId": "case-007-20261222213005",
+  "caseId": "case-007",
+  "carriedMs": 47605,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-007-20261222213005",
+      "commit": "ccd9c955abcb397859946bc6ec6da8ed819837d1",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes (`node .crew/repro.mjs` exits 0). `npm run test:specs` and `npm run test:unit` both exit 0; the unit run reported 2067 passing and 0 failing. I didn't run lint, the type check or the other `npm test` steps.\n\n**Cause:** A backtick fence line can't have a backtick in its info string, so ``` ` `` isn't a fence opener. `src/rules.ts` already applied that rule in the main fence, paragraph and table patterns. Two other patterns didn't:\n- **Setext heading rule:** the fence pattern that decides whether a line can interrupt a setext heading (`lheading`, `lheadingGfm`) accepted any ``` line.\n- **List-item scan:** `fencesBeginRegex` is used by the list tokenizer when scanning item lines. It also accepted any ``` line.\n\nSo ``` ` `` followed by `===` wasn't treated as a heading, and ``` ` `` ended list items early.\n\n**Fix:** In `src/rules.ts`, I changed those three patterns to match ``` only when the rest of the line has no backtick. This is the same lookahead the other fence patterns use."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-007",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "``` `\n===\n\nfoo\n```a`b\n---\n\n- foo\n``` `\n\nparagraph\n\n* bar\n  ``` `\n  ---\n\nparagraph\n\n+ baz\n``` `\nqux\n",
+    "expectedOutput": "<h1>``` `</h1>\n<h2>foo\n```a`b</h2>\n<ul>\n<li>foo\n``` `</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><h2>bar\n``` `</h2>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li>baz\n``` `\nqux</li>\n</ul>\n",
+    "actualOutput": "<p>``` `\n===</p>\n<p>foo\n```a`b</p>\n<hr>\n<ul>\n<li>foo</li>\n</ul>\n<p>``` `</p>\n<p>paragraph</p>\n<ul>\n<li>bar\n``` `<hr>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li>baz</li>\n</ul>\n<p>``` `\nqux</p>\n"
+  },
+  "baseCommit": "b1e75d66b39f4800623e70a47dd33e0444d70b1a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h1>``` `</h1>\\n<h2>foo\\n```a`b</h2>\\n<ul>\\n<li>foo\\n``` `</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><h2>bar\\n``` `</h2>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li>baz\\n``` `\\nqux</li>\\n</ul>\\n\"\nactual:   \"<p>``` `\\n===</p>\\n<p>foo\\n```a`b</p>\\n<hr>\\n<ul>\\n<li>foo</li>\\n</ul>\\n<p>``` `</p>\\n<p>paragraph</p>\\n<ul>\\n<li>bar\\n``` `<hr>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li>baz</li>\\n</ul>\\n<p>``` `\\nqux</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e6b37f2477; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "4a8402d751fcf1220761709dd56b0c7c683e4bca",
+        "code": 1
+      },
+      {
+        "commit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+        "code": 1
+      },
+      {
+        "commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+        "code": 1
+      },
+      {
+        "commit": "dd9fbbe8e4e0b839f3bf0b534660fbfafe3bc320",
+        "code": 1
+      },
+      {
+        "commit": "f5ffd221ba5fc7f077d867ac2fc3f7a06855da94",
+        "code": 1
+      },
+      {
+        "commit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "7f7a49670c14acc6f11efcb18ecc69d17962477a",
+        "code": 1
+      },
+      {
+        "commit": "e6b37f24771c419a8131295dcb5f5ff27fa80d15",
+        "code": 1
+      },
+      {
+        "commit": "a612576ff647b4124e8fa80f608cc23c908a1861",
+        "code": 125
+      },
+      {
+        "commit": "d65cf6353c93bde557665787270daa3a25514ce8",
+        "code": 125
+      },
+      {
+        "commit": "0c561f34590d392eaa9bf219aec1d34aab985c92",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "ccd9c955abcb397859946bc6ec6da8ed819837d1",
+    "branch": "crew/case-007-20261222213005",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 77dec65e..596848b4 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -111,7 +111,7 @@ export const other = {\n   listItemRegex: (bull: string) => new RegExp(`^( {0,3}${bull})((?:[\\t ][^\\\\n]*)?(?:\\\\n|$))`),\n   nextBulletRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:[*+-]|\\\\d{1,9}[.)])((?:[ \\t][^\\\\n]*)?(?:\\\\n|$))`)),\n   hrRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}((?:-[ \\t]*){3,}|(?:_[ \\t]*){3,}|(?:\\\\*[ \\t]*){3,})(?:\\\\n+|$)`)),\n-  fencesBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:\\`\\`\\`|~~~)`)),\n+  fencesBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}(?:\\`\\`\\`(?=[^\\`\\\\n]*(?:\\\\n|$))|~~~)`)),\n   // an ATX heading needs a space (or the end of the line) after the hashes, so a line\n   // like `#tag` does not end a list item; pedantic mode accepts it as a heading\n   headingBeginRegex: cachedIndentRegex((indent: number) => new RegExp(`^ {0,${indent}}#{1,6}(?:\\\\s|$)`)),\n@@ -151,7 +151,7 @@ const lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)(\n const lheading = edit(lheadingCore)\n   .replace(/bull/g, bullet) // lists can interrupt\n   .replace(/blockCode/g, /(?: {4}| {0,3}\\t)/) // indented code can start a block but cannot interrupt a paragraph\n-  .replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/) // fenced code blocks can interrupt\n+  .replace(/fences/g, / {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})/) // fenced code blocks can interrupt\n   .replace(/blockquote/g, / {0,3}>/) // blockquote can interrupt\n   .replace(/heading/g, / {0,3}#{1,6}(?:\\s|$)/) // ATX heading can interrupt\n   .replace(/hr/g, / {0,3}(?:(?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/) // thematic break can interrupt\n@@ -161,7 +161,7 @@ const lheading = edit(lheadingCore)\n const lheadingGfm = edit(lheadingCore)\n   .replace(/bull/g, bullet) // lists can interrupt\n   .replace(/blockCode/g, /(?: {4}| {0,3}\\t)/) // indented code can start a block but cannot interrupt a paragraph\n-  .replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/) // fenced code blocks can interrupt\n+  .replace(/fences/g, / {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})/) // fenced code blocks can interrupt\n   .replace(/blockquote/g, / {0,3}>/) // blockquote can interrupt\n   .replace(/heading/g, / {0,3}#{1,6}(?:\\s|$)/) // ATX heading can interrupt\n   .replace(/hr/g, / {0,3}(?:(?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/) // thematic break can interrupt\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran the probe in `.crew/probe/a.mjs`. The reported input now gives the expected output exactly.\n\nI also tried 14 new inputs. Each one matched what CommonMark gives:\n- **Real fences:** a real fence followed by `===` or containing `---` still works.\n- **Tilde fences:** tilde fences with a backtick in the info string still open as fences.\n- **Paragraph continuation:** `foo` followed by a line like ``` ` ``` stays a paragraph, and so does the line after it.\n- **List items:** a backtick fence line directly after a list item still opens a fence.\n- **Blockquote:** ``` ` ``` then `===` inside a blockquote gives an h1.\n- **Longer fences:** a four-backtick fence line followed by `===` gives an h1.\n- **Short runs:** a two-backtick run followed by `===` gives an h1.\n- **Inline code:** a code span that spans the fence-looking line still renders as code.\n- **Blank line:** a fence-looking line followed by a blank line and a real fence gives a paragraph, then the fence.\n\n`git diff` shows no uncommitted changes under `src/`, so I couldn't read the fix itself. These results come from the built bundle only.\n\nVERDICT: HOLDS\n\nThe only file I changed after the last build is the probe script `.crew/probe/a.mjs`. I ran it with `node .crew/probe/a.mjs` after the build, and it exited 0 with the output I reported. No source, test or `lib/` file was edited by hand. The build rewrote the git-ignored files in `lib/`. I didn't run `npm test`, because the task was a probe-only second opinion and I didn't edit tests or source.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

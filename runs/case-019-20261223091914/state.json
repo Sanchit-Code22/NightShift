@@ -1,0 +1,137 @@
+{
+  "runId": "case-019-20261223091914",
+  "caseId": "case-019",
+  "carriedMs": 115855,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-019-20261223091914",
+      "commit": "01bb1a1dfcbd7e4e7b19172f57a87fe769f6346f",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In GFM mode a paragraph can be interrupted by anything that looks like a table header and delimiter row. That check is a regex and doesn't count columns. For `a\\nb|c\\n-|-|-`, the paragraph stopped before `b|c`. `Tokenizer.table()` then rejected it because the header has 2 columns and the delimiter has 3. So the text came out as separate paragraphs instead of one.\n\n**Fix:** I changed `Tokenizer.paragraph()` in `src/Tokenizer.ts`. After matching a paragraph, it checks whether the next line starts a table-like block that `table()` rejects. If so, it keeps those lines in the same paragraph. Valid tables still interrupt a paragraph, as in the last case of your input.\n\n**Checks:**\n- `.crew/repro.mjs` passes.\n- Spec tests: 2029 pass, 0 fail.\n- Unit tests: 251 pass, 0 fail.\n- `npm run lint` ran with no errors reported.\n\nI didn't run the `test:types` or `test:recheck` scripts, and I didn't add a new spec test.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit && npm run lint` now passes as one command with exit 0, and `node .crew/repro.mjs` printed PASS earlier on the same code.\n\nThe earlier `test:specs` failures came from my first attempt, which called `.test()` on a table rule that doesn't have it. The current code uses `.exec()` instead and shows no failures.\n\nI did not run `test:types` or `test:recheck`, and I didn't add a spec test."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-019-20261223080716",
+  "pass": 4,
+  "case": {
+    "id": "case-019",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "a\nb|c\n-|-|-\n\na\n|\n|---\n\n> a\n> b|c\n> -|-|-\n\na\nb|c\n-|-\n",
+    "expectedOutput": "<p>a\nb|c\n-|-|-</p>\n<p>a\n|\n|---</p>\n<blockquote>\n<p>a\nb|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n",
+    "actualOutput": "<p>a</p>\n<p>b|c\n-|-|-</p>\n<p>a</p>\n<p>|\n|---</p>\n<blockquote>\n<p>a</p>\n<p>b|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n"
+  },
+  "baseCommit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>a\\nb|c\\n-|-|-</p>\\n<p>a\\n|\\n|---</p>\\n<blockquote>\\n<p>a\\nb|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"\nactual:   \"<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n<p>a</p>\\n<p>|\\n|---</p>\\n<blockquote>\\n<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e0311759cd; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "0c6b2a671bbdab82e13c47c0ebc428b8eb08087d",
+        "code": 1
+      },
+      {
+        "commit": "e0311759cdb06521349f5c66f45307d36eded322",
+        "code": 1
+      },
+      {
+        "commit": "df71f1481f58859ecbd76424df505cdaffffff17",
+        "code": 125
+      },
+      {
+        "commit": "da8f1d19ef5c9a26385b564c8d25219bb087520c",
+        "code": 125
+      },
+      {
+        "commit": "8f1917e8144fa90a7ca82ed6fd0c943cec1955e2",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "01bb1a1dfcbd7e4e7b19172f57a87fe769f6346f",
+    "branch": "crew/case-019-20261223091914",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex f2707de6..46409b81 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -812,6 +812,20 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n   paragraph(src: string): Tokens.Paragraph | undefined {\n     const cap = this.rules.block.paragraph.exec(src);\n     if (cap) {\n+      // the paragraph rule lets any table-like header/delimiter pair interrupt;\n+      // if that pair is not a valid table (column mismatch), keep it in the paragraph\n+      while (src.charAt(cap[0].length) === '\\n') {\n+        const rest = src.slice(cap[0].length + 1);\n+        if (!this.rules.block.table.exec(rest) || this.table(rest)) {\n+          break;\n+        }\n+        const more = this.rules.block.paragraph.exec(rest);\n+        if (!more) {\n+          break;\n+        }\n+        cap[0] += '\\n' + more[0];\n+        cap[1] += '\\n' + more[1];\n+      }\n       const text = cap[1].charAt(cap[1].length - 1) === '\\n'\n         ? cap[1].slice(0, -1)\n         : cap[1];\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix gives the expected output for the reported input and for every similar input I tried, but it parses repeated invalid table pairs in quadratic time. I didn't check how the code behaved before the fix.\n\nCases I ran with `{silent:true}`:\n- **Original input:** the output matches the expected HTML exactly.\n- **Header/delimiter column mismatch:** the pair stays in the paragraph. This held with extra header cells, extra delimiter cells, and a trailing pipe on the delimiter. It also held inside a blockquote and a list item.\n- **Valid tables:** they still parse, including a single-column `|b|` table, an aligned `:-|-:` table, a table with body rows, a table inside a blockquote, a table after `# h`, and one after a paragraph.\n- **Mixed cases:** an invalid pair followed by a valid table gives a paragraph then a table. After an invalid pair, `#`, `>`, a fence, `---`, `* x`, and `- x` after a blank line each end the paragraph correctly. `===` is absorbed into the paragraph, as it was before.\n\n**Performance:** `\"b|c\\n-|-|-\\n\"` repeated n times, with no options, takes 168 ms at n=2000, 673 ms at n=4000, and 2.6 s at n=8000. Doubling n quadruples the time. The same input with only `b|c` lines, or only `b` lines, takes about 1 ms. The likely cause is the loop in `paragraph()` in `src/Tokenizer.ts`. It re-slices and re-runs the table and paragraph regexes on the rest of the source each time it extends the paragraph. That matters under the repo's speed-first rule and L1 performance label. It only shows up with thousands of consecutive invalid table pairs, and the output is still correct.\n\nMy scripts are in `.crew/probe/`. `npm run build:esbuild` rewrote the git-ignored files in `lib/`. I changed nothing else.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

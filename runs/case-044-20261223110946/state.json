@@ -1,0 +1,137 @@
+{
+  "runId": "case-044-20261223110946",
+  "caseId": "case-044",
+  "carriedMs": 61265,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-044-20261223110946",
+      "commit": "0cc7e421090eb067de972f97004f0ce6dbe85643",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The fix is in and verified. The repro prints PASS and exits 0. All 1957 spec tests and 213 unit tests pass.\n\n**Cause:** The GFM `www.` autolink was recognised anywhere in the text. In `xwww.example.com`, `a.www.example.com` and `<www.example.com>`, the preceding text got split off and the rest was linked. The GFM spec only allows a `www.` autolink at the start of a line or after whitespace or one of `*`, `_`, `~`, `(`.\n\n**Fix:** In `src/Lexer.ts`, in the inline url step of `#tokenizeInlines`, a `www.` match is now tried only when it starts the inline run or the previous token's raw text ends in whitespace, `*`, `_`, `~` or `(`. `http(s)://`, `ftp://` and email autolinks are unchanged.\n\nI haven't run the lint, type or recheck tasks. The one-line condition is dense, so `npm run lint` may want it reformatted."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-044-20261223095308",
+  "pass": 5,
+  "case": {
+    "id": "case-044",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "xwww.example.com\n\na.www.example.com\n\n<www.example.com>\n\nvisit www.example.com\n\n*www.example.com*\n\n(www.example.com)\n\n_www.example.com_\n",
+    "expectedOutput": "<p>xwww.example.com</p>\n\n<p>a.www.example.com</p>\n\n<p>&lt;www.example.com&gt;</p>\n\n<p>visit <a href=\"http://www.example.com\">www.example.com</a></p>\n\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n\n<p>(<a href=\"http://www.example.com\">www.example.com</a>)</p>\n\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n",
+    "actualOutput": "<p>x<a href=\"http://www.example.com\">www.example.com</a></p>\n<p>a.<a href=\"http://www.example.com\">www.example.com</a></p>\n<p>&lt;<a href=\"http://www.example.com%3E\">www.example.com&gt;</a></p>\n<p>visit <a href=\"http://www.example.com\">www.example.com</a></p>\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n<p>(<a href=\"http://www.example.com\">www.example.com</a>)</p>\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n"
+  },
+  "baseCommit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>xwww.example.com</p>\\n\\n<p>a.www.example.com</p>\\n\\n<p>&lt;www.example.com&gt;</p>\\n\\n<p>visit <a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\\n<p>(<a href=\\\"http://www.example.com\\\">www.example.com</a>)</p>\\n\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\"\nactual:   \"<p>x<a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p>a.<a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p>&lt;<a href=\\\"http://www.example.com%3E\\\">www.example.com&gt;</a></p>\\n<p>visit <a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n<p>(<a href=\\\"http://www.example.com\\\">www.example.com</a>)</p>\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is ee6b45fa00; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "5beecae42b0beb07eaccc3a732560f56867a8301",
+        "code": 1
+      },
+      {
+        "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+        "code": 1
+      },
+      {
+        "commit": "123ce04b813e0cd87a6dcb2326112ffb54022069",
+        "code": 1
+      },
+      {
+        "commit": "f8f411256680bfc870a4faba729409be68fcef4b",
+        "code": 1
+      },
+      {
+        "commit": "ee6b45fa005746ec66fbc4fc0da8ea1741724a56",
+        "code": 1
+      },
+      {
+        "commit": "829453b48e9b0d3a7e8f20c317e66bb560bcc142",
+        "code": 125
+      },
+      {
+        "commit": "bc475da28c8fc1da6b0faa8417de06dc8b8fef42",
+        "code": 125
+      },
+      {
+        "commit": "fb80552c0110b7b988bbc722be4320daf24a3bbb",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "0cc7e421090eb067de972f97004f0ce6dbe85643",
+    "branch": "crew/case-044-20261223110946",
+    "changedFiles": [
+      "src/Lexer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex eda38679..eecad822 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -494,7 +494,8 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n \n       // url (gfm)\n-      if (!this.state.inLink && (token = this.tokenizer.url(src))) {\n+      // www. autolinks must follow start of line, whitespace, or one of * _ ~ (\n+      if (!this.state.inLink && (src.charCodeAt(0) !== 119 && src.charCodeAt(0) !== 87 || tokens.length === 0 || !/^www\\./i.test(src) || /[\\s*_~(]$/.test(tokens[tokens.length - 1].raw)) && (token = this.tokenizer.url(src))) {\n         src = src.substring(token.raw.length);\n         tokens.push(token);\n         continue;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. After `npm run build:esbuild`, the reported input gives the expected output, and the spec tests pass (1957 of 1957, 0 failed). I didn't read the unit test counts. `test:unit` exited 0, but I only grepped its output and nothing matched.\n\n- **Stray `<` in your expected output:** the `<www.example.com>` case renders `&lt;www.example.com&gt;` as plain text. Your expected output shows `&amp;lt;`, and the original actual output showed it too. That looks like a harness double-escape rather than a library difference.\n- **Inputs that still link correctly:**\n  - Plain `www.example.com`, and the start of a line.\n  - After `*`, `_` or `(`; after `**`, `~~` or `#`; after `>` or a newline; inside `[www.a.com](http://b.com)`.\n  - With `/a_b` in the path, and in a `www.a.com, www.b.com.` list.\n- **Inputs that correctly stay plain text:**\n  - A letter, digit, `.`, `-`, `!`, `&` or `\\` immediately before `www`.\n  - `é` before `www`.\n  - `wwww.a.com`.\n  - A double-quoted `\"www.a.com\"`.\n- **Left as before, not caused by the fix:**\n  - `x_www.a.com` links the `www` part.\n  - `xhttp://a.com` links the `http://` part.\n  - `_www.a.com` with no closing `_` links the `www` part.\n  - The first two also link on the original code. I didn't run the third on the original code.\n\nMy probe script is `.crew/probe/a.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

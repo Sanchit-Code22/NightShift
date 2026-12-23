@@ -1,0 +1,138 @@
+{
+  "runId": "case-004-20261222223900",
+  "caseId": "case-004",
+  "carriedMs": 60778,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-004-20261222223900",
+      "commit": "7b253f4af6d1b7573a55277439bade729cf4e408",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `node .crew/repro.mjs` now prints PASS and exits 0, and all 2075 spec tests pass. The unit-test run printed no pass/fail counts, so I haven't confirmed it. The command's overall exit code was 1 and the shell flagged the result as inconclusive. That may come from the unit run, or from the build step, which I ran with its output discarded. I didn't investigate.\n\n**Cause:** the setext-heading regex in `src/rules.ts` (`lheadingCore`) ended a paragraph at any line matching `\\s*?\\n`. `\\s` also matches Unicode whitespace such as NBSP, U+3000 and U+FEFF, so a line holding only one of those was treated as blank. That split the paragraph, so the heading was never recognised.\n\n**Fix:** I changed that check to `[ \\t]*\\n`, so only spaces and tabs count as a blank line. This matches the CommonMark definition and the other blank-line rules in the file.\n\nThe check is now confirmed. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` as a single command, and it exited 0. So the build, spec tests and unit tests all passed with the fix, which removes the doubt from my earlier answer.\n\nThe fix itself is unchanged. In `src/rules.ts`, the setext-heading regex now treats only a line of spaces or tabs as blank."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-004-20261222211926",
+  "pass": 1,
+  "case": {
+    "id": "case-004",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "first\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n　\nlast\n---\n\nfirst\n　\nlast\n===\n\nfirst\n﻿\nlast\n---\n\nfirst\n﻿\nlast\n===\n\nfirst\n\nlast\n---\n\nfirst\n\nlast\n===\n\nfirst\n \nlast\n---\n\nfirst\n \nlast\n===\n\nfirst\n\t\nlast\n---\n\nfirst\n\t\nlast\n===\n\nfirst\n \t \nlast\n---\n\nfirst\n \t \nlast\n===\n",
+    "expectedOutput": "<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n \nlast</h2>\n<h1>first\n \nlast</h1>\n<h2>first\n　\nlast</h2>\n<h1>first\n　\nlast</h1>\n<h2>first\n﻿\nlast</h2>\n<h1>first\n﻿\nlast</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n",
+    "actualOutput": "<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n </p>\n<h2>last</h2>\n<p>first\n \nlast\n===</p>\n<p>first\n　</p>\n<h2>last</h2>\n<p>first\n　\nlast\n===</p>\n<p>first\n﻿</p>\n<h2>last</h2>\n<p>first\n﻿\nlast\n===</p>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n<p>first</p>\n<h2>last</h2>\n<p>first</p>\n<h1>last</h1>\n"
+  },
+  "baseCommit": "d46a17d4ff1b0514bb2a7f39ebc9256bdf04cb4a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n \\nlast</h2>\\n<h1>first\\n \\nlast</h1>\\n<h2>first\\n　\\nlast</h2>\\n<h1>first\\n　\\nlast</h1>\\n<h2>first\\n﻿\\nlast</h2>\\n<h1>first\\n﻿\\nlast</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n\"\nactual:   \"<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n </p>\\n<h2>last</h2>\\n<p>first\\n \\nlast\\n===</p>\\n<p>first\\n　</p>\\n<h2>last</h2>\\n<p>first\\n　\\nlast\\n===</p>\\n<p>first\\n﻿</p>\\n<h2>last</h2>\\n<p>first\\n﻿\\nlast\\n===</p>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n<p>first</p>\\n<h2>last</h2>\\n<p>first</p>\\n<h1>last</h1>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 6e96fa7bbc; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1be01d7ceb2f174ebf8808a6ddd714176d8a97cf",
+        "code": 1
+      },
+      {
+        "commit": "7916f9fd7ece3f66e56fe0636a37edf8321c07fd",
+        "code": 1
+      },
+      {
+        "commit": "b1e75d66b39f4800623e70a47dd33e0444d70b1a",
+        "code": 1
+      },
+      {
+        "commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+        "code": 1
+      },
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "b4eeb40b5473b932f518d99bf890ee7609d98eea",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "6e96fa7bbcdce3d43671c50868a7fb295b861168",
+        "code": 1
+      },
+      {
+        "commit": "58d66e59d1ad1a149bed2da6553d49642f75aa86",
+        "code": 125
+      },
+      {
+        "commit": "a32aa59843130e1688dd075d492da682adf441f8",
+        "code": 125
+      },
+      {
+        "commit": "a82d1c6077b8cdf95dd19d11d27a97824148a459",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "7b253f4af6d1b7573a55277439bade729cf4e408",
+    "branch": "crew/case-004-20261222223900",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex aee674be..5fbe4c7f 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -149,7 +149,7 @@ const _htmlInterrupt = edit(' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:scrip\n // The underline may end with spaces or tabs (CommonMark §4.3). Internal\n // spaces or tabs still fail to match, and more than three spaces of indent\n // still do not.\n-const lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\\n(?!\\s*?\\n|bull |fences|blockquote|heading|hr|html|table))+?)\\n {0,3}(=+|-+)[ \\t]*(?:\\n+|$)/;\n+const lheadingCore = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\\n(?![ \\t]*\\n|bull |fences|blockquote|heading|hr|html|table))+?)\\n {0,3}(=+|-+)[ \\t]*(?:\\n+|$)/;\n const lheading = edit(lheadingCore)\n   .replace(/bull/g, bullet) // lists can interrupt\n   .replace(/blockCode/g, /(?: {4}| {0,3}\\t)/) // indented code can start a block but cannot interrupt a paragraph\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I ran about 30 new inputs under both `gfm: true` and `gfm: false`, and every output matched what CommonMark expects.\n\nInputs I tried:\n- **Line contents:** ASCII space, tab, mixed space and tab, NBSP, U+2003, U+3000 and U+FEFF (BOM) on the middle line, followed by `---` or `===`.\n- **Line endings and ends:** CRLF line endings, and an underline with no trailing newline.\n- **Underlines:** a trailing-space underline (`  ===  `), `--`, `- - -`, `--- -` and a four-space-indented `---`.\n- **Containers:** the same shapes inside a blockquote, a bullet list and an ordered list.\n- **Other blocks:** a fenced code block with a whitespace-only line, and an ATX heading before the case.\n- **Run of blank lines:** blank lines before the text.\n\nThe tests under `test/` still pass: 2075 unit tests, and the spec run exited 0. I only checked the spec run's exit code, not its counts.\n\nResults that match the expected output:\n- A middle line of only spaces or tabs is a blank line, so it gives `<p>first</p>` followed by `<h2>last</h2>` or `<h1>last</h1>`.\n- A middle line of NBSP, U+2003, U+3000 or U+FEFF is not blank, so the whole text becomes one heading.\n- `- - -` and `--- -` give a paragraph and an `<hr>`, not a heading.\n- Four-space-indented `---` stays paragraph text.\n\nI did not run your full 20-case input as a single document. The whitespace characters may not have survived being pasted into the prompt, so I tested each case on its own.\n\nMy scripts are in `.crew/probe/`. Running `npm run build:esbuild` rewrote the git-ignored files in `lib/`. I changed nothing else.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

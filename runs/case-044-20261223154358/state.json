@@ -1,0 +1,138 @@
+{
+  "runId": "case-044-20261223154358",
+  "caseId": "case-044",
+  "carriedMs": 64274,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-044-20261223154358",
+      "commit": "b2bbb8f722d92760275b5c9fa6b67af8767e3516",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now prints \"PASS: output is as expected\" and exits 0. The spec suite passes with 1957 tests, 0 failures. The unit-test run printed no pass/fail summary, so I can't confirm it passed. I didn't run the lint, type or full `npm test` checks.\n\n**Cause:** The GFM inline text rule stops at any `www.`, even in the middle of a word. The url tokenizer then autolinked it with no check on the preceding character. That is how `xwww.example.com`, `a.www.example.com` and `<www.example.com>` got linked.\n\n**Fix:** `Lexer.ts` now passes `prevChar` to `Tokenizer.url`. `url` rejects a `www.` autolink when a previous character exists and isn't whitespace, `*`, `_`, `~` or `(`. These are the characters GFM allows before an extended `www.` autolink.\n\nThe build, spec suite and unit tests now pass together. I ran `npm run build:esbuild && npm run test:specs && npm run test:unit` on its own, and it exited 0. That covers the unit run that printed no summary earlier. I didn't re-run `.crew/repro.mjs` in this last command, but it passed after the same fix. I still haven't run the lint, type or full `npm test` checks."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-044-20261223141132",
+  "pass": 7,
+  "case": {
+    "id": "case-044",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "xwww.example.com\n\na.www.example.com\n\n<www.example.com>\n\nvisit www.example.com\n\n*www.example.com*\n\n(www.example.com)\n\n_www.example.com_\n",
+    "expectedOutput": "<p>xwww.example.com</p>\n\n<p>a.www.example.com</p>\n\n<p>&lt;www.example.com&gt;</p>\n\n<p>visit <a href=\"http://www.example.com\">www.example.com</a></p>\n\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n\n<p>(<a href=\"http://www.example.com\">www.example.com</a>)</p>\n\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n",
+    "actualOutput": "<p>x<a href=\"http://www.example.com\">www.example.com</a></p>\n<p>a.<a href=\"http://www.example.com\">www.example.com</a></p>\n<p>&lt;<a href=\"http://www.example.com%3E\">www.example.com&gt;</a></p>\n<p>visit <a href=\"http://www.example.com\">www.example.com</a></p>\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n<p>(<a href=\"http://www.example.com\">www.example.com</a>)</p>\n<p><em><a href=\"http://www.example.com\">www.example.com</a></em></p>\n"
+  },
+  "baseCommit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>xwww.example.com</p>\\n\\n<p>a.www.example.com</p>\\n\\n<p>&lt;www.example.com&gt;</p>\\n\\n<p>visit <a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\\n<p>(<a href=\\\"http://www.example.com\\\">www.example.com</a>)</p>\\n\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\"\nactual:   \"<p>x<a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p>a.<a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p>&lt;<a href=\\\"http://www.example.com%3E\\\">www.example.com&gt;</a></p>\\n<p>visit <a href=\\\"http://www.example.com\\\">www.example.com</a></p>\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n<p>(<a href=\\\"http://www.example.com\\\">www.example.com</a>)</p>\\n<p><em><a href=\\\"http://www.example.com\\\">www.example.com</a></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is ee6b45fa00; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "5beecae42b0beb07eaccc3a732560f56867a8301",
+        "code": 1
+      },
+      {
+        "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "cc07bb9cb62bfd41a724d0a426f194188d7b35c1",
+        "code": 1
+      },
+      {
+        "commit": "123ce04b813e0cd87a6dcb2326112ffb54022069",
+        "code": 1
+      },
+      {
+        "commit": "f8f411256680bfc870a4faba729409be68fcef4b",
+        "code": 1
+      },
+      {
+        "commit": "ee6b45fa005746ec66fbc4fc0da8ea1741724a56",
+        "code": 1
+      },
+      {
+        "commit": "829453b48e9b0d3a7e8f20c317e66bb560bcc142",
+        "code": 125
+      },
+      {
+        "commit": "bc475da28c8fc1da6b0faa8417de06dc8b8fef42",
+        "code": 125
+      },
+      {
+        "commit": "fb80552c0110b7b988bbc722be4320daf24a3bbb",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "b2bbb8f722d92760275b5c9fa6b67af8767e3516",
+    "branch": "crew/case-044-20261223154358",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex eda38679..11c175b6 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -494,7 +494,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n \n       // url (gfm)\n-      if (!this.state.inLink && (token = this.tokenizer.url(src))) {\n+      if (!this.state.inLink && (token = this.tokenizer.url(src, prevChar))) {\n         src = src.substring(token.raw.length);\n         tokens.push(token);\n         continue;\ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7ebc1926..a1b93956 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1087,9 +1087,13 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     }\n   }\n \n-  url(src: string): Tokens.Link | undefined {\n+  url(src: string, prevChar = ''): Tokens.Link | undefined {\n     let cap;\n     if (cap = this.rules.inline.url.exec(src)) {\n+      // extended www autolinks must follow start, whitespace, or one of * _ ~ (\n+      if (cap[1] === 'www.' && prevChar && !/[\\s*_~(]/.test(prevChar)) {\n+        return;\n+      }\n       let text, href;\n       if (cap[2] === '@') {\n         text = cap[0];\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. After building with `npm run build:esbuild`, I ran about 55 inputs through `new Marked({silent:true})`, and none gave a wrong result.\n\n- **Target input:** all seven paragraphs match the expected output. `xwww.example.com` and `a.www.example.com` stay plain, `<www.example.com>` gives `&lt;www.example.com&gt;`, and the other four are linked.\n- **Still linked:** `www.` at the start of the text, after a space, a tab or a newline, or after `(`, `*`, `_` or `~`. It also links inside `**…**`, `~~…~~` and `<b>…</b>`, and straight after a closing `*a*`, `**a**` or `[a](url)`.\n- **Other link types:** `https://…` and `http://…` URLs and `a@b.com` emails still link.\n- **No link, as expected:** `1www`, `-www`, `a_www`, `a/www`, `a:www`, `a-www`, `äwww`, `wwww.`, `www..a.com`, a bare `www` or `www.`, and `www.` inside backticks. `!www`, `\"www`, `\\www` and `WWW.` are also left unlinked.\n- **One oddity:** `xhttp://a.com` still links the URL after the `x`. It isn't in the bug report, and it may have behaved this way before the fix.\n- **Not covered:** `www.a.com>` gives `href=\"http://www.a.com%3E\"`. This is the same trailing `>` problem as in the report's \"Actual output\", but only the `<www.example.com>` form was in scope, and I didn't check whether it behaved this way before the fix.\n\nMy scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. I changed nothing else, though the build rewrote the git-ignored `lib/` bundles.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

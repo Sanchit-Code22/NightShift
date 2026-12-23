@@ -1,0 +1,152 @@
+{
+  "runId": "case-033-20261223165705",
+  "caseId": "case-033",
+  "carriedMs": 223368,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-033-20261223165705",
+      "commit": "24638dcec61614c0697bfcc9b30bf5e949304203",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "I fixed the parse bug in `src/Tokenizer.ts`, but `node .crew/repro.mjs` still exits 1. After the fix, the output matches the expected HTML apart from whitespace.\n\n**Cause:** in `Tokenizer.list`, a non-indented line can only be a lazy paragraph continuation if the previous line was paragraph text. That check ran on the previous line after list indentation was stripped, so it missed two cases:\n- A nested fence closer such as `  ```` kept 2 leading spaces, which the fence test (indent − 1 spaces) rejected.\n- A line like `> ## Warning`, `- # heading` or `> ***` starts with a container marker, so the heading, fence and hr tests never matched. The item then swallowed the next unindented line.\n\n**Fix:** before those tests, the previous line now has its leading blockquote and list markers stripped. The fence, heading, html and hr checks then run against the content with up to 3 spaces of indent.\n\n**Checks:** `test:specs` and `test:unit` pass, and lint is clean. I didn't run the full `npm test` (UMD, CJS and type checks).\n\n**Why the repro still fails:** its normalizer only ignores whitespace between tags, so `Setup\\n<ul>` and `Setup<ul>` count as different. Marked renders a tight list item's text directly followed by the nested list, so it has never produced that newline. I left the renderer alone, since changing it would break the existing specs."
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-033-20261223165705",
+      "commit": "6e1b3900690c2c83ba44f427f1842798f034a1f9",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "t_tokens\":44672,\"gate_input_tokens\":44440,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"provider live\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":0,\"estimated_context_utilization_millionths\":44672,\"actual_context_utilization_millionths\":45391,\"estimated_usd_micros\":12571,\"usd_origin\":\"local_estimate\",\"pricing\":[{\"origin\":\"models_dev_reference\",\"estimate_only\":true,\"accounting_unavailable\":false}],\"service_tier\":\"standard\",\"service_tier_source\":\"served\",\"provider_tool_items_raw\":1,\"provider_tool_calls_effective\":1},{\"process_scope_id\":\"9f8563ed4bc70eca92fc9ff7d7a5cd74\",\"sequence\":17,\"logical_request_sequence\":17,\"attempt\":1,\"lane\":\"memory_extraction\",\"requested_provider\":\"claude_code\",\"provider_profile\":\"claude-plan\",\"requested_model\":\"claude-haiku-5-5\",\"wire_protocol\":\"open_ai_chat_completions\",\"requested_service_tier\":\"standard\",\"dispatch_evidence\":\"transport_dispatch\",\"settlement\":\"settled\",\"usage_authority\":\"unavailable\",\"usage_unavailable_reason\":\"attempt_not_accepted\",\"estimated_input_tokens\":3893,\"raw_context_window_tokens\":1000000,\"effective_input_window_tokens\":938000,\"context_limit_source\":\"user override\",\"context_limit_confidence\":\"exact\",\"requested_output_tokens\":2048,\"estimated_context_utilization_millionths\":5941,\"cost_unavailable_reason\":\"pricing_unavailable\",\"service_tier\":\"standard\",\"service_tier_source\":\"requested\"}],\"unpriced_provider_cost_exposure_usd_micros\":1802,\"unpriced_provider_cost_exposure_attempts\":1}},\"provider\":\"claude_code\",\"configured_model\":\"claude-sonnet-5-5\",\"model_steps\":15,\"sandbox_degraded\":false,\"approval_bypass\":false,\"error\":\"non-interactive prompt requested permission; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request\"}"
+    },
+    {
+      "attempt": 3,
+      "branch": "crew/case-033-20261223165705",
+      "commit": "2bf6acf8716a74920b74189b9cf012709d3bfb27",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "Clean tree; the previous fix is gone. Look at the list tokenizer.\n\nReverting the Renderer hack from attempt 2 (it breaks the tab specs) and checking what the repro shows without it."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true,
+    "treat-3": true,
+    "verify-3": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-033-20261223152504",
+  "pass": 8,
+  "case": {
+    "id": "case-033",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Setup\n  - Install it:\n    ```\n    npm install\n    ```\nThen run it.\n\n- Notes\n  > ## Warning\nNot in the list.\n\n- - # heading\nNot in the list.\n\n- > ***\nNot in the list.\n\n- item\n  - nested\nlazy line in the nested item\n",
+    "expectedOutput": "<ul>\n<li>Setup\n<ul>\n<li>Install it:\n<pre><code>npm install\n</code></pre>\n</li>\n</ul>\n</li>\n</ul>\n<p>Then run it.</p>\n<ul>\n<li>Notes\n<blockquote>\n<h2>Warning</h2>\n</blockquote>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>\n<ul>\n<li>\n<h1>heading</h1>\n</li>\n</ul>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>\n<blockquote>\n<hr />\n</blockquote>\n</li>\n</ul>\n<p>Not in the list.</p>\n<ul>\n<li>item\n<ul>\n<li>nested\nlazy line in the nested item</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Setup</p>\n<ul>\n<li>Install it:<pre><code>npm install\n</code></pre>\n</li>\n</ul>\n<p>Then run it.</p>\n</li>\n<li><p>Notes</p>\n<blockquote>\n<h2>Warning</h2>\n</blockquote>\n<p>Not in the list.</p>\n</li>\n<li><ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>Not in the list.</p>\n</li>\n<li><blockquote>\n<hr>\n</blockquote>\n<p>Not in the list.</p>\n</li>\n<li><p>item</p>\n<ul>\n<li>nested\nlazy line in the nested item</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "ed54c541ef75740634a09233c685a5bba1e92944",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>Setup\\n<ul>\\n<li>Install it:\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<ul>\\n<li>\\n<h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<blockquote>\\n<hr />\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Setup</p>\\n<ul>\\n<li>Install it:<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n</li>\\n<li><p>Notes</p>\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n<p>Not in the list.</p>\\n</li>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n</li>\\n<li><blockquote>\\n<hr>\\n</blockquote>\\n<p>Not in the list.</p>\\n</li>\\n<li><p>item</p>\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c07c05c15f; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "ef0704c58459e927c805b92a5cc7d0c629e6fe43",
+        "code": 1
+      },
+      {
+        "commit": "7fbf82e98085a8a3dcc151fbb92563174012e3d1",
+        "code": 1
+      },
+      {
+        "commit": "c07c05c15f108a3dc242ec648241ced9166da8ee",
+        "code": 1
+      },
+      {
+        "commit": "68d5b13b07bfc77b5ad1931744c54135bce87a7f",
+        "code": 125
+      },
+      {
+        "commit": "285c0e2da18c03a59491d5a92f8a79a6d69bdae9",
+        "code": 125
+      },
+      {
+        "commit": "ed18cd58218ed4ab98d3457bec2872ba1f71230e",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    }
+  ],
+  "feedback": "repro test did not pass (exit 1):\nFAIL: output differs\nexpected: \"<ul>\\n<li>Setup\\n<ul>\\n<li>Install it:\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes\\n<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<ul>\\n<li>\\n<h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>\\n<blockquote>\\n<hr />\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item\\n<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li>Setup<ul>\\n<li>Install it:<pre><code>npm install\\n</code></pre>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Then run it.</p>\\n<ul>\\n<li>Notes<blockquote>\\n<h2>Warning</h2>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li><ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li><blockquote>\\n<hr>\\n</blockquote>\\n</li>\\n</ul>\\n<p>Not in the list.</p>\\n<ul>\\n<li>item<ul>\\n<li>nested\\nlazy line in the nested item</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "outcome": "unsolved",
+  "reason": "verification failed after 2 retries",
+  "finished": true
+}

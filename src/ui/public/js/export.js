@@ -3,6 +3,8 @@
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ENTITIES[char]);
 
+import { formatMs } from './model.js';
+
 // The file leaves this computer: home folders lose the user's name.
 const withoutHome = (text) => String(text ?? '').replace(/(?:[A-Za-z]:)?[\\/](?:Users|home)[\\/][^\\/\s"'`]+/g, '~');
 const safe = (value) => esc(withoutHome(value));
@@ -37,10 +39,31 @@ function resultsTable(columns, rows, numeric) {
   return `<table><thead><tr>${cells('th', columns, numeric)}</tr></thead><tbody>${body.join('\n')}</tbody></table>`;
 }
 
+const clock = (when) => new Date(when).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const step = (n) => (Number.isInteger(n) ? `step ${n}` : 'the beginning');
+
+function needsSection(needs) {
+  if (needs.length === 0) return '<p>Nothing needs you this morning.</p>';
+  const rows = needs.map((n) => `<li><code>${safe(n.caseId)}</code>: <strong>${safe(n.action)}</strong>. ${safe(n.reason)} Confidence ${safe(n.confidence ?? '–')}.</li>`);
+  return `<ul>${rows.join('')}</ul>`;
+}
+
+function killsSection({ kills, total }) {
+  const rows = kills.map((k) => `<tr><td>${safe(clock(k.stoppedAt))}</td><td><code>${safe(k.caseId)}</code></td><td>${safe(formatMs(k.downMs))}</td><td>${safe(step(k.fromSuperstep))}</td></tr>`);
+  const table = rows.length === 0 ? '' : `<table><thead><tr><th>Killed at</th><th>Case</th><th>Back after</th><th>Resumed from</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  return `${table}<p>${safe(total)}</p>`;
+}
+
+function holdsSection({ rows, total }) {
+  const body = rows.map((r) => `<tr><td><code>${safe(r.caseId)}</code></td><td class="${r.solved === r.finished ? 'solved' : 'unsolved'}">${r.solved} of ${r.finished} solved</td></tr>`);
+  const table = rows.length === 0 ? '' : `<table><thead><tr><th>Case</th><th>Runs that solved it</th></tr></thead><tbody>${body.join('')}</tbody></table>`;
+  return `${table}<p>${safe(total)}</p>`;
+}
+
 const item = ({ text, runs }) => `<li>${safe(text)}: ${[...new Set(runs.map((r) => r.caseId))].map((id) => `<code>${safe(id)}</code>`).join(', ')}</li>`;
 
 // report: { title, shift, sentence, numbers: [[label, value]], columns, numeric: column numbers, rows, wrong, made }
-export function reportHtml({ title, shift, sentence, numbers, columns, numeric, rows, wrong, made }) {
+export function reportHtml({ title, shift, sentence, numbers, columns, numeric, rows, wrong, made, needs = [], nightKills = { kills: [], total: 'No kills tonight.' }, holds = { rows: [], total: 'No run has finished yet.' } }) {
   const sections = wrong.map((s) => `<h3>${safe(s.title)}</h3><ul>${s.items.map(item).join('')}</ul>`).join('\n');
   return `<!doctype html>
 <html lang="en">
@@ -57,6 +80,12 @@ export function reportHtml({ title, shift, sentence, numbers, columns, numeric, 
 <p>${safe(shift)}</p>
 <p class="lead">${safe(sentence)}</p>
 </header>
+<h2>Needs you this morning</h2>
+${needsSection(needs)}
+<h2>Pull the plug</h2>
+${killsSection(nightKills)}
+<h2>Did the fixes hold up?</h2>
+${holdsSection(holds)}
 <h2>The night in numbers</h2>
 <table><tbody>${numbers.map(([label, value]) => `<tr><th scope="row">${safe(label)}</th><td>${safe(value)}</td></tr>`).join('')}</tbody></table>
 <h2>Cases</h2>

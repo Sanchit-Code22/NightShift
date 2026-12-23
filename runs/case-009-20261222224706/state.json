@@ -1,0 +1,137 @@
+{
+  "runId": "case-009-20261222224706",
+  "caseId": "case-009",
+  "carriedMs": 64186,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-009-20261222224706",
+      "commit": "9d08c81c22548f4c22c30c62873831982fa2b64c",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `Tokenizer.list` (`src/Tokenizer.ts`), `line` held the item's first line with its leading spaces still attached. For `-    foo`, that was `\"    foo\"`, with four spaces. A lazy continuation line like `bar` is checked against `line`, and the four spaces made it look like an indented code block. The list item therefore ended early and `bar` became a separate paragraph.\n\n**Fix:** In the non-pedantic, non-blank branch, I set `line = itemContents` right after `itemContents` is computed. `line` is now relative to the item content, so the lazy-line checks see `foo` instead of `    foo`.\n\n**Checks:**\n- `.crew/repro.mjs` now passes.\n- The spec suite passes, with 2063 tests and 0 failures.\n- The unit tests pass, with 290 tests and 0 failures.\n\nI didn't run lint, the type tests or the recheck script."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-009-20261222213150",
+  "pass": 1,
+  "case": {
+    "id": "case-009",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "-    foo\nbar\n\nparagraph\n\n1.    foo\n  bar\n\nparagraph\n\n*    - nested\nbaz\n\nparagraph\n\n+    > quote\nqux\n\nparagraph\n\n-    # heading\nnot lazy\n\n-     code\nnot lazy\n",
+    "expectedOutput": "<ul>\n<li>foo\nbar</li>\n</ul>\n<p>paragraph</p>\n<ol>\n<li>foo\n  bar</li>\n</ol>\n<p>paragraph</p>\n<ul>\n<li><ul>\n<li>nested\nbaz</li>\n</ul>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><blockquote>\n<p>quote\nqux</p>\n</blockquote>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>not lazy</p>\n<ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not lazy</p>\n",
+    "actualOutput": "<ul>\n<li>foo</li>\n</ul>\n<p>bar</p>\n<p>paragraph</p>\n<ol>\n<li>foo</li>\n</ol>\n<p>  bar</p>\n<p>paragraph</p>\n<ul>\n<li><ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<p>baz</p>\n<p>paragraph</p>\n<ul>\n<li><blockquote>\n<p>quote</p>\n</blockquote>\n</li>\n</ul>\n<p>qux</p>\n<p>paragraph</p>\n<ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>not lazy</p>\n<ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not lazy</p>\n"
+  },
+  "baseCommit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\nbar</li>\\n</ul>\\n<p>paragraph</p>\\n<ol>\\n<li>foo\\n  bar</li>\\n</ol>\\n<p>paragraph</p>\\n<ul>\\n<li><ul>\\n<li>nested\\nbaz</li>\\n</ul>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><blockquote>\\n<p>quote\\nqux</p>\\n</blockquote>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n<ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n\"\nactual:   \"<ul>\\n<li>foo</li>\\n</ul>\\n<p>bar</p>\\n<p>paragraph</p>\\n<ol>\\n<li>foo</li>\\n</ol>\\n<p>  bar</p>\\n<p>paragraph</p>\\n<ul>\\n<li><ul>\\n<li>nested</li>\\n</ul>\\n</li>\\n</ul>\\n<p>baz</p>\\n<p>paragraph</p>\\n<ul>\\n<li><blockquote>\\n<p>quote</p>\\n</blockquote>\\n</li>\\n</ul>\\n<p>qux</p>\\n<p>paragraph</p>\\n<ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n<ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4969cf28e5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "52ebce7c07d487f6b5a483b95520663df03fd86b",
+        "code": 1
+      },
+      {
+        "commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+        "code": 1
+      },
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+        "code": 1
+      },
+      {
+        "commit": "6c2a5ab48d475d66adb19d2909929a6447130c52",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "de2320ac743ef752acb37c5ffe536ce1abc0d281",
+        "code": 1
+      },
+      {
+        "commit": "4969cf28e5e46bc5824a081f1e7fe4d6bbd6fb40",
+        "code": 1
+      },
+      {
+        "commit": "035af38ab1e5aae95ece213dcc9a9c6d79cff46f",
+        "code": 125
+      },
+      {
+        "commit": "9b452bc7f19c4f7c3a4dd41d02b987873fe8303b",
+        "code": 125
+      },
+      {
+        "commit": "ae5315891af93c06dda71c3a2543ae10c5ad5894",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9d08c81c22548f4c22c30c62873831982fa2b64c",
+    "branch": "crew/case-009-20261222224706",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 77848215..6f3a5484 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -470,6 +470,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           indent = line.search(this.rules.other.nonSpaceChar); // Find first non-space char\n           indent = indent > 4 ? 1 : indent; // Treat indented code blocks (> 4 spaces) as having only 1 indent\n           itemContents = line.slice(indent);\n+          // make `line` relative to the item content so its leading spaces are not mistaken for indented code\n+          line = itemContents;\n           indent += bulletIndent;\n         }\n \n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix mostly holds, but I found one input it gets wrong.\n\nThe `build:esbuild` build passed, and `test:specs` exited 0. The `src/` tree had no uncommitted diff, so I couldn't compare against the pre-fix build. All 32 probe inputs are in `.crew/probe/a.mjs` and `.crew/probe/b.mjs`.\n\n**Passing:** all five lazy-continuation cases from the report now give the expected output. So do these variants:\n- Ordered lists (`1.`) and `*`/`+` markers.\n- Nested lists and nested blockquotes.\n- Hard breaks (`foo  \\nbar`).\n- A block starter after the item (`>`, `#`, `***`, a code fence, `1.`, `<div>`), which correctly ends the list.\n- A blank line before the next paragraph, which correctly ends the list.\n- Tables and link definitions inside the item.\n- `-     code` (5 spaces), which gives a code block with the next line not lazy.\n\n**Failing:** a lazy line followed by a setext underline.\n\n- Input: `\"-    foo\\nbar\\n===\\n\"`\n- Got: `<ul><li><h1>foo\\nbar</h1></li></ul>`\n- Expected (CommonMark): the item stays a paragraph, `<li>foo\\nbar\\n===</li>`, because a lazy line can't become a setext heading.\n- Comparison: the same text with a normal one-space marker gives `<li>foo\\nbar\\n===</li>`, as does `- foo\\n  bar\\n===`. Only the multi-space marker case misbehaves.\n\nVERDICT: BROKEN — `\"-    foo\\nbar\\n===\\n\"` (and likely the same pattern with `---` as the underline, which I didn't probe)"
+  },
+  "finished": true
+}

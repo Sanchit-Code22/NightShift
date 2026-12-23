@@ -1,0 +1,138 @@
+{
+  "runId": "case-018-20261222230009",
+  "caseId": "case-018",
+  "carriedMs": 101558,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-018-20261222230009",
+      "commit": "05a0757e87f8ead982f88fd9e99f69add1ca23e4",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes. `tsc --noEmit` reports no errors, and the spec tests (2031) and unit tests (256) all pass. `npm run lint` printed no errors, and it runs `eslint --fix`.\n\n**Cause:** the indented-code rule matches `    b\\n\\n    c` as one block, blank line included. In `Lexer.blockTokens`, any indented code that followed a paragraph or text token was appended to it, so the blank line and the code that should have followed it ended up in the paragraph.\n\n**Fix:**\n- **`src/Lexer.ts`:** indented code only continues a paragraph or text token when that token doesn't already end in a blank line. Only the lines before the first blank line are merged, and the trailing newline is stripped from the merged text. The rest is lexed as a real code block.\n- **`src/rules.ts`:** I added a `blankLineInside` regex, `/\\n[ \\t]*\\n/`, which the lexer uses to find that first blank line.\n\nI didn't run `test:recheck` or the other `npm test` steps (UMD, CJS, types).\n\nThe bug is fixed. I ran the full chain as one command (`npm run build:esbuild && npx tsc --noEmit && npm run test:specs && npm run test:unit && npm run lint && node .crew/repro.mjs`), and it exited 0.\n\n- **Spec tests:** the preview shows `ℹ fail 0`, but the spec output was truncated, so I didn't see the pass count here. The 2031 passes come from my earlier run.\n- **Unit tests:** 256 pass, 0 fail.\n- **Repro:** `.crew/repro.mjs` prints `PASS: output is as expected`.\n- **Types and lint:** `tsc --noEmit` and `npm run lint` finished with no errors.\n\nI didn't run `test:recheck` or the other `npm test` steps (UMD, CJS, types)."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-018-20261222214605",
+  "pass": 1,
+  "case": {
+    "id": "case-018",
+    "project": "marked",
+    "version": "18.2.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- Run this\n      after wrapping\n\n      npm install\n\n- a\n      b\n\n      c\n\n  d\n",
+    "expectedOutput": "<ul>\n<li><p>Run this\nafter wrapping</p>\n<pre><code>npm install\n</code></pre>\n</li>\n<li><p>a\nb</p>\n<pre><code>c\n</code></pre>\n<p>d</p>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p>Run this\nafter wrapping\n\nnpm install\n</p>\n</li>\n<li><p>a\nb\n\nc</p>\n<p>d</p>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "a0925cca0227082e83feb2461115fbef1a30ecca",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p>Run this\\nafter wrapping</p>\\n<pre><code>npm install\\n</code></pre>\\n</li>\\n<li><p>a\\nb</p>\\n<pre><code>c\\n</code></pre>\\n<p>d</p>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p>Run this\\nafter wrapping\\n\\nnpm install\\n</p>\\n</li>\\n<li><p>a\\nb\\n\\nc</p>\\n<p>d</p>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is bced6159d3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "73d5116de4e183be2fc59ca45f567da0bfca41a3",
+        "code": 1
+      },
+      {
+        "commit": "b4eeb40b5473b932f518d99bf890ee7609d98eea",
+        "code": 1
+      },
+      {
+        "commit": "0287341c94befe6bbb74da2d4561f5adfddd72ac",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "bced6159d37753a6cff2b2d31d34a08d46e6c999",
+        "code": 1
+      },
+      {
+        "commit": "dfcbc604e6dd98d790c4e6a59762ee56c0ab647c",
+        "code": 125
+      },
+      {
+        "commit": "ea01b9ff17a6eb3657570d6d390cdc59a146523a",
+        "code": 125
+      },
+      {
+        "commit": "65febe408e54b496e952084a30d5e25d56af63c4",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "05a0757e87f8ead982f88fd9e99f69add1ca23e4",
+    "branch": "crew/case-018-20261222230009",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 07c55eff..0d677953 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -171,13 +171,23 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n \n       // code\n-      if (token = this.tokenizer.code(src)) {\n+      const prevToken = tokens.at(-1);\n+      const continuesParagraph = (prevToken?.type === 'paragraph' || prevToken?.type === 'text') && !prevToken.raw.endsWith('\\n\\n');\n+      let codeSrc = src;\n+      if (continuesParagraph) {\n+        // Only the lines before a blank line can continue the paragraph\n+        const blankIndex = src.search(other.blankLineInside);\n+        if (blankIndex >= 0) {\n+          codeSrc = src.slice(0, blankIndex + 1);\n+        }\n+      }\n+      if (token = this.tokenizer.code(codeSrc)) {\n         src = src.substring(token.raw.length);\n-        const lastToken = tokens.at(-1);\n+        const lastToken = tokens.at(-1) as Tokens.Paragraph | Tokens.Text;\n         // An indented code block cannot interrupt a paragraph.\n-        if (lastToken?.type === 'paragraph' || lastToken?.type === 'text') {\n+        if (continuesParagraph) {\n           lastToken.raw += (lastToken.raw.endsWith('\\n') ? '' : '\\n') + token.raw;\n-          lastToken.text += '\\n' + token.text;\n+          lastToken.text += '\\n' + (token.text.endsWith('\\n') ? token.text.slice(0, -1) : token.text);\n           this.inlineQueue.at(-1)!.src = lastToken.text;\n         } else {\n           tokens.push(token);\ndiff --git a/src/rules.ts b/src/rules.ts\nindex 4a547df2..c268c65d 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -59,6 +59,7 @@ export const other = {\n   leadingSpaceTab: /^[ \\t]+/,\n   multipleSpaceGlobal: /\\s+/g,\n   blankLine: /^[ \\t]*$/,\n+  blankLineInside: /\\n[ \\t]*\\n/,\n   doubleBlankLine: /\\n[ \\t]*\\n[ \\t]*$/,\n   blockquoteStart: /^ {0,3}>/,\n   // Neutralize a lazy setext underline, including one with trailing tabs.\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input, but a similar input still renders wrongly. Its \"loose list\" detection misses a paragraph followed by an indented code block.\n\nCommonMark says a blank line between two block children of one item makes the list loose, so the paragraph should be wrapped in `<p>`. The reported input only comes out right because its second item has a blank line before `d`, which already makes the list loose.\n\nInputs that give wrong output (run with `new Marked().parse`, probes in `.crew/probe/`):\n1. `- a\\n      b\\n\\n      c\\n` gives `<li>a\\nb<pre><code>c\\n</code></pre></li>`. Expected `<li><p>a\\nb</p><pre><code>c\\n</code></pre></li>`.\n2. `- a\\n- b\\n      c\\n\\n      d\\n` gives a tight list, `<li>b\\nc<pre>…`. Expected `<p>b\\nc</p>` before the `<pre>`.\n3. `1. a\\n       b\\n\\n       c\\n` gives `<li>a\\nb<pre>…`. Expected `<p>a\\nb</p>`.\n4. `> - a\\n>       b\\n>\\n>       c\\n` gives the same tight output. Expected `<p>a\\nb</p>`.\n5. `- a\\n  - b\\n        c\\n\\n        d\\n` gives `<li>b\\nc<pre>…` inside the nested list. Expected `<p>b\\nc</p>`.\n\nOther inputs I tried gave plausible output:\n- `- a\\n  b\\n\\n  c\\n` gives a loose list with two paragraphs.\n- `- a\\n\\n      c\\n` gives `<p>a</p>` followed by the code block.\n- `- a\\n  b\\n\\n      c\\n` gives `<p>a\\nb</p>` followed by the code block.\n- The tab and five-space variants give two paragraphs, as expected.\n- The fenced-code and `-\\n      code` inputs look fine.\n\nI did not confirm whether the tight-list output in inputs 1–5 also occurred before the fix.\n\nVERDICT: BROKEN — inputs: `- a\\n      b\\n\\n      c\\n`; `- a\\n- b\\n      c\\n\\n      d\\n`; `1. a\\n       b\\n\\n       c\\n`; `> - a\\n>       b\\n>\\n>       c\\n`; `- a\\n  - b\\n        c\\n\\n        d\\n`"
+  },
+  "finished": true
+}

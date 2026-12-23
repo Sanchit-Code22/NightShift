@@ -1,0 +1,137 @@
+{
+  "runId": "case-035-20261223170141",
+  "caseId": "case-035",
+  "carriedMs": 100316,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-035-20261223170141",
+      "commit": "6301aa538f8c9819f0d64dd168bb2876ad54cc5e",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` passes, the spec suite (1981 tests) passes, and so do the unit tests (242).\n\n**Cause:** In `Tokenizer.blockquote` (`src/Tokenizer.ts`), a lazy continuation line (`b`) after a nested quote (`> > a`) re-parsed the rest of the quote with the outer `>` markers stripped. After that, the code stopped with `break`. Everything after the nested quote's end, such as `>`, `> c`, `> # heading`, `> ---` and `> - item`, was left out of the outer quote. The lexer then parsed those lines as separate top-level blockquotes.\n\n**Fix:** After the nested blockquote takes the continuation lines it consumes, the tokenizer now keeps looping if the next remaining line still starts with `>`. Those lines are then parsed as content of the outer blockquote. If the next line has no marker, it still breaks as before, so unmarked lines after a quote still end it (`blockquote_empty_nested_following_text`, `blockquote_lazy_after_table`).\n\nI didn't add a spec test, since you said not to change test files.\n\nThe bug is fixed, and the full check now passes. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0. `.crew/repro.mjs` also printed `PASS` earlier, after the last edit.\n\n**Cause:** In `Tokenizer.blockquote` (`src/Tokenizer.ts`), a lazy line (`b`) after a nested quote (`> > a`) made the tokenizer re-parse the nested quote's content. After that it stopped with `break`. The `>` lines that followed (`> c`, `> # heading`, `> ---`, `> - item`) were left out of the outer quote. They then became separate top-level blockquotes.\n\n**Fix:** After the nested quote takes the lines it consumes, the loop now continues when the next remaining line still starts with `>`. Those lines then become part of the outer quote. If the next line has no `>` marker, it still breaks as before.\n\nI didn't add a spec test, since you said not to change test files."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-035-20261223153206",
+  "pass": 8,
+  "case": {
+    "id": "case-035",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> > a\nb\n>\n> c\n\n> > a\nb\n> # heading\n\n> > a\nb\n> ---\n\n> > a\nb\n> - item\n",
+    "expectedOutput": "<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<p>c</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<h1>heading</h1>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<hr>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<ul>\n<li>item</li>\n</ul>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>c</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<h1>heading</h1>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<hr>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li>item</li>\n</ul>\n</blockquote>\n"
+  },
+  "baseCommit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<p>c</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<h1>heading</h1>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<hr>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<ul>\\n<li>item</li>\\n</ul>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>c</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<h1>heading</h1>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<hr>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li>item</li>\\n</ul>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c43a67e717; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "de2320ac743ef752acb37c5ffe536ce1abc0d281",
+        "code": 1
+      },
+      {
+        "commit": "0de7188bf1f30511490c961d53865390e7ede956",
+        "code": 1
+      },
+      {
+        "commit": "c43a67e717f090336fdf08fe1336b44241cb5883",
+        "code": 1
+      },
+      {
+        "commit": "e64f226539baafee2935e173281157c70fb402db",
+        "code": 125
+      },
+      {
+        "commit": "a01488a436db327aa519944519fa779235d24b63",
+        "code": 125
+      },
+      {
+        "commit": "630aaa65b5c17f7c0839cffe0344a6b62baf8b1f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "6301aa538f8c9819f0d64dd168bb2876ad54cc5e",
+    "branch": "crew/case-035-20261223170141",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3ee78c52..c32a940b 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -285,6 +285,11 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n             raw = `${raw}\\n${consumed.join('\\n')}`;\n           }\n           text = text.substring(0, text.length - oldToken.text.length) + newToken.text;\n+          lines = lines.slice(consumed.length);\n+          // remaining lines that still carry a marker belong to this blockquote\n+          if (lines.length > 0 && this.rules.other.blockquoteStart.test(lines[0])) {\n+            continue;\n+          }\n           break;\n         } else if (lastToken?.type === 'list') {\n           // include continuation in nested list\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against every new input I tried. I only ran a script and read the output, so no files changed apart from the scripts under `.crew/probe/`.\n\nThe four inputs from the report now give the expected output. A lazy-continuation line (`b`) inside a nested blockquote no longer closes both quotes when the next `>` line is blank or starts a heading, `---`, a list or a fence.\n\nThese new inputs all gave CommonMark-correct HTML:\n- A fenced code block after the lazy line.\n- An ordered list (`> 1. x`) after the lazy line.\n- A table header after the lazy line.\n- `<div>` after the lazy line, which correctly closes the inner quote.\n- Three-level nesting with a lazy line: `> > > a\\nb\\n> > c\\n> d` stays one paragraph in the innermost quote.\n- A trailing blank `>` line after the lazy line.\n- A real `> > c` continuation and a plain `> c` lazy continuation.\n- A heading after the lazy line with the inner marker repeated (`> > # h`).\n- A blank-line-separated pair of blockquotes, where each is parsed independently.\n\nWhitespace-only oddities, which the comparison rule ignores:\n- `> > a\\nb\\n> Setext\\n> ===` renders `<p>a\\nb\\nSetext\\n    ===</p>`. There is a stray indent before `===`. The text itself is right, because `===` can't be a setext underline when the line is lazy.\n- `> > a\\nb\\n>     code` keeps the leading spaces (`    code`) inside the paragraph.\n\nI didn't build the old code to confirm these two predate the fix.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

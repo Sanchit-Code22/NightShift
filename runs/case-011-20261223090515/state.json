@@ -1,0 +1,137 @@
+{
+  "runId": "case-011-20261223090515",
+  "caseId": "case-011",
+  "carriedMs": 76927,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-011-20261223090515",
+      "commit": "96096cf65f0fe916dc66c5cd6b184badc3aeeab6",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed: `.crew/repro.mjs` now exits 0 and prints `PASS`. The spec tests (2059) and unit tests (288) also pass. I didn't run lint or the type checks.\n\n**Cause:** In `Tokenizer.blockquote`, a lazy continuation line after a list inside a blockquote (like `> 2. b` followed by `c`) re-parses that list. That call goes through `this.list()`, which has two problems in this setting:\n- It returned `undefined`. The paragraph-interruption check looked at the stale `lexer.state.lastToken`, which was the outer `a` text. That is why the error was `Cannot read properties of undefined (reading 'raw')`.\n- It left `lexer.state.top` set to `true`. After the fix for the crash, that made the trailing `c` render as `<p>c</p>` instead of plain text.\n\n**Fix:** In `src/Tokenizer.ts`, in the blockquote's `lastToken?.type === 'list'` branch, I clear `lastToken` around the re-parse. I also save `state.top` before it and restore it afterwards.\n\nThe fix works: `npm run build:esbuild && npm run test:specs && npm run test:unit` exits 0, and `node .crew/repro.mjs` printed `PASS` earlier. Lint and the type checks were not run.\n\n**Cause:** In `Tokenizer.blockquote`, a lazy line after a list inside a blockquote re-parses that list through `this.list()`. That call had two problems:\n- It returned `undefined` because of a stale `state.lastToken`, which caused the `reading 'raw'` crash.\n- It left `state.top` set to `true`, which made the trailing `c` render as a paragraph instead of plain text.\n\n**Fix:** In `src/Tokenizer.ts`, around the re-parse in the blockquote's list branch, I clear `lastToken` and restore `state.top` afterwards."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-011-20261223075053",
+  "pass": 4,
+  "case": {
+    "id": "case-011",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- a\n  > 2. b\nc\n\n---\n\n- a\n  > 0. b\nc\n\n---\n\n- a\n  > > 2. b\nc\n\n---\n\n- a\n  > -\n  c\n\n---\n\n- a\n  > 2.\n  c\n\n---\n\n- a\n  > 2. b\n  > c\nd\n",
+    "expectedOutput": "<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"0\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<blockquote>\n<ol start=\"2\">\n<li>b\nc</li>\n</ol>\n</blockquote>\n</blockquote>\n</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ul>\n<li></li>\n</ul>\n</blockquote>\nc</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li></li>\n</ol>\n</blockquote>\nc</li>\n</ul>\n<hr>\n<ul>\n<li>a<blockquote>\n<ol start=\"2\">\n<li>b\nc\nd</li>\n</ol>\n</blockquote>\n</li>\n</ul>\n",
+    "actualOutput": "<p>An error occurred:</p><pre>Cannot read properties of undefined (reading &#39;raw&#39;)\nPlease report this to https://github.com/markedjs/marked.</pre>"
+  },
+  "baseCommit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"0\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc</li>\\n</ol>\\n</blockquote>\\n</blockquote>\\n</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ul>\\n<li></li>\\n</ul>\\n</blockquote>\\nc</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li></li>\\n</ol>\\n</blockquote>\\nc</li>\\n</ul>\\n<hr>\\n<ul>\\n<li>a<blockquote>\\n<ol start=\\\"2\\\">\\n<li>b\\nc\\nd</li>\\n</ol>\\n</blockquote>\\n</li>\\n</ul>\\n\"\nactual:   \"<p>An error occurred:</p><pre>Cannot read properties of undefined (reading &#39;raw&#39;)\\nPlease report this to https://github.com/markedjs/marked.</pre>\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3993763cf5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "201bfce495e6e57be6f2c91e822e65f33a546040",
+        "code": 1
+      },
+      {
+        "commit": "04f1c6e5189076d38b00d41acf9bff235532123a",
+        "code": 1
+      },
+      {
+        "commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+        "code": 1
+      },
+      {
+        "commit": "1d4d8fe6f5ed2a4ead1a75bf67627318ca92115a",
+        "code": 1
+      },
+      {
+        "commit": "cead8de96f2ee32d79e1de187bd099929f7409a8",
+        "code": 1
+      },
+      {
+        "commit": "3993763cf535d941e7252852a6342919e0e6ca96",
+        "code": 1
+      },
+      {
+        "commit": "69e78453df725bd61aadad3e9457498d8d43ded6",
+        "code": 125
+      },
+      {
+        "commit": "d1f13195dd98260cbe84f977fe0b70ca924024fd",
+        "code": 125
+      },
+      {
+        "commit": "06968a8a14ffcbf171cac2242069c04d11b9008c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "96096cf65f0fe916dc66c5cd6b184badc3aeeab6",
+    "branch": "crew/case-011-20261223090515",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3cd1b8b3..9aa6a15b 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -360,7 +360,14 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // include continuation in nested list\n           const oldToken = lastToken as Tokens.List;\n           const newText = oldToken.raw + '\\n' + lines.join('\\n');\n+          // the list is re-parsed from its start, so the enclosing paragraph must not\n+          // make it look like a list interrupting that paragraph\n+          const outerLastToken = this.lexer.state.lastToken;\n+          this.lexer.state.lastToken = undefined;\n+          const outerTop = this.lexer.state.top;\n           const newToken = this.list(newText)!;\n+          this.lexer.state.top = outerTop;\n+          this.lexer.state.lastToken = outerLastToken;\n           tokens[tokens.length - 1] = newToken;\n \n           // The list raw has no '>' markers, so it cannot be cut out of `raw`.\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix.\n\n- **Reported input:** the full input now gives exactly the expected HTML, with no \"An error occurred\".\n- **Extra inputs:** I ran about 27 other inputs, each with default GFM, `gfm:false` and `pedantic:true` (all with `silent:true`). None threw or returned the error page. Their outputs looked sensible when I read them, but I only compared the six reported cases against the expected HTML.\n- **What the extra inputs covered:**\n  - Start numbers `0`, `1` and `12345678`.\n  - `)` delimiters.\n  - Empty items.\n  - Ordered-list parents.\n  - An empty parent item.\n  - Nested quotes.\n  - Lazy continuation lines.\n  - Following headings, blockquotes, `-` items and fences.\n  - Lists inside a quote inside a quote.\n- **Files:** I only added probe scripts under `.crew/probe/`. Running `npm run build:esbuild` also rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

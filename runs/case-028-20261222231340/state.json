@@ -1,0 +1,137 @@
+{
+  "runId": "case-028-20261222231340",
+  "caseId": "case-028",
+  "carriedMs": 83950,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-028-20261222231340",
+      "commit": "b402832c91786426c327bbb338541eb5c1cb4dc4",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro now passes, along with the 1997 spec tests and the unit tests. I didn't run lint or `test:types`, and I didn't check that the unit-test count was non-zero.\n\n**Cause:** In `Tokenizer.blockquote`, lazy continuation lines (lines without a `>` marker) are split off and lexed again as a separate chunk. With `lastParagraphClipped` set, that chunk is meant to extend the previous paragraph. But `Lexer.blockTokens` tried the html rule first. A lone line such as `</span>` or `<a href=\"bar\">` therefore matched as a type-7 HTML block, which can't interrupt a paragraph. That ended the paragraph and produced the broken output.\n\n**Fix:** In `src/Lexer.ts`, `blockTokens` now skips the html tokenizer when it is lexing a lazy continuation. That means `lastParagraphClipped` is true and the last token is a paragraph whose raw doesn't end in a newline. The text then falls through to the paragraph merge.\n\n`<div>` still interrupts the quote as before, because the blockquote regex already stops there.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit` now exits 0 as a single command, with no pipe. That run covers all three steps: the build, the spec tests and the unit tests.\n\nThe repro printed `PASS` earlier, and I didn't re-run it separately after this check.\n\nThe fix is the same one as before: `src/Lexer.ts` no longer lets an HTML block interrupt a lazy paragraph continuation inside a blockquote. I didn't run lint or `test:types`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-028-20261222215904",
+  "pass": 1,
+  "case": {
+    "id": "case-028",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> foo\n</span>\n\n> foo\n<a href=\"bar\">\n> baz\n\n> > foo\n</em>\n\n> foo\n<div>\n</div>\n",
+    "expectedOutput": "<blockquote>\n<p>foo\n</span></p>\n</blockquote>\n<blockquote>\n<p>foo\n<a href=\"bar\">\nbaz</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>foo\n</em></p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n",
+    "actualOutput": "<blockquote>\n<p>foo</p>\n</span></blockquote>\n<blockquote>\n<p>foo</p>\n<a href=\"bar\">\nbaz</blockquote>\n<blockquote>\n<blockquote>\n<p>foo</p>\n</em></blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n"
+  },
+  "baseCommit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<p>foo\\n</span></p>\\n</blockquote>\\n<blockquote>\\n<p>foo\\n<a href=\\\"bar\\\">\\nbaz</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo\\n</em></p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"\nactual:   \"<blockquote>\\n<p>foo</p>\\n</span></blockquote>\\n<blockquote>\\n<p>foo</p>\\n<a href=\\\"bar\\\">\\nbaz</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo</p>\\n</em></blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is fa70b90c7b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "219492a64e5cd0a7f264678b7a80bdd2201c970b",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "627d9ae4e5ea403580782a8f6e21fbc8bf56f4c1",
+        "code": 1
+      },
+      {
+        "commit": "641e5df93577d7b29614900b10bc771c250a249b",
+        "code": 1
+      },
+      {
+        "commit": "fa70b90c7bee1a000631077c7fac2b4514c5a726",
+        "code": 1
+      },
+      {
+        "commit": "e6167a9a4096592689f17a026867618ecc42dd45",
+        "code": 125
+      },
+      {
+        "commit": "f2dbda1c84bc3e5a9f461b335edbc05c1273eca4",
+        "code": 125
+      },
+      {
+        "commit": "a7949596ce705152069842493acffe85bced2252",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "b402832c91786426c327bbb338541eb5c1cb4dc4",
+    "branch": "crew/case-028-20261222231340",
+    "changedFiles": [
+      "src/Lexer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 834435d3..abb7c6e1 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -218,7 +218,10 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n \n       // html\n-      if (token = this.tokenizer.html(src)) {\n+      // a clipped paragraph continues lazily, so html type 7 cannot interrupt it\n+      const lazyLast = tokens.at(-1);\n+      const lazyContinuation = lastParagraphClipped && lazyLast?.type === 'paragraph' && !lazyLast.raw.endsWith('\\n');\n+      if (!lazyContinuation && (token = this.tokenizer.html(src))) {\n         src = src.substring(token.raw.length);\n         tokens.push(token);\n         continue;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I tried to break the fix with about 55 new inputs and couldn't. I'm finishing up now.\n\n- **Reported input:** it now gives exactly the expected output.\n- **Lazy continuation:** after a block quote paragraph, the following cases all continue the paragraph or break out as they should. I covered closing tags, unknown or custom tags, `<a>`, `<span>` and `<br>`. I also ran the same tag variants with `gfm:false` and `pedantic:true`.\n- **Still interrupting:** HTML block types 1–6 (`<div>`, `<pre>`, `<!--`, `<script>`, `<table>`, `<p>`) still interrupt the paragraph, as before.\n- **Other edge cases:** blank-line separation, nested quotes, CRLF, no trailing newline, hard breaks and block quotes inside list items all behave correctly. I also checked that headings, `---`, lists, fences and link definitions after the lazy line still break out correctly.\n- **Possible side effect:** `- foo\\n</span>` renders `<li>foo</span></li>` with no newline. That only differs in whitespace, and the comparison ignores it. I didn't check whether it already behaved this way before the fix.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

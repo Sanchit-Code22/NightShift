@@ -1,0 +1,137 @@
+{
+  "runId": "case-022-20261223151018",
+  "caseId": "case-022",
+  "carriedMs": 75898,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-022-20261223151018",
+      "commit": "86fa3623592b2f006ab2c38ae7a7b96aaff302f4",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `emStrong` (`src/Tokenizer.ts`), a mid-run opener is one left over after an earlier star in the same run was emitted as text. It always gave up (`break`) when its closer could also open, such as the `*` in `a*a`. That rule exists so `**a*b*c` gives `**a<em>b</em>c`. It also fired when nothing later could take over, so inputs like `***a*a` and `***a**a` stayed plain text.\n\n**Fix:** The `break` now applies only when two things hold. The ambiguous closer would fully close the opener, and another delimiter of the same character appears later in the source. Otherwise matching continues.\n\n**Checks:**\n- `node .crew/repro.mjs` prints PASS and exits 0.\n- All 2021 spec tests and 244 unit tests pass.\n- I did not run lint, type checks or `test:recheck`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-022-20261223133503",
+  "pass": 7,
+  "case": {
+    "id": "case-022",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "***a*a\n\n***a**a\n\n***a*a*\n\n****a*a\n\n-***[h]*\"a\n\n**a*a*\n",
+    "expectedOutput": "<p>**<em>a</em>a</p>\n\n<p>*<strong>a</strong>a</p>\n\n<p>*<em><em>a</em>a</em></p>\n\n<p>***<em>a</em>a</p>\n\n<p>-**<em>[h]</em>&quot;a</p>\n\n<p>**a<em>a</em></p>\n",
+    "actualOutput": "<p>***a*a</p>\n<p>***a**a</p>\n<p>***a<em>a</em></p>\n<p>****a*a</p>\n<p>-***[h]*&quot;a</p>\n<p>**a<em>a</em></p>\n"
+  },
+  "baseCommit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>**<em>a</em>a</p>\\n\\n<p>*<strong>a</strong>a</p>\\n\\n<p>*<em><em>a</em>a</em></p>\\n\\n<p>***<em>a</em>a</p>\\n\\n<p>-**<em>[h]</em>&quot;a</p>\\n\\n<p>**a<em>a</em></p>\\n\"\nactual:   \"<p>***a*a</p>\\n<p>***a**a</p>\\n<p>***a<em>a</em></p>\\n<p>****a*a</p>\\n<p>-***[h]*&quot;a</p>\\n<p>**a<em>a</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 00f4a0a5be; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "9a26ae9ceeb26f79f35a03ec910f996147087ef8",
+        "code": 1
+      },
+      {
+        "commit": "6fd880c3106990d197190a17ede789e8f9a10346",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "2f90743801b8dfee146b8fc0e78b5f1719e2854c",
+        "code": 1
+      },
+      {
+        "commit": "58367a53dbdb328f55d426e4437fa1cb84f77c19",
+        "code": 1
+      },
+      {
+        "commit": "00f4a0a5be598b149f3fecbacfde25c663c50e98",
+        "code": 1
+      },
+      {
+        "commit": "8b821c0a4ae2359d79e817d3598ed8c0bfafb4e7",
+        "code": 125
+      },
+      {
+        "commit": "22ac2cf2d2cf352b90a1f76b3523bc3d6894d5f6",
+        "code": 125
+      },
+      {
+        "commit": "11656f8bd4ea7a40cd083748834625e639654bda",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "86fa3623592b2f006ab2c38ae7a7b96aaff302f4",
+    "branch": "crew/case-022-20261223151018",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 9daf72ea..29adb18f 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -1033,7 +1033,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           delimTotal += rLength;\n           continue;\n         } else if (match[5] || match[6] || openerCanClose) { // either Left or Right Delim\n-          if (midRun && (match[5] || match[6])) {\n+          if (midRun && (match[5] || match[6])\n+            && delimTotal - rLength <= 0\n+            && maskedSrc.indexOf(delimChar, match.index + match[0].length) !== -1) {\n             // A mid-run opener cannot close against an ambiguous delimiter that\n             // can also open; that delimiter opens its own emphasis span instead.\n             break;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I couldn't break it with new inputs.\n\n- **Reported input:** all six paragraphs now match the expected output.\n- **New inputs:** I ran 32 variants and compared each to the `commonmark` reference parser, which is in `node_modules`. They covered `***` and `****` runs, closers of different lengths, `_` mixed with `*`, runs next to links and code spans, and cases that used to work such as `***a***` and `**a *b***`. All 32 matched, with no differences.\n- **Existing tests:** `npm run test:specs` and `npm run test:unit` both exited 0. The unit run reported 2021 pass and 0 fail. I only read the tail of the spec output.\n- **Files:** the only file I added is `.crew/probe/a.mjs`.\n- **Build:** `npm run build:esbuild` rewrote the git-ignored `lib/` bundles.\n- **Git:** `git status` was clean before the build. The fix is already committed as `86fa3623 crew attempt 1`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

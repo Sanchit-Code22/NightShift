@@ -1,0 +1,117 @@
+{
+  "runId": "case-030-20261223070625",
+  "caseId": "case-030",
+  "carriedMs": 110879,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-030-20261223070625",
+      "commit": "89adf39a000ba0b9a889884523b4c6f1e4ce6b8e",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes. Spec tests and unit tests both report 0 failures.\n\n**Cause:** In `Tokenizer.blockquote`, commit 2d3899b made `blockquoteMarkerWhitespace` expand every tab after the `>` marker into spaces. For `> \\tfoo`, the marker took the one space and the tab was then turned into 2 spaces. A fenced code block, which should keep its tab, got `  foo`.\n\n**Fix:** In `src/Tokenizer.ts`, tab expansion is now skipped when the whitespace after `>` starts with a space. The marker consumes that space and any tab after it stays literal. Whitespace that starts with a tab, such as `>\\ttest` or `>\\t\\tfoo`, is still expanded, so the existing `tab_after_blockquote` and `blockquote_tab_indented_code` specs still pass.\n\nRebuilding refreshed the git-ignored `lib/` files. I did not commit anything.\n\nThe bug is fixed. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, and `node .crew/repro.mjs` printed `PASS`. The two tab specs (`tab_after_blockquote`, `blockquote_tab_indented_code`) pass too.\n\n**Cause:** Commit 2d3899b made `Tokenizer.blockquote` expand every tab after the `>` marker into spaces. For `> \\tfoo`, the marker took the one space and the tab was then expanded to 2 spaces. A fenced code block, which should keep its tab, got `  foo`.\n\n**Fix:** In `src/Tokenizer.ts`, tab expansion is now skipped when the whitespace after `>` starts with a space. The marker consumes that space and any tab after it stays literal. Whitespace that starts with a tab, such as `>\\ttest` or `>\\t\\tfoo`, is still expanded.\n\nRebuilding refreshed the git-ignored `lib/` files. I did not commit anything."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-030-20261222231607",
+  "pass": 2,
+  "case": {
+    "id": "case-030",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "> ```\n> \tfoo\n> ```\n",
+    "expectedOutput": "<blockquote>\n<pre><code>\tfoo\n</code></pre>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n</blockquote>\n"
+  },
+  "baseCommit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<pre><code>\\tfoo\\n</code></pre>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+    "subject": "fix: expand a tab after the block quote marker to the next tab stop (#4110)",
+    "parent": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "9e64a6a3fe6b826d113fc337c21ebe345455a842",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "89adf39a000ba0b9a889884523b4c6f1e4ce6b8e",
+    "branch": "crew/case-030-20261223070625",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7e304417..9aee6746 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -238,7 +238,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // the marker only consumes one space of it; the rest is content\n           .replace(\n             this.rules.other.blockquoteMarkerWhitespace,\n-            (_, marker: string, whitespace: string) => marker + expandTabs(whitespace, marker.length),\n+            (_, marker: string, whitespace: string) => whitespace[0] === ' ' ? _ : marker + expandTabs(whitespace, marker.length),\n           )\n           // precede setext continuation with 4 spaces so it isn't a setext\n           .replace(this.rules.other.blockquoteSetextReplace, '\\n    $1')\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix makes the reported case pass, but it breaks other inputs that behaved better or differently before. I built the fix (HEAD) and the parent commit and compared 19 inputs with `.crew/probe/p1.mjs`. No source files were changed.\n\n**Passes:**\n- `> ```\\n> \\tfoo\\n> ```\\n` now gives `<pre><code>\\tfoo\\n</code></pre>` inside the blockquote, as expected.\n- `>\\tfoo` inside a fence still gives 2 spaces (`  foo`).\n- A double tab, a nested blockquote, `~~~` fences and an unclosed fence all keep the tab.\n\n**Regressions:**\n1. `> \\tfoo\\n` now renders `<blockquote><pre><code>foo` (a code block). The marker's optional space plus the tab is only 2 columns of indent, so CommonMark says this is a paragraph, not code. The parent commit gave `<p>  foo</p>`, which also had stray spaces but was not a code block.\n2. `> # h\\n> \\tx\\n` now renders `<h1>h</h1><pre><code>x`, again a code block from a 2-column indent. The parent commit gave `<p>  x</p>`.\n3. `> - ```\\n>   \\tfoo\\n>   ```\\n` now gives `<code>  foo` (2 spaces). The parent commit gave 4 spaces, which matches CommonMark: the tab starts at column 4 and expands to 4 columns. The same loss of tab width probably applies to any `> ` followed by other whitespace.\n\n**Cause:** the one-line change in `src/Tokenizer.ts` skips tab expansion whenever the whitespace after `>` starts with a space (`whitespace[0] === ' ' ? _ : …`). The leftover tab then reaches the block rules without being expanded, so its column width is lost.\n\nVERDICT: BROKEN — `> \\tfoo`, `> # h\\n> \\tx`, and `> - ```\\n>   \\tfoo\\n>   ```\\n`\n\nI ran `npm run build:esbuild` twice on its own, and both runs exited 0. `src/` matches HEAD, so `lib/` is rebuilt from the fixed source. The probe results in my earlier answer came from that fixed build.\n\n`git status --short` printed nothing, so `.crew/probe/` doesn't show as untracked. I didn't check why. It is probably git-ignored.\n\nThe verdict stands.\n\nVERDICT: BROKEN — `> \\tfoo`, `> # h\\n> \\tx`, and `> - ```\\n>   \\tfoo\\n>   ```\\n`"
+  },
+  "finished": true
+}

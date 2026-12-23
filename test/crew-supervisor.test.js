@@ -128,10 +128,11 @@ describe('a kill in each step, then resume', () => {
 });
 
 describe('re-check pass', () => {
-  it('runs each solved case once more and keeps the first report', async () => {
+  it('runs each solved case once more per pass and keeps the first report', async () => {
     const w = await makeWorld();
     const plan = w.plan([{ patch: w.patch }, HOLDS, { text: 'nothing' }]);
-    const cfg = w.cfg(plan);
+    const base = w.cfg(plan);
+    const cfg = { ...base, limits: { ...base.limits, recheckPasses: 1 } };
     await shift(cfg, { until: inHours(3) });
     const report = readFileSync(join(w.root, 'reports', 'case-001.md'), 'utf8');
 
@@ -140,7 +141,7 @@ describe('re-check pass', () => {
     assert.deepStrictEqual([again.round, again.previousRunId, again.outcome], ['recheck', first.runId, 'unsolved']);
     assert.strictEqual(done.totals.cases, 1);
     assert.strictEqual(readFileSync(join(w.root, 'reports', 'case-001.md'), 'utf8'), report);
-    assert.ok(existsSync(join(w.root, 'reports', 'case-001-recheck.md')));
+    assert.ok(existsSync(join(w.root, 'reports', 'case-001-recheck-1.md')));
 
     assert.strictEqual((await shift(cfg, { until: inHours(3), recheck: true })).totals.cases, 0);
     // A failed re-check is no reason for a second try.

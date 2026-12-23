@@ -1,0 +1,134 @@
+{
+  "runId": "case-009-20261222213150",
+  "caseId": "case-009",
+  "carriedMs": 58875,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-009-20261222213150",
+      "commit": "151ece446a94f3c667e7fbe72a4d2fed51d23453",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro now prints PASS and exits 0, the spec tests all pass (2063), and I didn't check the unit-test result. I didn't run lint or type checks.\n\n**Cause:** In `Tokenizer.list` (`src/Tokenizer.ts`), the first line of a list item was kept with its extra spaces after the marker. For `-    foo`, the line was `   foo`. The check for a lazy continuation line (like `bar`) then took that leading whitespace as an indented code block. So it ended the item early and `bar` became a separate paragraph.\n\n**Fix:** After the item indent is worked out, `line` is now set to `itemContents`, which is relative to the item content like every later line. The `-     code` case still counts as indented code.\n\nThe fix passes its checks. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, so the spec and unit suites pass with the change. The repro printed PASS and exited 0 in the earlier run.\n\nLint and type checks were not run. The cause and fix are as in my earlier answer."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-009",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "-    foo\nbar\n\nparagraph\n\n1.    foo\n  bar\n\nparagraph\n\n*    - nested\nbaz\n\nparagraph\n\n+    > quote\nqux\n\nparagraph\n\n-    # heading\nnot lazy\n\n-     code\nnot lazy\n",
+    "expectedOutput": "<ul>\n<li>foo\nbar</li>\n</ul>\n<p>paragraph</p>\n<ol>\n<li>foo\n  bar</li>\n</ol>\n<p>paragraph</p>\n<ul>\n<li><ul>\n<li>nested\nbaz</li>\n</ul>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><blockquote>\n<p>quote\nqux</p>\n</blockquote>\n</li>\n</ul>\n<p>paragraph</p>\n<ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>not lazy</p>\n<ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not lazy</p>\n",
+    "actualOutput": "<ul>\n<li>foo</li>\n</ul>\n<p>bar</p>\n<p>paragraph</p>\n<ol>\n<li>foo</li>\n</ol>\n<p>  bar</p>\n<p>paragraph</p>\n<ul>\n<li><ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>\n<p>baz</p>\n<p>paragraph</p>\n<ul>\n<li><blockquote>\n<p>quote</p>\n</blockquote>\n</li>\n</ul>\n<p>qux</p>\n<p>paragraph</p>\n<ul>\n<li><h1>heading</h1>\n</li>\n</ul>\n<p>not lazy</p>\n<ul>\n<li><pre><code>code\n</code></pre>\n</li>\n</ul>\n<p>not lazy</p>\n"
+  },
+  "baseCommit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\nbar</li>\\n</ul>\\n<p>paragraph</p>\\n<ol>\\n<li>foo\\n  bar</li>\\n</ol>\\n<p>paragraph</p>\\n<ul>\\n<li><ul>\\n<li>nested\\nbaz</li>\\n</ul>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><blockquote>\\n<p>quote\\nqux</p>\\n</blockquote>\\n</li>\\n</ul>\\n<p>paragraph</p>\\n<ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n<ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n\"\nactual:   \"<ul>\\n<li>foo</li>\\n</ul>\\n<p>bar</p>\\n<p>paragraph</p>\\n<ol>\\n<li>foo</li>\\n</ol>\\n<p>  bar</p>\\n<p>paragraph</p>\\n<ul>\\n<li><ul>\\n<li>nested</li>\\n</ul>\\n</li>\\n</ul>\\n<p>baz</p>\\n<p>paragraph</p>\\n<ul>\\n<li><blockquote>\\n<p>quote</p>\\n</blockquote>\\n</li>\\n</ul>\\n<p>qux</p>\\n<p>paragraph</p>\\n<ul>\\n<li><h1>heading</h1>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n<ul>\\n<li><pre><code>code\\n</code></pre>\\n</li>\\n</ul>\\n<p>not lazy</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4969cf28e5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "52ebce7c07d487f6b5a483b95520663df03fd86b",
+        "code": 1
+      },
+      {
+        "commit": "9a826dc0797e7a635ac97ef440229bed7bfb6b1c",
+        "code": 1
+      },
+      {
+        "commit": "fe0d3496e940442f7df964e28030034512cb050f",
+        "code": 1
+      },
+      {
+        "commit": "8e298c1d2f0523762e94162d27427dcae7a16336",
+        "code": 1
+      },
+      {
+        "commit": "6c2a5ab48d475d66adb19d2909929a6447130c52",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "de2320ac743ef752acb37c5ffe536ce1abc0d281",
+        "code": 1
+      },
+      {
+        "commit": "4969cf28e5e46bc5824a081f1e7fe4d6bbd6fb40",
+        "code": 1
+      },
+      {
+        "commit": "035af38ab1e5aae95ece213dcc9a9c6d79cff46f",
+        "code": 125
+      },
+      {
+        "commit": "9b452bc7f19c4f7c3a4dd41d02b987873fe8303b",
+        "code": 125
+      },
+      {
+        "commit": "ae5315891af93c06dda71c3a2543ae10c5ad5894",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "151ece446a94f3c667e7fbe72a4d2fed51d23453",
+    "branch": "crew/case-009-20261222213150",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 77848215..235b8302 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -471,6 +471,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           indent = indent > 4 ? 1 : indent; // Treat indented code blocks (> 4 spaces) as having only 1 indent\n           itemContents = line.slice(indent);\n           indent += bulletIndent;\n+          // `line` must be relative to the item content, like later lines\n+          line = itemContents;\n         }\n \n         if (blankLine && this.rules.other.blankLine.test(nextLine)) { // Items begin with at most one blank line\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now gives exactly the expected output.\n\nI ran 22 extra inputs, each with `gfm` on and off. Every output matched CommonMark.\n\n- **Lazy continuation:** it works with 4 spaces after the marker for the bullets `-`, `*` and `+` and for `1.`/`2.` ordered items. It also works for a nested item inside an item, for a list inside a blockquote, and when the list has loose items.\n- **Interruptions:** a blockquote, `---`, `* * *`, a fenced code block, a heading, an HTML block, a new bullet or a new `1.` item after the item all end it. Each one correctly stays out of the item.\n- **Blank lines:** a blank line followed by a non-indented line ends the item.\n- **Other shapes:** these also came out right.\n  - Task-list items.\n  - A marker followed by only spaces.\n  - A marker followed by a newline and then 4 spaces.\n  - Continuation lines indented by a tab.\n  - Continuation lines indented by 4 spaces.\n\nI didn't compare against the pre-fix code, so I can't say which of these cases already worked.\n\nI only added `.crew/probe/a.mjs`. `git status` was clean before I started, so no changes to the fix were visible. I rebuilt `lib/` with `npm run build:esbuild`, which rewrote the git-ignored build files.\n\nVERDICT: HOLDS\n\nThe only file I changed after the last build is my probe script, `.crew/probe/a.mjs`. No source file changed, so the build at `npm run build:esbuild` still covers `lib/`. The probe ran afterwards against that build, and its output is the evidence in my earlier answer.\n\nI did not run the repository's test suites. This was a report-only task, and the probe was the check that applied.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

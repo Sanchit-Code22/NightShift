@@ -1,0 +1,137 @@
+{
+  "runId": "case-035-20261223082957",
+  "caseId": "case-035",
+  "carriedMs": 144709,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-035-20261223082957",
+      "commit": "2de78ab42171fd987f985fe12326782e975cd82a",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed in `src/Tokenizer.ts` (`blockquote`). The repro now exits 0, and the spec and unit suites show 0 failures. I didn't run lint, types or the recheck script.\n\n**Cause:** when a lazy line (`b`) continued a nested blockquote, the code stripped one `>` marker from all the remaining lines and gave them to the nested blockquote. It then stopped as soon as part of that text wasn't consumed. The unconsumed lines (`> c`, `> # heading`, `> ---`, `> - item`) were left out of the outer blockquote's raw text. The lexer then tokenized them as a separate, second blockquote.\n\n**Fix:** the unconsumed lines are now handed back to the outer blockquote loop with the `lines = lines.slice(...); continue;` that already existed. They are parsed inside the outer blockquote, after the nested one.\n\nMy first attempts broke CommonMark example 251 and `blockquote_nested_lazy_continuation`. I went back to the original one-marker stripping and changed only the handling of leftover lines.\n\nThe bug is fixed. The command `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` ran on its own and exited 0. I didn't run lint, types or the recheck script.\n\nThe cause and fix are as in my earlier answer: unconsumed lines after a lazy nested-blockquote continuation now go back to the outer blockquote instead of becoming a separate one. The change is in `src/Tokenizer.ts`, in `blockquote`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-035-20261223071616",
+  "pass": 3,
+  "case": {
+    "id": "case-035",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> > a\nb\n>\n> c\n\n> > a\nb\n> # heading\n\n> > a\nb\n> ---\n\n> > a\nb\n> - item\n",
+    "expectedOutput": "<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<p>c</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<h1>heading</h1>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<hr>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n<ul>\n<li>item</li>\n</ul>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>c</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<h1>heading</h1>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<hr>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>a\nb</p>\n</blockquote>\n</blockquote>\n<blockquote>\n<ul>\n<li>item</li>\n</ul>\n</blockquote>\n"
+  },
+  "baseCommit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<p>c</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<h1>heading</h1>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<hr>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n<ul>\\n<li>item</li>\\n</ul>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>c</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<h1>heading</h1>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<hr>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>a\\nb</p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<ul>\\n<li>item</li>\\n</ul>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c43a67e717; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "de2320ac743ef752acb37c5ffe536ce1abc0d281",
+        "code": 1
+      },
+      {
+        "commit": "0de7188bf1f30511490c961d53865390e7ede956",
+        "code": 1
+      },
+      {
+        "commit": "c43a67e717f090336fdf08fe1336b44241cb5883",
+        "code": 1
+      },
+      {
+        "commit": "e64f226539baafee2935e173281157c70fb402db",
+        "code": 125
+      },
+      {
+        "commit": "a01488a436db327aa519944519fa779235d24b63",
+        "code": 125
+      },
+      {
+        "commit": "630aaa65b5c17f7c0839cffe0344a6b62baf8b1f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "2de78ab42171fd987f985fe12326782e975cd82a",
+    "branch": "crew/case-035-20261223082957",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3ee78c52..ca002d57 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -268,10 +268,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           const oldToken = lastToken as Tokens.Blockquote;\n           // The continuation lines belong to the same nesting frame as the\n           // nested blockquote, which already had one '>' marker stripped, so\n-          // strip one marker from them too. Otherwise a restated marker after a\n-          // lazy line is re-parsed as a spurious deeper blockquote.\n-          const continuation = lines.join('\\n');\n-          const newText = oldToken.raw + '\\n' + continuation.replace(this.rules.other.blockquoteSetextReplace2, '');\n+          // strip one marker from them too.\n+          const lazy = lines;\n+          const newText = oldToken.raw + '\\n' + lines.join('\\n').replace(this.rules.other.blockquoteSetextReplace2, '');\n           const newToken = this.blockquote(newText)!;\n           tokens[tokens.length - 1] = newToken;\n \n@@ -280,12 +279,17 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // lexer can still tokenize them (paragraph, next blockquote, etc.).\n           const leftover = newText.substring(newToken.raw.length).replace(/^\\n/, '');\n           const leftoverCount = leftover ? leftover.split('\\n').length : 0;\n-          const consumed = leftoverCount ? lines.slice(0, -leftoverCount) : lines;\n+          const consumed = leftoverCount ? lazy.slice(0, -leftoverCount) : lazy;\n           if (consumed.length > 0) {\n             raw = `${raw}\\n${consumed.join('\\n')}`;\n           }\n           text = text.substring(0, text.length - oldToken.text.length) + newToken.text;\n-          break;\n+          if (leftoverCount === 0 || consumed.length === 0) {\n+            break;\n+          }\n+          // unconsumed lines belong to the enclosing blockquote\n+          lines = lines.slice(consumed.length);\n+          continue;\n         } else if (lastToken?.type === 'list') {\n           // include continuation in nested list\n           const oldToken = lastToken as Tokens.List;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now produces the expected output exactly. I ran about 35 other inputs after `npm run build:esbuild`, and each one gave valid, CommonMark-consistent output. I didn't build or run the pre-fix code, so I can't confirm that the inputs that used to work are unchanged.\n\nThe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. They cover:\n\n- **Block types after the lazy line:** a blank `>` line, heading, `---`, `***`, `___`, `* * *`, bullet and ordered lists, fenced code, an HTML block, a table, and a Setext heading line.\n- **Deeper or mixed nesting:** three levels, restated `> >` markers, and `> x` before the nested blockquote.\n- **Several lazy lines:** a second lazy line after a block that closes the inner blockquote, and chains such as `> # h`, then `> > x`, then a lazy line.\n- **Repeated patterns:** the same pattern twice in a row.\n\nTwo outputs look odd, but I don't think the fix caused either one:\n\n- **List lazy line:** `> - a\\nb\\n> c` gives `<li>a b</li>` followed by `<p>c</p>`. CommonMark would put `c` inside the `<li>`. The fix's loop only changes the nested-blockquote branch, so this probably already behaved this way.\n- **Indented code:** `> > a\\nb\\n>     code` keeps `code` in the paragraph. That matches CommonMark, because indented code can't interrupt a paragraph.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

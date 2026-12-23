@@ -1,0 +1,139 @@
+{
+  "runId": "case-013-20261223145615",
+  "caseId": "case-013",
+  "carriedMs": 73773,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-013-20261223145615",
+      "commit": "213b76d0b2276ff8fc68e00087dbfc25f5d8eb60",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Repro passes, and all spec tests (2053) and unit tests still pass.\n\n**Cause:** The link tokenizer in `src/Tokenizer.ts` used JS `String.prototype.trim()` on the link destination. `trim()` strips all Unicode whitespace, including NBSP, U+1680, U+2003, U+2028, U+2029, U+202F, U+3000 and U+FEFF. CommonMark only allows ASCII space, tab and newline around a destination. So those characters were wrongly dropped from `href`/`src`.\n\n**Fix:** In `Tokenizer.link`, I replaced the three `.trim()` calls (`trimmedUrl`, the `cap[0]` trim, and `href`) with a regex that strips only `[ \\t\\n]`.\n\nI didn't run lint, the type check or the UMD/CJS tests. Only the repro, `test:specs` and `test:unit` were run.\n\nThe fix is confirmed. `npm run build:esbuild && npm run test:specs && npm run test:unit`, run on its own, exited 0. That run didn't cover the repro. Earlier `node .crew/repro.mjs` printed \"PASS: output is as expected\" and exited 0, and nothing has changed since.\n\n**Cause:** The link tokenizer in `src/Tokenizer.ts` used JS `.trim()` on the link destination. `.trim()` strips all Unicode whitespace, including NBSP, U+1680, U+2003, U+2028, U+2029, U+202F, U+3000 and U+FEFF. CommonMark only allows ASCII space, tab and newline around a destination, so those characters were wrongly dropped from `href` and `src`.\n\n**Fix:** In `Tokenizer.link`, I replaced the three `.trim()` calls with a regex that strips only `[ \\t\\n]`.\n\nI didn't run lint, the type check or the UMD/CJS tests."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-013-20261223131008",
+  "pass": 7,
+  "case": {
+    "id": "case-013",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "gfm": true,
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x]( /url)\n\n---\n\n[x](/url )\n\n---\n\n[x]( /url )\n\n---\n\n![x]( /url)\n\n---\n\n![x](/url )\n\n---\n\n![x]( /url )\n\n---\n\n[x](　/url)\n\n---\n\n[x](/url　)\n\n---\n\n[x](　/url　)\n\n---\n\n![x](　/url)\n\n---\n\n![x](/url　)\n\n---\n\n![x](　/url　)\n\n---\n\n[x](﻿/url)\n\n---\n\n[x](/url﻿)\n\n---\n\n[x](﻿/url﻿)\n\n---\n\n![x](﻿/url)\n\n---\n\n![x](/url﻿)\n\n---\n\n![x](﻿/url﻿)\n\n---\n\n[x](\n/url\n)\n\n[x](< /url > \"title\")\n\n[x]( /url  \"title\")\n",
+    "expectedOutput": "<p><a href=\"%C2%A0/url\">x</a></p>\n<hr>\n<p><a href=\"/url%C2%A0\">x</a></p>\n<hr>\n<p><a href=\"%C2%A0/url%C2%A0\">x</a></p>\n<hr>\n<p><img src=\"%C2%A0/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%C2%A0\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%C2%A0/url%C2%A0\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E1%9A%80/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E1%9A%80\">x</a></p>\n<hr>\n<p><a href=\"%E1%9A%80/url%E1%9A%80\">x</a></p>\n<hr>\n<p><img src=\"%E1%9A%80/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E1%9A%80\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E1%9A%80/url%E1%9A%80\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%83/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%83\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%83/url%E2%80%83\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%83/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%83\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%83/url%E2%80%83\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%A8/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%A8\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%A8/url%E2%80%A8\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%A8/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%A8\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%A8/url%E2%80%A8\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%A9/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%A9\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%A9/url%E2%80%A9\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%A9/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%A9\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%A9/url%E2%80%A9\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E2%80%AF/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E2%80%AF\">x</a></p>\n<hr>\n<p><a href=\"%E2%80%AF/url%E2%80%AF\">x</a></p>\n<hr>\n<p><img src=\"%E2%80%AF/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E2%80%AF\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E2%80%AF/url%E2%80%AF\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%E3%80%80/url\">x</a></p>\n<hr>\n<p><a href=\"/url%E3%80%80\">x</a></p>\n<hr>\n<p><a href=\"%E3%80%80/url%E3%80%80\">x</a></p>\n<hr>\n<p><img src=\"%E3%80%80/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%E3%80%80\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%E3%80%80/url%E3%80%80\" alt=\"x\"></p>\n<hr>\n<p><a href=\"%EF%BB%BF/url\">x</a></p>\n<hr>\n<p><a href=\"/url%EF%BB%BF\">x</a></p>\n<hr>\n<p><a href=\"%EF%BB%BF/url%EF%BB%BF\">x</a></p>\n<hr>\n<p><img src=\"%EF%BB%BF/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url%EF%BB%BF\" alt=\"x\"></p>\n<hr>\n<p><img src=\"%EF%BB%BF/url%EF%BB%BF\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<p><a href=\"%C2%A0/url%C2%A0\" title=\"title\">x</a></p>\n<p><a href=\"%C2%A0/url%C2%A0\" title=\"title\">x</a></p>\n",
+    "actualOutput": "<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><img src=\"/url\" alt=\"x\"></p>\n<hr>\n<p><a href=\"/url\">x</a></p>\n<p><a href=\"%C2%A0/url%C2%A0\" title=\"title\">x</a></p>\n<p><a href=\"/url\" title=\"title\">x</a></p>\n"
+  },
+  "baseCommit": "f3bfaf66998a6f0ba46624ca165e4c8d9bc190fa",
+  "reproOutput": "x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><img src=\\\"/url\\\" alt=\\\"x\\\"></p>\\n<hr>\\n<p><a href=\\\"/url\\\">x</a></p>\\n<p><a href=\\\"%C2%A0/url%C2%A0\\\" title=\\\"title\\\">x</a></p>\\n<p><a href=\\\"/url\\\" title=\\\"title\\\">x</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is c732dd2221; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "dd9fbbe8e4e0b839f3bf0b534660fbfafe3bc320",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "5c0869f8ab352219eef03202b31a2fba6d957efc",
+        "code": 1
+      },
+      {
+        "commit": "283f74f24bc6df1c39c4b2a74ef923a68752e6e5",
+        "code": 1
+      },
+      {
+        "commit": "a1ddc722e797b8315a56ea2ab66043da294364af",
+        "code": 1
+      },
+      {
+        "commit": "b535046bf59cbe488be4354f02d56b1a1bb6fdaa",
+        "code": 1
+      },
+      {
+        "commit": "e43ceef44a981a620072252c021f43f4e5395fc4",
+        "code": 1
+      },
+      {
+        "commit": "4eb2d97ca61e2f558aa0fb5860509f5399d74338",
+        "code": 1
+      },
+      {
+        "commit": "c732dd2221b611d6070e65b8c710765b54d31af4",
+        "code": 1
+      },
+      {
+        "commit": "ab54c6ca2657e437b058118fd3a6f7ecc35b48d3",
+        "code": 125
+      },
+      {
+        "commit": "a5bbe1928cab7ad6acc742476d3b782520c87ff2",
+        "code": 125
+      },
+      {
+        "commit": "83992f81b5397b18563d82a6d4b904a2b9da054c",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "213b76d0b2276ff8fc68e00087dbfc25f5d8eb60",
+    "branch": "crew/case-013-20261223145615",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 3b2cc1ea..e78186ad 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -937,7 +937,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         return;\n       }\n \n-      const trimmedUrl = cap[2].trim();\n+      const trimmedUrl = cap[2].replace(/^[ \\t\\n]+|[ \\t\\n]+$/g, '');\n       if (!this.options.pedantic && this.rules.other.startAngleBracket.test(trimmedUrl)) {\n         // commonmark requires matching angle brackets\n         if (!(this.rules.other.endAngleBracket.test(trimmedUrl))) {\n@@ -961,7 +961,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           const start = cap[0].indexOf('!') === 0 ? 5 : 4;\n           const linkLen = start + cap[1].length + lastParenIndex;\n           cap[2] = cap[2].substring(0, lastParenIndex);\n-          cap[0] = cap[0].substring(0, linkLen).trim();\n+          cap[0] = cap[0].substring(0, linkLen).replace(/^[ \\t\\n]+|[ \\t\\n]+$/g, '');\n           cap[3] = '';\n         }\n       }\n@@ -985,7 +985,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         title = cap[3] ? cap[3].slice(1, -1) : '';\n       }\n \n-      href = href.trim();\n+      href = href.replace(/^[ \\t\\n]+|[ \\t\\n]+$/g, '');\n       if (this.rules.other.startAngleBracket.test(href)) {\n         if (this.options.pedantic && !(this.rules.other.endAngleBracket.test(trimmedUrl))) {\n           // pedantic allows starting angle bracket without ending angle bracket\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "COULD_NOT_CHECK",
+    "modified": false,
+    "summary": "exit 1: error: non-interactive prompt requested permission; rerun with --prompt-permission-mode auto-approve-ask to answer every Ask in this run with Allow/Once, or settle this call durably by adding its rules to your User or Local settings: `[permissions]` `allow = [\"Bash(cat *)\", \"Bash(node .crew/probe/b."
+  },
+  "finished": true
+}

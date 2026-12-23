@@ -1,0 +1,138 @@
+{
+  "runId": "case-008-20261223090117",
+  "caseId": "case-008",
+  "carriedMs": 95413,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-008-20261223090117",
+      "commit": "753035ea156426c541efdadc69423ba28396e926",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. The repro now passes, and the spec tests (2065) and unit tests (290) all pass.\n\n**Cause:** `Lexer.blockTokens` set `state.top = true` unconditionally when it returned. A list item's children are lexed in a nested `blockTokens` call with `top = false`, which makes trailing text come out as `text` tokens, so the list stays tight. When an item began with a nested list, the nested call's return flipped `top` back to `true`. The item's remaining text (`foo`, `bar`, …) was then parsed as a `paragraph`, which rendered as `<p>…</p>`.\n\n**Fix:**\n- `src/Lexer.ts`: `blockTokens` now saves `state.top` on entry and restores that value on exit, instead of forcing `true`.\n- `src/Tokenizer.ts`: `list()` saves `state.top` before its item loop and restores it afterwards. Without this the flag stayed `false` after a list, which broke other specs.\n\nI didn't run lint or the type checks.\n\nThe fix is in and the checks pass. `npm run build:esbuild && npm run test:specs && npm run test:unit`, run on its own with no pipe, exited 0. Earlier runs showed 2065 spec tests and 290 unit tests passing with none failing, and `node .crew/repro.mjs` printed PASS.\n\nThe cause and fix are as in my earlier message. A nested `blockTokens` call reset `state.top` to `true`, which turned item text into `<p>` paragraphs. The fix restores the caller's `top` value in `src/Lexer.ts` and in the list tokenizer in `src/Tokenizer.ts`.\n\nI didn't run lint or the type checks, and I changed no test files."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-008-20261223074653",
+  "pass": 4,
+  "case": {
+    "id": "case-008",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- -\n  foo\n\n* - a\n  # heading\n  bar\n\n+ - a\n  ***\n  baz\n\n1. - a\n   ```\n   code\n   ```\n   qux\n\n> - -\n>   quux\n",
+    "expectedOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\nfoo</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<h1>heading</h1>\nbar</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<hr>\nbaz</li>\n</ul>\n<ol>\n<li><ul>\n<li>a</li>\n</ul>\n<pre><code>code\n</code></pre>\nqux</li>\n</ol>\n<blockquote>\n<ul>\n<li><ul>\n<li></li>\n</ul>\nquux</li>\n</ul>\n</blockquote>\n",
+    "actualOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>foo</p>\n</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<h1>heading</h1>\n<p>bar</p>\n</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<hr>\n<p>baz</p>\n</li>\n</ul>\n<ol>\n<li><ul>\n<li>a</li>\n</ul>\n<pre><code>code\n</code></pre>\n<p>qux</p>\n</li>\n</ol>\n<blockquote>\n<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>quux</p>\n</li>\n</ul>\n</blockquote>\n"
+  },
+  "baseCommit": "4a8402d751fcf1220761709dd56b0c7c683e4bca",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\nfoo</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<h1>heading</h1>\\nbar</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<hr>\\nbaz</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<pre><code>code\\n</code></pre>\\nqux</li>\\n</ol>\\n<blockquote>\\n<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\nquux</li>\\n</ul>\\n</blockquote>\\n\"\nactual:   \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>foo</p>\\n</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<h1>heading</h1>\\n<p>bar</p>\\n</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<hr>\\n<p>baz</p>\\n</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<pre><code>code\\n</code></pre>\\n<p>qux</p>\\n</li>\\n</ol>\\n<blockquote>\\n<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>quux</p>\\n</li>\\n</ul>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is abb5667bfe; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+        "code": 1
+      },
+      {
+        "commit": "52ebce7c07d487f6b5a483b95520663df03fd86b",
+        "code": 1
+      },
+      {
+        "commit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "b20f69f2b4dc6dbc09084a25c4a7efeac3aec134",
+        "code": 1
+      },
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "5196d98839463f17efa1bb104164d3bcf9cbcac2",
+        "code": 1
+      },
+      {
+        "commit": "abb5667bfe61ed6c40553901d1ae7847022bb717",
+        "code": 1
+      },
+      {
+        "commit": "a73f85ed25d1c64cdd69182b3eacb198b33a4b4d",
+        "code": 125
+      },
+      {
+        "commit": "28f4342d8fb9c7a1d62b1c133d5f2130c051d3a0",
+        "code": 125
+      },
+      {
+        "commit": "bcc1049a201e09d0b49f74b699dd96f7ef306fbf",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "753035ea156426c541efdadc69423ba28396e926",
+    "branch": "crew/case-008-20261223090117",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 31fc8bea..e5616c87 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -132,6 +132,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n     // list items and block quotes lex their contents with a nested call, so\n     // restore the outer last token when it returns\n     const outerLastToken = this.state.lastToken;\n+    const outerTop = this.state.top;\n     if (this.options.pedantic) {\n       src = src.replace(other.tabCharGlobal, '    ').replace(other.spaceLine, '');\n     }\n@@ -326,7 +327,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n     }\n \n-    this.state.top = true;\n+    this.state.top = outerTop;\n     this.state.lastToken = outerLastToken;\n     return tokens;\n   }\ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex bd8c0a34..5ee02b00 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -645,6 +645,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n       // First pass: tokenize items and finalize list.loose from spacers before placing checkboxes\n       // Where each item's inline queue entries start, so the checkbox is removed from its own text\n       const queueStarts: number[] = [];\n+      const outerTop = this.lexer.state.top;\n       for (const item of list.items) {\n         this.lexer.state.top = false;\n         queueStarts.push(this.lexer.inlineQueue.length);\n@@ -658,6 +659,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           list.loose = hasMultipleLineBreaks;\n         }\n       }\n+      this.lexer.state.top = outerTop;\n \n       // Second pass: place task checkboxes using the final list.loose\n       for (let i = 0; i < list.items.length; i++) {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now gives the expected HTML, and none of my new inputs gave a wrong output. I made no changes beyond the probe scripts in `.crew/probe/`.\n\nI rebuilt with `npm run build:esbuild`. `diff_context` showed no worktree changes in `src`, so I tested the build as it stood. I ran about 30 new inputs with `{silent:true}`. Besides the reported input, I covered these:\n- **Tight and loose lists:** `- -\\n  foo`, `- - a\\n\\n  foo`, `- - a\\n  foo\\n\\n  bar`, `- -\\n\\n  foo` (loose, so `<p>foo</p>`), and `- a\\n\\n  foo`. Tight cases give bare text and loose ones give `<p>`.\n- **Following content in the outer item:** an ATX heading, a `---` rule, a blockquote, an HTML block and a fenced code block. All render in the outer item with the right wrapping, and trailing text stays unwrapped in tight lists.\n- **Nesting:** the inner list as an ordered list, a sibling `- b` at the outer indent, and a deeper-indented lazy continuation.\n- **Multiple items:** `- -\\n  foo\\n- -\\n  bar`, and a following `- b` item after a heading. Both render correctly.\n- **Other inputs:** `- - -\\n  foo` (a thematic break, then a paragraph) and `-\\n  foo`.\n\nOne oddity: with a GFM table at indent 2 after `- - a`, the table lands inside the inner item and the trailing line `t` becomes a table row. Strict CommonMark/GFM would probably put the table in the outer item. This differs from the reported case. The plain `- a\\n  | table` case behaves normally. I couldn't compare against the pre-fix build without changing files, so I don't know whether the fix caused it, and I'm not counting it as a break.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

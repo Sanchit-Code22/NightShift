@@ -1,0 +1,138 @@
+{
+  "runId": "case-048-20261223084811",
+  "caseId": "case-048",
+  "carriedMs": 59035,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-048-20261223084811",
+      "commit": "a6370c6be76ebf081da180b66860ba2121517f3d",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and all 1927 spec and unit tests pass. I didn't run lint or the type check.\n\n**Cause:** In `Tokenizer.list`, `===` is a lazy continuation line of the `- foo` item, because it has no indent. It was appended to the item text as `foo\\n===`. That text was then re-lexed as a setext heading. CommonMark doesn't allow a lazy continuation line to act as a setext underline.\n\n**Fix:**\n- In `src/Tokenizer.ts`, a lazy continuation line that is only `=` characters now gets four leading spaces. A four-space indent can't be a setext underline, so it stays paragraph text.\n- In `src/rules.ts`, I added a `lazySetextUnderline` regex to the `other` rules to detect those lines.\n\nI only handled the `=` underline. A lazy `-` line isn't covered, and I didn't check what it does.\n\nThe fix is verified. `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs` ran as one chained command and exited 0. The repro passes and the spec and unit tests pass. I didn't run lint or the type check.\n\n**Cause:** In `Tokenizer.list`, `===` is a lazy continuation line of the `- foo` item. It was appended to the item text as `foo\\n===`, which was then re-lexed as a setext heading. CommonMark doesn't allow a lazy continuation line to act as a setext underline.\n\n**Fix:**\n- In `src/Tokenizer.ts`, a lazy continuation line made only of `=` characters now gets four leading spaces. That indent keeps it from being read as an underline, so it stays paragraph text.\n- In `src/rules.ts`, I added a `lazySetextUnderline` regex to detect those lines.\n\nI only handled the `=` underline. A lazy `-` line isn't covered, and I didn't check what it does."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-048-20261223073428",
+  "pass": 3,
+  "case": {
+    "id": "case-048",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- foo\n===\n",
+    "expectedOutput": "<ul>\n<li>foo\n===</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><h1>foo</h1>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "6b63189546f7dd842adac65c799c749a00bdd598",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\n===</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><h1>foo</h1>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 091d5f96c3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "38c7e552072e60681369c4ea393787f49fd761bb",
+        "code": 1
+      },
+      {
+        "commit": "f0fd3e0e22c1acc7b5a65ebfe54138af38955e10",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "4ee44f7f2167bec4079255e32b520dd47f16486c",
+        "code": 1
+      },
+      {
+        "commit": "300bb1dce07bc262d74778b28bd6644770269be0",
+        "code": 1
+      },
+      {
+        "commit": "95f98ec7b9635ad96504225585c4e7e77a30405e",
+        "code": 1
+      },
+      {
+        "commit": "091d5f96c37845d5e0f5f3daae3614707f316be9",
+        "code": 1
+      },
+      {
+        "commit": "a3887a181778059c54754c073d27ba254afb5812",
+        "code": 125
+      },
+      {
+        "commit": "73a7bf5cd964317ec939c7255cbd8e2ea6cc169e",
+        "code": 125
+      },
+      {
+        "commit": "53cc11c009bb0200d7ae4b63b4e6d79a5db719e5",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a6370c6be76ebf081da180b66860ba2121517f3d",
+    "branch": "crew/case-048-20261223084811",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex b4440b3f..8773b2d1 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -454,7 +454,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n                 break;\n               }\n \n-              itemContents += '\\n' + nextLine;\n+              // a lazy continuation line can't be a setext underline: indent it so it isn't one\n+              itemContents += (this.rules.other.lazySetextUnderline.test(nextLine) ? '\\n    ' : '\\n') + nextLine;\n             }\n \n             blankLine = !nextLine.trim();\ndiff --git a/src/rules.ts b/src/rules.ts\nindex bcad12ac..4942cfa9 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -58,6 +58,7 @@ export const other = {\n   doubleBlankLine: /\\n[ \\t]*\\n[ \\t]*$/,\n   blockquoteStart: /^ {0,3}>/,\n   blockquoteSetextReplace: /\\n {0,3}((?:=+|-+) *)(?=\\n|$)/g,\n+  lazySetextUnderline: /^ {0,3}=+ *$/,\n   blockquoteSetextReplace2: /^ {0,3}>[ \\t]?/gm,\n   listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,\n   listIsTask: /^\\[[ xX]\\] +\\S/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix works for the reported input, but a nested variant still gives the wrong output.\n\nThe reported input `- foo\\n===\\n` now gives `<ul><li>foo\\n===</li></ul>`, as expected. These related inputs also match CommonMark:\n- `- foo\\n===\\n- bar`\n- `1. foo\\n===`\n- `* foo\\n===`\n- `- foo\\n---`, which gives a list followed by an `<hr>`\n- `- foo\\n  ===`, which gives `<h1>`\n- `> - foo\\n> ===`\n- `- foo\\n===\\nbar`\n\nOne input still fails: `- a\\n  - b\\n===\\n`.\n- **Actual output:** `<ul><li>a<ul><li><h1>b</h1></li></ul></li></ul>`.\n- **Expected output:** `<li>b\\n===</li>`. The `===` line is a lazy continuation of the nested paragraph and should stay text.\n- **Cause:** the fix only covers the top-level list item. A nested item still turns `===` into a setext heading.\n\nI ran the probes with `.crew/probe/a.mjs`. `git diff` showed no changes under `src/`, so I tested the build of the current checkout.\n\nVERDICT: BROKEN — `- a\\n  - b\\n===\\n`"
+  },
+  "finished": true
+}

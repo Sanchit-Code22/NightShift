@@ -1,0 +1,137 @@
+{
+  "runId": "case-043-20261223154259",
+  "caseId": "case-043",
+  "carriedMs": 58281,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-043-20261223154259",
+      "commit": "e4ad8c21a882102c54c012a3778797a6630215d9",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed. `.crew/repro.mjs` now passes, and all 1959 spec tests pass.\n\n**Cause:** the regexes for link destinations and titles in `src/rules.ts` didn't treat a backslash as an escape.\n- The link destination (`href`) accepted a trailing `\\` followed by `)`.\n- The titles (`\"…\"`, `'…'`, `(…)`) accepted a lone `\\` as the last character before the closing delimiter.\n- The `'…'` and `(…)` titles in reference definitions had the same problem.\n\n**Fix:** all three patterns now consume `\\` plus the next character as one escape unit, so `\\)` and `\\\"` can't close a destination or title. The changes are in `link` (`href` and `title`) and `def` (`title`).\n\nI ran the spec suite and the repro. The unit-test command printed no pass/fail summary, so I can't confirm the unit tests passed. I didn't run lint, types or `npm run test:recheck` (the ReDoS scan).\n\nThe standalone check passed: `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the spec and unit suites both pass with the fix. That replaces my earlier caveat about the unit tests. I still haven't run lint, types or the ReDoS scan (`npm run test:recheck`)."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-043-20261223141007",
+  "pass": 7,
+  "case": {
+    "id": "case-043",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "[foo](/url\\)\n\n![img](/url\\)\n\n[a](b \"t\\\")\n\n[a](b 't\\')\n\n[a](b (title\\))\n\n[a](b (ti\\)tle))\n\n[link](foo\\)\\:)\n\n[foo](/url\\\\)\n\n[link](foo)\\)\n\n[foo]: /url \"t\\\"\n\n[foo]\n\n[bar]: /url (t\\))\n\n[bar]\n\n[baz]: /url 't\\'\n\n[baz]\n",
+    "expectedOutput": "<p>[foo](/url)</p>\n<p>![img](/url)</p>\n<p>[a](b &quot;t&quot;)</p>\n<p>[a](b &#39;t&#39;)</p>\n<p>[a](b (title))</p>\n<p><a href=\"b\" title=\"ti)tle\">a</a></p>\n<p><a href=\"foo):\">link</a></p>\n<p><a href=\"/url%5C\">foo</a></p>\n<p><a href=\"foo\">link</a>)</p>\n<p>[foo]: /url &quot;t&quot;</p>\n<p>[foo]</p>\n<p><a href=\"/url\" title=\"t)\">bar</a></p>\n<p>[baz]: /url &#39;t&#39;</p>\n<p>[baz]</p>\n",
+    "actualOutput": "<p><a href=\"/url%5C\">foo</a></p>\n<p><img src=\"/url%5C\" alt=\"img\"></p>\n<p><a href=\"b\" title=\"t\\\">a</a></p>\n<p><a href=\"b\" title=\"t\\\">a</a></p>\n<p><a href=\"b\" title=\"title\\\">a</a></p>\n<p><a href=\"b\" title=\"ti)tle\">a</a></p>\n<p><a href=\"foo):\">link</a></p>\n<p><a href=\"/url%5C\">foo</a></p>\n<p><a href=\"foo\">link</a>)</p>\n<p><a href=\"/url\" title=\"t\\\">foo</a></p>\n<p>[bar]: /url (t))</p>\n<p>[bar]</p>\n<p><a href=\"/url\" title=\"t\\\">baz</a></p>\n"
+  },
+  "baseCommit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>[foo](/url)</p>\\n<p>![img](/url)</p>\\n<p>[a](b &quot;t&quot;)</p>\\n<p>[a](b &#39;t&#39;)</p>\\n<p>[a](b (title))</p>\\n<p><a href=\\\"b\\\" title=\\\"ti)tle\\\">a</a></p>\\n<p><a href=\\\"foo):\\\">link</a></p>\\n<p><a href=\\\"/url%5C\\\">foo</a></p>\\n<p><a href=\\\"foo\\\">link</a>)</p>\\n<p>[foo]: /url &quot;t&quot;</p>\\n<p>[foo]</p>\\n<p><a href=\\\"/url\\\" title=\\\"t)\\\">bar</a></p>\\n<p>[baz]: /url &#39;t&#39;</p>\\n<p>[baz]</p>\\n\"\nactual:   \"<p><a href=\\\"/url%5C\\\">foo</a></p>\\n<p><img src=\\\"/url%5C\\\" alt=\\\"img\\\"></p>\\n<p><a href=\\\"b\\\" title=\\\"t\\\\\\\">a</a></p>\\n<p><a href=\\\"b\\\" title=\\\"t\\\\\\\">a</a></p>\\n<p><a href=\\\"b\\\" title=\\\"title\\\\\\\">a</a></p>\\n<p><a href=\\\"b\\\" title=\\\"ti)tle\\\">a</a></p>\\n<p><a href=\\\"foo):\\\">link</a></p>\\n<p><a href=\\\"/url%5C\\\">foo</a></p>\\n<p><a href=\\\"foo\\\">link</a>)</p>\\n<p><a href=\\\"/url\\\" title=\\\"t\\\\\\\">foo</a></p>\\n<p>[bar]: /url (t))</p>\\n<p>[bar]</p>\\n<p><a href=\\\"/url\\\" title=\\\"t\\\\\\\">baz</a></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 34ceab9655; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "eab1e483fe88e559288d3003d493bbc0ec4ecf53",
+        "code": 1
+      },
+      {
+        "commit": "ce78bb06863f2bb733b2bc1f6c4590106b0d4dce",
+        "code": 1
+      },
+      {
+        "commit": "3a01ac45464f2397f67f88ff113dcdd704c219e7",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "eaa1fffb30fa334cc11ab93f1e5aaa1d2b916e7c",
+        "code": 1
+      },
+      {
+        "commit": "afbb27c7ee753af07fb1a5c18031fc3068261b31",
+        "code": 1
+      },
+      {
+        "commit": "d2af54e66184f2c4a1eaf107035ef319ee82b8a7",
+        "code": 1
+      },
+      {
+        "commit": "34ceab96553398141eedc79e2a85199142f37596",
+        "code": 1
+      },
+      {
+        "commit": "13a7f1d435d9140627c5ad1ebe5b0254cb4222bd",
+        "code": 125
+      },
+      {
+        "commit": "bd9a11484a9502e1c4fd79e14412f2aead45d9cf",
+        "code": 125
+      },
+      {
+        "commit": "a54408f5e3e1ddc5671cd26746be42ea321a89d7",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "e4ad8c21a882102c54c012a3778797a6630215d9",
+    "branch": "crew/case-043-20261223154259",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 81db2dc3..2fd916fc 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -145,7 +145,7 @@ const blockText = /^[^\\n]+/;\n const _blockLabel = /(?!\\s*\\])(?:\\\\[\\s\\S]|[^\\[\\]\\\\])+/;\n const def = edit(/^ {0,3}\\[(label)\\]: *(?:\\n[ \\t]*)?([^<\\s][^\\s]*|<.*?>)(?:(?: +(?:\\n[ \\t]*)?| *\\n[ \\t]*)(title))? *(?:\\n+|$)/)\n   .replace('label', _blockLabel)\n-  .replace('title', /(?:\"(?:\\\\\"?|[^\"\\\\])*\"|'[^'\\n]*(?:\\n[^'\\n]+)*\\n?'|\\([^()]*\\))/)\n+  .replace('title', /(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\\\n])*(?:\\n(?:\\\\.|[^'\\\\\\n])+)*\\n?'|\\((?:\\\\.|[^()\\\\])*\\))/)\n   .getRegex();\n \n const list = edit(/^(bull)([ \\t][^\\n]*?)?(?:\\n|$)/)\n@@ -474,8 +474,8 @@ const _inlineLabel = edit(/(?:\\[(?:brackets|\\\\[\\s\\S]|[^\\[\\]\\\\])*\\]|\\\\[\\s\\S]|`+(?\n \n const link = edit(/^!?\\[(label)\\]\\([ \\t\\n]*(href)(?:(?:[ \\t]+(?:\\n[ \\t]*)?|\\n[ \\t]*)(title))?[ \\t\\n]*\\)/)\n   .replace('label', _inlineLabel)\n-  .replace('href', /<(?:\\\\.|[^\\n<>\\\\])+>|[^ \\t\\n\\x00-\\x1f]+|(?=\\))/)\n-  .replace('title', /\"(?:\\\\\"?|[^\"\\\\])*\"|'(?:\\\\'?|[^'\\\\])*'|\\((?:\\\\\\)?|[^)\\\\])*\\)/)\n+  .replace('href', /<(?:\\\\.|[^\\n<>\\\\])+>|(?:\\\\.|[^ \\t\\n\\x00-\\x1f\\\\])+|(?=\\))/)\n+  .replace('title', /\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|\\((?:\\\\.|[^)\\\\])*\\)/)\n   .getRegex();\n \n const reflink = edit(/^!?\\[(label)\\]\\[(ref)\\]/)\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. I ran 30 inputs with `silent: true` after `npm run build:esbuild`. The script is `.crew/probe/a.mjs`.\n\n- **Reported cases:** all 12 match the expected output exactly. That covers the link, image, title and reference-definition cases.\n- **Escaped closers, new inputs:**\n  - `[a](b \"t\\\"x\")` gives `title=\"t&quot;x\"`.\n  - `[a](b 't\\'x')` and `[a](b (t\\)x))` also keep the escaped character inside the title.\n  - `[foo]: /url 'a\\'b'` and `[foo]: /url \"t\\\"x\"` define the reference with the full title.\n- **Escaped backslash before the closer:**\n  - `[a](b \"t\\\\\")` gives a link with `title=\"t\\\"`, which is correct.\n  - `[foo]: /url \"t\\\\\"` also defines the reference with `title=\"t\\\"`.\n  - `[a](b \"t\\\\\\\")` stays plain text, which is correct.\n- **Escaped paren in the destination:** `[a](b\\) \"t\")` gives `href=\"b)\"` with `title=\"t\"`.\n- **Inputs that worked before the fix:**\n  - Plain titles with `\"`, `(` and `)` quoting still work.\n  - `[a](/url\\\\)` gives `href=\"/url%5C\"`.\n  - `[link](foo)\\)` renders the trailing `)` as text after the link.\n- **Edge cases:**\n  - A title on its own line, `[foo]: /url\\n\"t\\\"`, gives definition `[foo]: /url` plus the paragraph `\"t\\\"`, which is correct.\n  - `[a](<b\\>)` stays plain text, which is correct.\n  - Trailing whitespace after an escaped closer, as in `[a]( b \"t\\\"   )`, stays plain text, which is correct.\n\nI found no wrong outputs.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

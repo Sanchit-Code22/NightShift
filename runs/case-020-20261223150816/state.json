@@ -1,0 +1,137 @@
+{
+  "runId": "case-020-20261223150816",
+  "caseId": "case-020",
+  "carriedMs": 60442,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-020-20261223150816",
+      "commit": "485e6c09c509522de3f85336af681c14c3589030",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` prints PASS and exits 0, and the existing tests still pass: 2025 pass and 0 fail in the spec run. I didn't see a unit-test summary line (the filter I used printed none), so the unit tests are unconfirmed.\n\n**Cause:** In `src/Tokenizer.ts`, the task-list handling removes the `[ ]`/`[x]` marker from the item's text. It also has to remove it from the matching entry in `lexer.inlineQueue`. It did that by scanning from the end for the last queue entry that looked like a task. With several items, that entry could belong to a different item. Some items kept their `[ ]`/`[x]`, and later non-task text like `[ ] d` or `[x] g` lost its marker.\n\n**Fix:** The scan now picks the queue entry whose `tokens` array is the same object as the item's first token's `tokens`. That one-line change is in `src/Tokenizer.ts` at line 626.\n\nI didn't edit `lib/`; the esbuild step regenerated it.\n\nThe fix is verified. `npm run build:esbuild && npm run test:specs && npm run test:unit` ran on its own and exited 0, so the spec and unit suites both pass.\n\nThe cause and fix are as I described earlier. The one-line change is in `src/Tokenizer.ts` at line 626."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-020-20261223133225",
+  "pass": 7,
+  "case": {
+    "id": "case-020",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- [ ] a\n\n  [ ] b\n- [x] c\n\n  > [ ] d\n- [ ] e\n  - f\n\n    [x] g\n",
+    "expectedOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> c</p>\n<blockquote>\n<p>[ ] d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>[x] g</p>\n</li>\n</ul>\n</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><p><input disabled=\"\" type=\"checkbox\"> [ ] a</p>\n<p>[ ] b</p>\n</li>\n<li><p><input checked=\"\" disabled=\"\" type=\"checkbox\"> [x] c</p>\n<blockquote>\n<p>d</p>\n</blockquote>\n</li>\n<li><p><input disabled=\"\" type=\"checkbox\"> e</p>\n<ul>\n<li><p>f</p>\n<p>g</p>\n</li>\n</ul>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> c</p>\\n<blockquote>\\n<p>[ ] d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>[x] g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> [ ] a</p>\\n<p>[ ] b</p>\\n</li>\\n<li><p><input checked=\\\"\\\" disabled=\\\"\\\" type=\\\"checkbox\\\"> [x] c</p>\\n<blockquote>\\n<p>d</p>\\n</blockquote>\\n</li>\\n<li><p><input disabled=\\\"\\\" type=\\\"checkbox\\\"> e</p>\\n<ul>\\n<li><p>f</p>\\n<p>g</p>\\n</li>\\n</ul>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 3fc6a44ed5; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "de71210d4204745b326d2e8357240f7a350221f8",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "7499eb3a23eb29c0e9d2ffde551b92439a9b3af6",
+        "code": 1
+      },
+      {
+        "commit": "72d0fec9b59a12c5446b9377cf4363a2794ce54b",
+        "code": 1
+      },
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "b699db3c6de018ccdbf93ac28b0f0677c627c576",
+        "code": 1
+      },
+      {
+        "commit": "3fc6a44ed5d54aa1e8493d0192f5538026808843",
+        "code": 1
+      },
+      {
+        "commit": "2ac0de9d9b3b51c82c9c1cce42c4e2e657bcac20",
+        "code": 125
+      },
+      {
+        "commit": "0f0de553e4ea887e0cd8f48b39972fc4b8d5f1c1",
+        "code": 125
+      },
+      {
+        "commit": "6472717eaa1441b1f2315280c18712f60eeb6acf",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "485e6c09c509522de3f85336af681c14c3589030",
+    "branch": "crew/case-020-20261223150816",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7f8c03f7..8510ba77 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -623,7 +623,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           itemToken.raw = itemToken.raw.replace(this.rules.other.listReplaceTask, '');\n           itemToken.text = itemToken.text.replace(this.rules.other.listReplaceTask, '');\n           for (let i = this.lexer.inlineQueue.length - 1; i >= 0; i--) {\n-            if (this.rules.other.listIsTask.test(this.lexer.inlineQueue[i].src)) {\n+            if (this.lexer.inlineQueue[i].tokens === (itemToken as Tokens.Paragraph).tokens) {\n               this.lexer.inlineQueue[i].src = this.lexer.inlineQueue[i].src.replace(this.rules.other.listReplaceTask, '');\n               break;\n             }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now gives the expected output.\n\nI rebuilt with `npm run build:esbuild` and ran about 19 other inputs through `new Marked({silent:true}).parse()`. They covered:\n- **Task markers inside a loose item's later blocks:** these stay literal text, in a paragraph (`[ ] b`, `[x] c`), a blockquote, or a nested list item (including an ordered list).\n- **Variants of the marker:** `[X]`, a marker with no space after it (`[ ]a`), and `[ ]` with no text.\n- **Markers inside other blocks:** headings and indented code.\n- **A marker after the item's first paragraph:** after a nested task item, with several paragraphs in a row, and after non-task items.\n- **Inputs that worked before:** tight task lists, `- [ ] [ ] a` (the second `[ ]` stays text), inline emphasis after the checkbox, and a non-task loose item.\n\nEvery output was correct.\n\nThe probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. The rebuild rewrote the git-ignored files in `lib/`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

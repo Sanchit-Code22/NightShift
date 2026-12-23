@@ -1,0 +1,137 @@
+{
+  "runId": "case-028-20261223070333",
+  "caseId": "case-028",
+  "carriedMs": 117484,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-028-20261223070333",
+      "commit": "c8824f14bdba9252ece8272f85ad7869e3bff1a3",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Fixed: the repro now prints PASS and exits 0.\n\n**Cause:** inside a blockquote, a lazy continuation line is lexed on its own. Lines like `</span>` or `<a href=\"bar\">` are type-7 HTML blocks, which can't interrupt a paragraph. The lexer treated them as new HTML blocks anyway, so the paragraph ended and the HTML landed outside it.\n\n**Fix:** in `src/Lexer.ts`, the html branch of `blockTokens` now handles this case. When the previous token is a paragraph that is being continued, and the line doesn't start a block that can interrupt a paragraph, that line is appended to the paragraph instead. The check uses the existing `htmlBeginRegex(3)`. Only that single line is taken, and the rest is lexed normally. `<div>` (type 6) still interrupts the paragraph.\n\n**Checks:** the spec tests, the unit tests (1997 pass, 0 fail), `tsc` and eslint all pass. I didn't run the full `npm test`, so the umd, cjs and `attw` type checks haven't been run."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-028-20261222231340",
+  "pass": 2,
+  "case": {
+    "id": "case-028",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "> foo\n</span>\n\n> foo\n<a href=\"bar\">\n> baz\n\n> > foo\n</em>\n\n> foo\n<div>\n</div>\n",
+    "expectedOutput": "<blockquote>\n<p>foo\n</span></p>\n</blockquote>\n<blockquote>\n<p>foo\n<a href=\"bar\">\nbaz</p>\n</blockquote>\n<blockquote>\n<blockquote>\n<p>foo\n</em></p>\n</blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n",
+    "actualOutput": "<blockquote>\n<p>foo</p>\n</span></blockquote>\n<blockquote>\n<p>foo</p>\n<a href=\"bar\">\nbaz</blockquote>\n<blockquote>\n<blockquote>\n<p>foo</p>\n</em></blockquote>\n</blockquote>\n<blockquote>\n<p>foo</p>\n</blockquote>\n<div>\n</div>\n"
+  },
+  "baseCommit": "738ebebc835ebc97fe82e3321bc7f91f638c531f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<p>foo\\n</span></p>\\n</blockquote>\\n<blockquote>\\n<p>foo\\n<a href=\\\"bar\\\">\\nbaz</p>\\n</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo\\n</em></p>\\n</blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"\nactual:   \"<blockquote>\\n<p>foo</p>\\n</span></blockquote>\\n<blockquote>\\n<p>foo</p>\\n<a href=\\\"bar\\\">\\nbaz</blockquote>\\n<blockquote>\\n<blockquote>\\n<p>foo</p>\\n</em></blockquote>\\n</blockquote>\\n<blockquote>\\n<p>foo</p>\\n</blockquote>\\n<div>\\n</div>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is fa70b90c7b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "2d3b47fa217a06f9a360d86ebf0f766d19949621",
+        "code": 1
+      },
+      {
+        "commit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "219492a64e5cd0a7f264678b7a80bdd2201c970b",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "8babc796802dbf2d27daee51dcb7306935900033",
+        "code": 1
+      },
+      {
+        "commit": "627d9ae4e5ea403580782a8f6e21fbc8bf56f4c1",
+        "code": 1
+      },
+      {
+        "commit": "641e5df93577d7b29614900b10bc771c250a249b",
+        "code": 1
+      },
+      {
+        "commit": "fa70b90c7bee1a000631077c7fac2b4514c5a726",
+        "code": 1
+      },
+      {
+        "commit": "e6167a9a4096592689f17a026867618ecc42dd45",
+        "code": 125
+      },
+      {
+        "commit": "f2dbda1c84bc3e5a9f461b335edbc05c1273eca4",
+        "code": 125
+      },
+      {
+        "commit": "a7949596ce705152069842493acffe85bced2252",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "c8824f14bdba9252ece8272f85ad7869e3bff1a3",
+    "branch": "crew/case-028-20261223070333",
+    "changedFiles": [
+      "src/Lexer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 834435d3..b6a909af 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -219,6 +219,17 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n \n       // html\n       if (token = this.tokenizer.html(src)) {\n+        const lastToken = tokens.at(-1);\n+        // A lazy continuation line cannot start an html block that cannot interrupt a paragraph (type 7).\n+        if (lastParagraphClipped && lastToken?.type === 'paragraph' && !this.tokenizer.rules.other.htmlBeginRegex(3).test(src)) {\n+          const nl = src.indexOf('\\n');\n+          const lineRaw = nl === -1 ? src : src.substring(0, nl + 1);\n+          src = src.substring(lineRaw.length);\n+          lastToken.raw += (lastToken.raw.endsWith('\\n') ? '' : '\\n') + lineRaw;\n+          lastToken.text += '\\n' + lineRaw.replace(/\\n$/, '');\n+          this.inlineQueue.at(-1)!.src = lastToken.text;\n+          continue;\n+        }\n         src = src.substring(token.raw.length);\n         tokens.push(token);\n         continue;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held against every new input I tried, apart from one case I didn't compare against the old behaviour.\n\n- **Reported case:** the output now matches the expected HTML.\n- **Types that can interrupt a paragraph:** after a lazy `> foo` line, each of these still starts its own HTML block outside the blockquote: `<div>`, `<table>`, `<script>`, `<pre>`, `<!-- -->`, `<?php ?>`, `<!DOCTYPE>` and `<![CDATA[]]>`.\n- **Lazy-line cases:** an inline tag such as `<span>`, `<a>`, `<custom-tag>` or `</span>` stays inside the paragraph, as in the first and third bullets of the second list below.\n- **Lines after a lazy tag line:** a following `<span>` or `<div>`, a `>` line, a blank line, a heading, a list or a fence ends or continues the blockquote correctly. For example, `> a\\n<span>\\n# h` gives a blockquote paragraph followed by `<h1>`.\n- **Unaffected inputs:** `a\\n<span>`, `> a\\n\\n<span>` and `> a\\n> <span>` behave as before.\n- **Nested and fenced:** `> > a\\n<span>\\nb` gives a nested paragraph. In `> ```\\n> x\\n</span>` the `</span>` correctly sits outside the blockquote.\n- **List items:** `- > a\\n<span>` is correct.\n- **One oddity:** in `- a\\n<span>`, the output is `<li>a<span></li>`, with no newline between `a` and `<span>`. The comparison ignores whitespace between tags, and I didn't compare against the pre-fix build, so I can't say whether this is new.\n\nI wrote only `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. `npm run build:esbuild` rewrote the ignored `lib/` files.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

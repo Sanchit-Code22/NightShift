@@ -1,0 +1,134 @@
+{
+  "runId": "case-041-20261222221552",
+  "caseId": "case-041",
+  "carriedMs": 61001,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-041-20261222221552",
+      "commit": "375a59c02ff2ebfb856a7ac18d4898a3877ad9dc",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed: `.crew/repro.mjs` now prints PASS and exits 0, and the spec tests (1963) and unit tests (223) all pass. I didn't run lint or the type check.\n\n**Cause:** `normalizeLabel` in `src/helpers.ts` didn't collapse runs of whitespace. When the lexer masked reflinks before emphasis handling, `[my  ref]` (double space) or `[my\\nref]` (newline) didn't match the definition `my ref`. The reflink therefore wasn't masked, and the `*` inside the link text wrongly paired as emphasis. The tokenizer itself collapsed whitespace, so the link rendered anyway, but the masking and the `linkInText` check had already gone wrong.\n\n**Fix:** `normalizeLabel` now replaces `\\s+` with a single space before case-folding, so the masking, `linkInText`, the tokenizer and definitions all use the same key."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-041",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*[foo*][my  ref]\n\n*[foo*][my\nref]\n\n*[my  ref*]\n\n*[my\nref*]\n\n[my ref]: /uri\n\n[my ref*]: /uri\n",
+    "expectedOutput": "<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">my  ref*</a></p>\n<p>*<a href=\"/uri\">my\nref*</a></p>\n",
+    "actualOutput": "<p><em>[foo</em>]<a href=\"/uri\">my  ref</a></p>\n<p><em>[foo</em>]<a href=\"/uri\">my\nref</a></p>\n<p><em>[my  ref</em>]</p>\n<p><em>[my\nref</em>]</p>\n"
+  },
+  "baseCommit": "c38704c2faa07f9d68b278133ec668039d58149b",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">my  ref*</a></p>\\n<p>*<a href=\\\"/uri\\\">my\\nref*</a></p>\\n\"\nactual:   \"<p><em>[foo</em>]<a href=\\\"/uri\\\">my  ref</a></p>\\n<p><em>[foo</em>]<a href=\\\"/uri\\\">my\\nref</a></p>\\n<p><em>[my  ref</em>]</p>\\n<p><em>[my\\nref</em>]</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 0551ab5968; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "a0098085f4ff80392cc5221ed803083d3b576904",
+        "code": 1
+      },
+      {
+        "commit": "0551ab596862f25a2631de1df5ac3b408ff76572",
+        "code": 1
+      },
+      {
+        "commit": "fb302605a58c9e6196a3fc42c2146d8faf9e30bb",
+        "code": 125
+      },
+      {
+        "commit": "edc857c628370a9eee5c5c161410f588d5dbe97f",
+        "code": 125
+      },
+      {
+        "commit": "a8730bf7b923bed5e5966d24163ac726a1e4f729",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "375a59c02ff2ebfb856a7ac18d4898a3877ad9dc",
+    "branch": "crew/case-041-20261222221552",
+    "changedFiles": [
+      "src/helpers.ts"
+    ],
+    "diff": "diff --git a/src/helpers.ts b/src/helpers.ts\nindex 49b38693..c0fa3252 100644\n--- a/src/helpers.ts\n+++ b/src/helpers.ts\n@@ -157,7 +157,7 @@ export function normalizeLabel(label: string) {\n   // The spec also asks for leading and trailing spaces, tabs and line endings\n   // to be stripped. Doing it here keeps every call site in agreement: the\n   // definition and the reference have to normalize to the same key.\n-  return label.trim().toLowerCase().toUpperCase().toLowerCase();\n+  return label.trim().replace(/\\s+/g, ' ').toLowerCase().toUpperCase().toLowerCase();\n }\n \n export function findClosingBracket(str: string, b: string) {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "I'm checking edge cases against the whitespace-normalization fix, and I found one regression.\n\nThe fix is a one-line change in `src/helpers.ts`. `normalizeLabel` now collapses runs of whitespace with `.replace(/\\s+/g, ' ')`.\n\n- **Reported input:** `*[foo*][my  ref]` and the other three cases now give the expected output.\n- **Variants that held:**\n  - `_` and `**` delimiters, and a bare `[foo*]` shortcut reference.\n  - Image links and a link inside a code span.\n  - Tabs and newlines inside labels.\n  - Case-insensitive matching.\n  - `[a\\ b]`, which correctly stays unmatched.\n  - A label of only spaces, which correctly does not become a link.\n- **Regression:** `\\s` also matches non-breaking spaces and other Unicode whitespace. CommonMark only collapses spaces, tabs and line endings. With `[a\\u00a0b]: /u` followed by `[a b]`, the second line now renders as a link. Before the fix it did not. The fix should use `/[ \\t\\r\\n]+/g` instead.\n- **Left alone:** `*[foo*][]` with the definition `[foo*]: /u` renders as `<em>[foo</em>][]`, where CommonMark gives `*<a>foo*</a>`. The fix didn't touch the collapsed-reference code (the `[]` form), so this problem was already there. I did not re-test it on the original code.\n\nI only added scripts under `.crew/probe/`. I ran `git stash` by mistake; the stash list is empty, so nothing was stashed and the working tree is unchanged.\n\nVERDICT: BROKEN — input `[a\\u00a0b]: /u\\n\\n[a b]` (non-breaking space in the definition label) now wrongly links."
+  },
+  "finished": true
+}

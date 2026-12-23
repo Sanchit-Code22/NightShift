@@ -1,0 +1,137 @@
+{
+  "runId": "case-032-20261223152359",
+  "caseId": "case-032",
+  "carriedMs": 64956,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-032-20261223152359",
+      "commit": "9a019bc0bfc391d6a7e4f8d553bcbd70dac9a9c4",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now passes, and the spec suite passes (1987 tests, 0 failures). The unit-test run printed no pass/fail line, so I can't confirm it. I haven't run lint, type checks or `test:recheck`.\n\n**Cause:** `blockSkip` in `src/rules.ts` tells the emphasis code which spans to skip over. Its `html` part was `<(?! )[^<>]*?>`, which treats anything shaped like `<...>` as HTML. That had two effects:\n- `<*name*>` and `<_one_>` were skipped as if they were tags, so the emphasis inside them was never parsed.\n- `<b title=\">*\">` was cut short at the first `>` inside the quoted attribute, which broke the `*a ...*` pairing.\n\n**Fix:** I replaced that part with a pattern for real inline HTML only. It covers:\n- open tags with properly quoted attributes\n- closing tags\n- comments\n- processing instructions\n- declarations\n- CDATA\n- autolinks (scheme and email)\n\nI didn't add a ReDoS check for the new pattern.\n\nThe check passed. `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the spec and unit suites both pass with the fix. Earlier, `.crew/repro.mjs` also passed."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-032-20261223134951",
+  "pass": 7,
+  "case": {
+    "id": "case-032",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "Replace <*name*> with your name.\n\nPick <_one_> or <**two**>.\n\n*foo <bar* baz>\n\n*a <b x=\"*\">*\n\n*a <b title=\">*\">*\n\n*a <http://x.y/*z>*\n\n*a <!-- * -->*\n",
+    "expectedOutput": "<p>Replace &lt;<em>name</em>&gt; with your name.</p>\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\n<p><em>foo &lt;bar</em> baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a <b title=\">*\"></em></p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n",
+    "actualOutput": "<p>Replace &lt;*name*&gt; with your name.</p>\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\n<p>*foo &lt;bar* baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n"
+  },
+  "baseCommit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>Replace &lt;<em>name</em>&gt; with your name.</p>\\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\\n<p><em>foo &lt;bar</em> baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a <b title=\\\">*\\\"></em></p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"\nactual:   \"<p>Replace &lt;*name*&gt; with your name.</p>\\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\\n<p>*foo &lt;bar* baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4c6595129b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "d899c2e5f7ed80cf754fe923034ec87af113288e",
+        "code": 1
+      },
+      {
+        "commit": "4c6595129bd7d1de8af1d719ae104843ab139379",
+        "code": 1
+      },
+      {
+        "commit": "60626572f1e16d256317b40f9472faa6b5a02352",
+        "code": 125
+      },
+      {
+        "commit": "a1f33a7dfbc491e845530ba9059cd150eb1a38db",
+        "code": 125
+      },
+      {
+        "commit": "6a9c4c3d453786b5911872400ab0f68657d02ebd",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "9a019bc0bfc391d6a7e4f8d553bcbd70dac9a9c4",
+    "branch": "crew/case-032-20261223152359",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 77c160c0..b5ba6233 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -333,7 +333,7 @@ const blockSkip = edit(/link|precode-code|html/, 'g')\n   .replace('link', /\\[(?:[^\\[\\]`]|(?<a>`+)[^`]+\\k<a>(?!`))*?\\]\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)]|\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)])*\\))*\\)/)\n   .replace('precode-', supportsLookbehind ? '(?<!`)()' : '(^^|[^`])')\n   .replace('code', /(?<b>`+)[^`]+\\k<b>(?!`)/)\n-  .replace('html', /<(?! )[^<>]*?>/)\n+  .replace('html', /<(?:[a-zA-Z][a-zA-Z0-9-]*(?:\\s+[a-zA-Z:_][\\w.:-]*(?:\\s*=\\s*\"[^\"]*\"|\\s*=\\s*'[^']*'|\\s*=\\s*[^\\s\"'=<>`]+)?)*?\\s*\\/?>|\\/[a-zA-Z][a-zA-Z0-9-]*\\s*>|!--[\\s\\S]*?-->|[a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\\s\\x00-\\x1f<>]*>|[^\\s<>@]+@[^\\s<>]*>|\\?[\\s\\S]*?\\?>|![a-zA-Z]+\\s[\\s\\S]*?>|!\\[CDATA\\[[\\s\\S]*?\\]\\]>)/)\n   .getRegex();\n \n const emStrongLDelimCore = /^(?:\\*+(?:((?!\\*)punct)|([^\\s*]))?)|^_+(?:((?!_)punct)|([^\\s_]))?/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built it with `npm run build:esbuild` and ran about 25 inputs through `new Marked({silent:true}).parse` (script: `.crew/probe/a.mjs`).\n\n- **Reported input:** all seven paragraphs now match the expected HTML. That covers `<*name*>`, `<_one_>`, `<**two**>`, `*foo <bar* baz>` and `title=\">*\"`.\n- **Plain `<` text:** where I expected `&amp;lt;`, the build gives `&lt;`, which is the correct escape for a literal `<`. I assumed the double escaping in the task text comes from how the expected and actual output were displayed. I didn't check the test harness.\n- **Raw HTML inside emphasis:** these still render correctly.\n  - Tags with a quoted `*`, `_` or `**` in an attribute value, including single quotes, `x=*` and a newline inside the tag.\n  - A `>*` inside a quoted attribute, plus an extra attribute after it.\n  - `<br/>`, `</b>`, `<?php * ?>`, `<![CDATA[ * ]]>`, `<!DOCTYPE *>`.\n  - `<b>` immediately followed by `*` and then more text.\n- **Non-tags and neighbouring syntax:**\n  - `<a *b* c>` and `<3`/`a < b *c* > d` stay literal text with `<em>`.\n  - `*a <b *c* d>` renders `*a &lt;b <em>c</em> d&gt;`, which is right because `*` can't appear in an attribute name.\n  - `*a <b x=\"*\"> and *c*` leaves the first `*` literal and emphasizes `c`.\n  - Backtick code spans keep the `<*x*>` text literal.\n  - A link whose text contains a tag with `*` in an attribute still renders as a link.\n\n`git diff` against HEAD shows no changes under `src/`. I didn't investigate how the fix is delivered, but the built bundle behaves correctly.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

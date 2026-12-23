@@ -1,0 +1,137 @@
+{
+  "runId": "case-019-20261223163840",
+  "caseId": "case-019",
+  "carriedMs": 89633,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-019-20261223163840",
+      "commit": "a2165938b25af64af4ad3543fe02d5bbf9e308c6",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** The GFM paragraph regex ends a paragraph before any line that looks like a table header followed by a delimiter row. It doesn't check that the header and delimiter have the same number of columns. `Tokenizer.table()` then rejected `b|c` / `-|-|-` (2 vs 3 columns) and `|` / `|---`. The paragraph had already been cut, so the text came out as separate paragraphs.\n\n**Fix:** In `Tokenizer.paragraph()` (`src/Tokenizer.ts`), I added a loop. If the text right after the paragraph looks like a table to the regex but `table()` rejects it, that text is merged back into the paragraph.\n\n**Checks:**\n- `node .crew/repro.mjs` passes after `npm run build:esbuild`.\n- `npm run test:specs`: 2029 passed, 0 failed.\n- `npm run test:unit`: 251 passed, 0 failed.\n\nI did not run lint, the types check or `test:recheck`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-019-20261223150616",
+  "pass": 8,
+  "case": {
+    "id": "case-019",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "a\nb|c\n-|-|-\n\na\n|\n|---\n\n> a\n> b|c\n> -|-|-\n\na\nb|c\n-|-\n",
+    "expectedOutput": "<p>a\nb|c\n-|-|-</p>\n<p>a\n|\n|---</p>\n<blockquote>\n<p>a\nb|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n",
+    "actualOutput": "<p>a</p>\n<p>b|c\n-|-|-</p>\n<p>a</p>\n<p>|\n|---</p>\n<blockquote>\n<p>a</p>\n<p>b|c\n-|-|-</p>\n</blockquote>\n<p>a</p>\n<table>\n<thead>\n<tr>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n</table>\n"
+  },
+  "baseCommit": "d2c6f736f339b4739a16426c681528ca210a6e87",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>a\\nb|c\\n-|-|-</p>\\n<p>a\\n|\\n|---</p>\\n<blockquote>\\n<p>a\\nb|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"\nactual:   \"<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n<p>a</p>\\n<p>|\\n|---</p>\\n<blockquote>\\n<p>a</p>\\n<p>b|c\\n-|-|-</p>\\n</blockquote>\\n<p>a</p>\\n<table>\\n<thead>\\n<tr>\\n<th>b</th>\\n<th>c</th>\\n</tr>\\n</thead>\\n</table>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is e0311759cd; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "5e35708f3f4a88d477c37c2d42ad86907d6b4daf",
+        "code": 1
+      },
+      {
+        "commit": "0460f98b7e2a1dfedf40eccddaa8d8ada1731d2a",
+        "code": 1
+      },
+      {
+        "commit": "ffa06d52ce67f952e0c50ccc7371f50cfe27cfc6",
+        "code": 1
+      },
+      {
+        "commit": "8a578e4c0c7e1c650a6bad82254d30b0d377c730",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "e7c4f64c433c46044fc1aba451ab1c162af704a7",
+        "code": 1
+      },
+      {
+        "commit": "0c6b2a671bbdab82e13c47c0ebc428b8eb08087d",
+        "code": 1
+      },
+      {
+        "commit": "e0311759cdb06521349f5c66f45307d36eded322",
+        "code": 1
+      },
+      {
+        "commit": "df71f1481f58859ecbd76424df505cdaffffff17",
+        "code": 125
+      },
+      {
+        "commit": "da8f1d19ef5c9a26385b564c8d25219bb087520c",
+        "code": 125
+      },
+      {
+        "commit": "8f1917e8144fa90a7ca82ed6fd0c943cec1955e2",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "a2165938b25af64af4ad3543fe02d5bbf9e308c6",
+    "branch": "crew/case-019-20261223163840",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex f2707de6..4072ca68 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -812,12 +812,28 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n   paragraph(src: string): Tokens.Paragraph | undefined {\n     const cap = this.rules.block.paragraph.exec(src);\n     if (cap) {\n-      const text = cap[1].charAt(cap[1].length - 1) === '\\n'\n-        ? cap[1].slice(0, -1)\n-        : cap[1];\n+      let raw = cap[0];\n+      let content = cap[1];\n+      // the paragraph regex stops before a possible table; if that table is\n+      // invalid (e.g. column count mismatch) the line continues the paragraph\n+      while (this.rules.block.table !== this.rules.block.paragraph && raw.length < src.length && src.charAt(raw.length) === '\\n') {\n+        const rest = src.slice(raw.length + 1);\n+        if (!this.rules.block.table.exec(rest) || this.table(rest)) {\n+          break;\n+        }\n+        const next = this.rules.block.paragraph.exec(rest);\n+        if (!next) {\n+          break;\n+        }\n+        raw += '\\n' + next[0];\n+        content += '\\n' + next[1];\n+      }\n+      const text = content.charAt(content.length - 1) === '\\n'\n+        ? content.slice(0, -1)\n+        : content;\n       return {\n         type: 'paragraph',\n-        raw: cap[0],\n+        raw,\n         text,\n         tokens: this.lexer.inline(text),\n       };\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. The reported input now gives the expected HTML. The spec suite passes, and so do all 2029 unit tests.\n\nI probed about 35 new inputs, and every output matched what I expected. The probe scripts are `.crew/probe/t.mjs` and `.crew/probe/t2.mjs`.\n\n- **Invalid table folded into the paragraph:** a column-count mismatch (`-|-|-` under a two-column header) now stays in the preceding paragraph. This held when the header or delimiter row has leading pipes, and when the input ends without a trailing newline.\n- **Valid tables unchanged:** a valid table after a paragraph line still splits correctly. That covers trailing rows, alignment markers, two tables in a row, and tables inside blockquotes. A heading before a table still splits too.\n- **A new block after the invalid table:** a heading, hr, fence, blockquote or list ends the paragraph as it should.\n- **Valid table after an invalid one:** it still renders as a table.\n- **Options and line endings:** `gfm:false`, `pedantic` and `breaks` give sensible output, as do CRLF line endings.\n- **Lexer raw text:** the paragraph token's `raw` field is consistent with the folded text.\n\nOne oddity: in a tight list item, `- a\\n  b|c\\n  -|-` renders `<li>a<table>`. That is a valid table, not the bug case, and I assume it behaved this way before the fix. I didn't check against the pre-fix code.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

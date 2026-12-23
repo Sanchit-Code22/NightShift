@@ -1,0 +1,138 @@
+{
+  "runId": "case-015-20261223102501",
+  "caseId": "case-015",
+  "carriedMs": 94319,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-015-20261223102501",
+      "commit": "91abcfe45f1aa1835d1ae86eda4441fa9217a4ee",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** An autolink inside an image's alt text (`![<https://…&amp;b>](u)`) was rendered as plain text, and the final alt escaping then treated `&amp;` and `&#38;` as real entities. Autolinks never resolve entities, so the `&` should have been escaped to `&amp;`. The normal `link` renderer already does this, but the image path skipped it.\n\n**Fix:** In `src/Renderer.ts`, `imageTextTokens` now escapes the text tokens of autolink tokens with `escapeHtmlEntities(text, true)` before the alt text is built. This applies at any nesting depth, so the image-in-image case is covered too.\n\n`node .crew/repro.mjs` now prints PASS and exits 0. The 275 unit tests and 2049 spec tests pass. I did not run lint, the types check or the other `npm test` steps.\n\nThe fix is verified. I ran `npm run build:esbuild && npm run test:unit && npm run test:specs` as a single command, and it exited 0. The earlier run of `node .crew/repro.mjs` printed PASS. I didn't run lint or the types check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-015-20261223091458",
+  "pass": 5,
+  "case": {
+    "id": "case-015",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![<https://example.com/?a=1&amp;b=2>](u)\n\n![<https://example.com/?a=&#38;>](u)\n\n![<https://example.com/?a=&copy;&#x26;>](u)\n\n![<https://example.com/?q=\"a\"&amp;'b'>](u)\n\n![<mailto:a&amp;b@example.com>](u)\n\n![**a <https://example.com/?a=1&amp;b=2>**](u)\n\n![![<https://example.com/?a=1&amp;b=2>](i)](u)\n\n![<a&b@example.com>](u)\n\n![[&amp;](v)](u)\n",
+    "expectedOutput": "<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&amp;#38;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&amp;copy;&amp;#x26;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?q=&quot;a&quot;&amp;amp;&#39;b&#39;\"></p>\n<p><img src=\"u\" alt=\"mailto:a&amp;amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"a https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;amp;b=2\"></p>\n<p><img src=\"u\" alt=\"a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n",
+    "actualOutput": "<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&#38;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=&copy;&#x26;\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?q=&quot;a&quot;&amp;&#39;b&#39;\"></p>\n<p><img src=\"u\" alt=\"mailto:a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"a https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"https://example.com/?a=1&amp;b=2\"></p>\n<p><img src=\"u\" alt=\"a&amp;b@example.com\"></p>\n<p><img src=\"u\" alt=\"&amp;\"></p>\n"
+  },
+  "baseCommit": "5c0869f8ab352219eef03202b31a2fba6d957efc",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&amp;#38;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&amp;copy;&amp;#x26;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?q=&quot;a&quot;&amp;amp;&#39;b&#39;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"mailto:a&amp;amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a https://example.com/?a=1&amp;amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a&amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&#38;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=&copy;&#x26;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?q=&quot;a&quot;&amp;&#39;b&#39;\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"mailto:a&amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a https://example.com/?a=1&amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"https://example.com/?a=1&amp;b=2\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"a&amp;b@example.com\\\"></p>\\n<p><img src=\\\"u\\\" alt=\\\"&amp;\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 288349d9b6; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "82c0185114f32f3d31e55438640a46c27a8bc0c1",
+        "code": 1
+      },
+      {
+        "commit": "201bfce495e6e57be6f2c91e822e65f33a546040",
+        "code": 1
+      },
+      {
+        "commit": "283f74f24bc6df1c39c4b2a74ef923a68752e6e5",
+        "code": 1
+      },
+      {
+        "commit": "502e658115a8db1aec6157c2560cde913b78c4f6",
+        "code": 1
+      },
+      {
+        "commit": "73d5116de4e183be2fc59ca45f567da0bfca41a3",
+        "code": 1
+      },
+      {
+        "commit": "e2f77b4b72ccaefeb99fc74df2bfd7016636c3b2",
+        "code": 1
+      },
+      {
+        "commit": "c38704c2faa07f9d68b278133ec668039d58149b",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "288349d9b6f3127b5fdca3ad62e19ba356efba47",
+        "code": 1
+      },
+      {
+        "commit": "59d5350fdf1b866af749372808ee60f0bf3060d8",
+        "code": 125
+      },
+      {
+        "commit": "c98dbcf22dc1ce7fbd12378960205a2d0f39080c",
+        "code": 125
+      },
+      {
+        "commit": "d7b05cbff37c1b94a6489c49ac8a5e71857986c5",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "91abcfe45f1aa1835d1ae86eda4441fa9217a4ee",
+    "branch": "crew/case-015-20261223102501",
+    "changedFiles": [
+      "src/Renderer.ts"
+    ],
+    "diff": "diff --git a/src/Renderer.ts b/src/Renderer.ts\nindex d936895d..d68113fe 100644\n--- a/src/Renderer.ts\n+++ b/src/Renderer.ts\n@@ -15,6 +15,13 @@ function imageTextTokens(tokens: Token[]): Token[] {\n     if (token.type === 'codespan' || token.type === 'escape') {\n       return { ...token, text: escapeHtmlEntities(token.text, true) };\n     }\n+    if (token.type === 'link' && token.autolink) {\n+      // references are not resolved inside an autolink, so `&` is literal\n+      return {\n+        ...token,\n+        tokens: token.tokens.map((t) => 'text' in t ? { ...t, text: escapeHtmlEntities(t.text, true) } : t),\n+      };\n+    }\n     if ('tokens' in token && token.tokens) {\n       return { ...token, tokens: imageTextTokens(token.tokens) };\n     }\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds. All nine inputs from the report give exactly the expected output, character for character.\n\nThe fix is in the working tree and the build ran clean. The probes are in `.crew/probe/` (`a.mjs`, `b.mjs`, `out.txt`).\n\n**Input decoding:** My first probe (`a.mjs`) had one `&amp;` too many on several inputs, because I misread the escaped entry text. I discarded it and reran as `b.mjs` with the literal inputs, such as `a=1&amp;b=2`.\n\nI also ran about 25 extra inputs under both `{renderExact:true, silent:true}` and default options. The results were identical in both runs and looked right:\n- **Autolinks outside images:** `<https://…&amp;b>` standalone and inside a link gives `&amp;amp;` in both the `href` and the link text.\n- **Nested constructs:** an image inside a link, and a link and an image inside an image alt, still work.\n- **Reference images:** `![<https://…&amp;>][r]` gives `&amp;amp;` in the alt, matching the inline form.\n- **Mixed content:** two autolinks plus plain text in one alt, and an alt mixing a non-autolink `<a&amp;b@example.com>` with an autolink `<https://x.y/?&lt;>`, come out as expected.\n- **Unchanged behaviour:** plain-text `&`, `&amp;` and `&lt;` in alt text, raw HTML, quotes and `title` attributes all behave as before. Plain text that is not an autolink, such as `![https://e.com/?a=1&amp;b=2](u)`, keeps a single `&amp;`.\n\nOne inconsistency I did not chase. A bare GFM URL in an alt, `![www.e.com/?a&amp;b](u)`, gives a single `&amp;`, while the bracketed autolink gives `&amp;amp;`. It is outside the reported inputs. I didn't check whether it predates the fix, since I can't change files here.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

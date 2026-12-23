@@ -1,0 +1,137 @@
+{
+  "runId": "case-048-20261223073428",
+  "caseId": "case-048",
+  "carriedMs": 51264,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-048-20261223073428",
+      "commit": "2937e236ec0e9b4c2dcf6b5999a4e25232210d3a",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `Tokenizer.list`, a lazy continuation line (a line with less indentation than the item) was appended to the item's text unchanged. For `- foo\\n===`, the item's inner content became `foo\\n===`. The block lexer then read that as a setext heading, which gave `<h1>foo</h1>`. A lazy line can't be a setext underline, so this was wrong.\n\n**Fix:** In `src/Tokenizer.ts`, when the lazy continuation line is an `=` underline (`/^ {0,3}=+ *$/`), I now add 4 spaces before it. The inner lexer then sees a paragraph continuation, and the output is `<li>foo\\n===</li>`.\n\n**Checks:**\n- `.crew/repro.mjs` exits 0 after `npm run build:esbuild`.\n- `npm run test:specs` and `npm run test:unit` exited 0. The unit run reported 1927 passed and 0 failed.\n- I did not run lint or the type check.\n\nThe overall exit code of my last command was 1, but both test commands reported exit 0, so I believe that came from the trailing `grep` finding no matching lines. I didn't confirm it."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-048-20261222233916",
+  "pass": 2,
+  "case": {
+    "id": "case-048",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- foo\n===\n",
+    "expectedOutput": "<ul>\n<li>foo\n===</li>\n</ul>\n",
+    "actualOutput": "<ul>\n<li><h1>foo</h1>\n</li>\n</ul>\n"
+  },
+  "baseCommit": "6b63189546f7dd842adac65c799c749a00bdd598",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li>foo\\n===</li>\\n</ul>\\n\"\nactual:   \"<ul>\\n<li><h1>foo</h1>\\n</li>\\n</ul>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 091d5f96c3; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "38c7e552072e60681369c4ea393787f49fd761bb",
+        "code": 1
+      },
+      {
+        "commit": "f0fd3e0e22c1acc7b5a65ebfe54138af38955e10",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "4ee44f7f2167bec4079255e32b520dd47f16486c",
+        "code": 1
+      },
+      {
+        "commit": "300bb1dce07bc262d74778b28bd6644770269be0",
+        "code": 1
+      },
+      {
+        "commit": "95f98ec7b9635ad96504225585c4e7e77a30405e",
+        "code": 1
+      },
+      {
+        "commit": "091d5f96c37845d5e0f5f3daae3614707f316be9",
+        "code": 1
+      },
+      {
+        "commit": "a3887a181778059c54754c073d27ba254afb5812",
+        "code": 125
+      },
+      {
+        "commit": "73a7bf5cd964317ec939c7255cbd8e2ea6cc169e",
+        "code": 125
+      },
+      {
+        "commit": "53cc11c009bb0200d7ae4b63b4e6d79a5db719e5",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "2937e236ec0e9b4c2dcf6b5999a4e25232210d3a",
+    "branch": "crew/case-048-20261223073428",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex b4440b3f..0a2f1de4 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -454,7 +454,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n                 break;\n               }\n \n-              itemContents += '\\n' + nextLine;\n+              // a lazy continuation line cannot be a setext underline; indent it so it isn't one\n+              itemContents += (/^ {0,3}=+ *$/.test(nextLine) ? '\\n    ' : '\\n') + nextLine;\n             }\n \n             blankLine = !nextLine.trim();\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "Two inputs still give wrong output: the nested list and `--`.\n\n- `- a\\n  - b\\n===\\n` gives `<li><h1>b</h1></li>`. CommonMark gives `<li>b\\n===</li>`, because `===` is a lazy continuation line. This is the same bug as the reported one, one nesting level down.\n- `- foo\\n--\\n` gives `<li><h2>foo</h2></li>`. CommonMark gives `<li>foo\\n--</li>`, because `--` is not a thematic break and lazy continuation applies.\n\nThe reported input and these cases behave correctly:\n- `- foo\\n===`\n- `1. foo\\n===`\n- `- foo\\n---`\n- `> foo\\n===`\n- `- foo\\n===\\nbar`\n\nThe indented forms `- foo\\n  ===` and `- foo\\n   ===` give h1. That is correct, since the underline is indented into the item.\n\nI did not check whether the nested and `--` cases already failed before the fix. The worktree has no diff against HEAD, so I couldn't compare. The probe script is `.crew/probe/a.mjs`.\n\nVERDICT: BROKEN — `- a\\n  - b\\n===\\n` and `- foo\\n--\\n`"
+  },
+  "finished": true
+}

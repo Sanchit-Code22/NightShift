@@ -1,0 +1,152 @@
+{
+  "runId": "case-032-20261222220252",
+  "caseId": "case-032",
+  "carriedMs": 95840,
+  "tirionRuns": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-032-20261222220252",
+      "commit": "a8d1c5ca17d988739a41181f8640ccabc84296e3",
+      "status": "failed",
+      "exitCode": 1,
+      "summary": "Fixing the `blockSkip` HTML mask. It currently masks any `<…>`, so `<*name*>` gets treated as a tag. I'm restricting it to real inline HTML and autolinks.\n\nI left `_blockSkipBase` as a regex because of the earlier `getRegex()`. Fixing that now."
+    },
+    {
+      "attempt": 2,
+      "branch": "crew/case-032-20261222220252",
+      "commit": "c94a1f66aa2de99278caa6127ec48d3a235fdbed",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes (`node .crew/repro.mjs` exits 0), and the spec tests and unit tests pass. The unit run reports 1987 pass and 0 fail, and the spec run exited 0.\n\n**Cause:** `src/rules.ts` built the `blockSkip` regex with `_blockSkipBase.getRegex().source`. `_blockSkipBase` is already a `RegExp` because `.getRegex()` was called when it was defined. So `getRegex` was undefined and the bundle threw `pt.getRegex is not a function` on load. That was the exit-125 failure.\n\n**Fix:** I changed it to `_blockSkipBase.source`. The rest of the `blockSkip` rule was already in place. It masks only real inline HTML (comments, tags with valid attributes, processing instructions, CDATA), code spans, links and autolinks. A bare `<*name*>` is no longer treated as HTML, so the emphasis inside it works.\n\nMy test run printed a macOS sandbox refusal for opening apps and documents. All the tests passed anyway."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "treat-2": true,
+    "verify-2": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-032",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "Replace <*name*> with your name.\n\nPick <_one_> or <**two**>.\n\n*foo <bar* baz>\n\n*a <b x=\"*\">*\n\n*a <b title=\">*\">*\n\n*a <http://x.y/*z>*\n\n*a <!-- * -->*\n",
+    "expectedOutput": "<p>Replace &lt;<em>name</em>&gt; with your name.</p>\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\n<p><em>foo &lt;bar</em> baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a <b title=\">*\"></em></p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n",
+    "actualOutput": "<p>Replace &lt;*name*&gt; with your name.</p>\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\n<p>*foo &lt;bar* baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n"
+  },
+  "baseCommit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>Replace &lt;<em>name</em>&gt; with your name.</p>\\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\\n<p><em>foo &lt;bar</em> baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a <b title=\\\">*\\\"></em></p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"\nactual:   \"<p>Replace &lt;*name*&gt; with your name.</p>\\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\\n<p>*foo &lt;bar* baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4c6595129b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "d899c2e5f7ed80cf754fe923034ec87af113288e",
+        "code": 1
+      },
+      {
+        "commit": "4c6595129bd7d1de8af1d719ae104843ab139379",
+        "code": 1
+      },
+      {
+        "commit": "60626572f1e16d256317b40f9472faa6b5a02352",
+        "code": 125
+      },
+      {
+        "commit": "a1f33a7dfbc491e845530ba9059cd150eb1a38db",
+        "code": 125
+      },
+      {
+        "commit": "6a9c4c3d453786b5911872400ab0f68657d02ebd",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 2,
+      "requests": []
+    },
+    {
+      "role": "treat",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 3,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "c94a1f66aa2de99278caa6127ec48d3a235fdbed",
+    "branch": "crew/case-032-20261222220252",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 77c160c0..d2d6b9ab 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -329,11 +329,10 @@ const _punctuationOrSpaceGfmStrongEm = /(?!~)[\\s\\p{P}\\p{S}]/u;\n const _notPunctuationOrSpaceGfmStrongEm = /(?:[^\\s\\p{P}\\p{S}]|~)/u;\n \n // sequences em should skip over [title](link), `code`, <html>\n-const blockSkip = edit(/link|precode-code|html/, 'g')\n+const _blockSkipBase = edit(/link|precode-code/)\n   .replace('link', /\\[(?:[^\\[\\]`]|(?<a>`+)[^`]+\\k<a>(?!`))*?\\]\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)]|\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)])*\\))*\\)/)\n   .replace('precode-', supportsLookbehind ? '(?<!`)()' : '(^^|[^`])')\n   .replace('code', /(?<b>`+)[^`]+\\k<b>(?!`)/)\n-  .replace('html', /<(?! )[^<>]*?>/)\n   .getRegex();\n \n const emStrongLDelimCore = /^(?:\\*+(?:((?!\\*)punct)|([^\\s*]))?)|^_+(?:((?!_)punct)|([^\\s_]))?/;\n@@ -474,6 +473,14 @@ const tag = edit(\n   .replace('attribute', /\\s+[a-zA-Z:_][\\w.:-]*(?:\\s*=\\s*\"[^\"]*\"|\\s*=\\s*'[^']*'|\\s*=\\s*[^\\s\"'=<>`]+)?/)\n   .getRegex();\n \n+// inline html and autolinks that emphasis must skip over; only real ones, not any `<...>`\n+const blockSkip = new RegExp(\n+  _blockSkipBase.source + '|'\n+  + tag.source.replace(/^\\^/, '').replace(/\\|\\^/g, '|')\n+  + '|' + autolink.source.replace(/^\\^/, '').replace('(@)', '@'),\n+  'g',\n+);\n+\n // One matched pair of brackets, holding no bracket of its own.\n const _inlineLabelBrackets = /\\[(?:\\\\[\\s\\S]|[^\\[\\]\\\\])*\\]/;\n // CommonMark lets the brackets in a link label nest to any depth, which a regex\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 2",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 29 inputs through `new Marked({silent:true}).parse` (`.crew/probe/a.mjs`).\n\n- **Reported cases:** all 7 match the expected output. The expected text shows `&amp;lt;` where the real output has `&lt;`, which looks like display double-escaping.\n- **Related inputs I tried:**\n  - Quote styles: `<b x='*'>`, unquoted `<b x=*>`, `<b x=\"*\" y=\"*\">`.\n  - Tag shapes: `<b/>`, `</b>`, a multi-line tag, `<?php * ?>`, `<![CDATA[*]]>`, `<!DOCTYPE *>`.\n  - Delimiters and nesting: `_` and `**` delimiters, code spans containing `<b*`, a link with `<*>` as its destination.\n  - Plain text: `1 < 2 *x* > 3` and `<3`.\n  - Mixed lines: a tag followed by more emphasis on the same line.\n- **Malformed tags:** an unclosed attribute quote, as in `*a <b x=\"*>*`, is treated as text, not a tag. That matches CommonMark.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

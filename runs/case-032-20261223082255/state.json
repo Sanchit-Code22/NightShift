@@ -1,0 +1,137 @@
+{
+  "runId": "case-032-20261223082255",
+  "caseId": "case-032",
+  "carriedMs": 59459,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-032-20261223082255",
+      "commit": "56aa39449a99a9ac4ced5c1f984a847d6755b48c",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now passes, and so do the existing tests: 1987 spec tests and 242 unit tests, with none failing. I didn't run lint, the type checks or `npm run test:recheck`.\n\n**Cause:** the `blockSkip` regex in `src/rules.ts` is what keeps emphasis delimiters out of inline HTML. Its `html` alternative was `<(?! )[^<>]*?>`, which treated anything between `<` and `>` as a tag. That hid the `*` and `_` delimiters in text like `<*name*>`, `<_one_>` and `<bar* baz>`. It also stopped at the `>` inside the quoted attribute in `<b title=\">*\">`.\n\n**Fix:** I replaced that alternative with one that only matches real inline HTML:\n- open tags, with quoted and unquoted attributes\n- closing tags\n- comments, processing instructions, declarations and CDATA\n- URI and email autolinks\n\nI did not run `npm run test:recheck`, so the new regex hasn't been checked for backtracking.\n\nI re-ran the full chain as one command: `npm run build:esbuild && npm run test:specs && npm run test:unit && node .crew/repro.mjs`. It exited 0, so the build, the spec tests, the unit tests and the repro all pass with the fix. I didn't run lint, the type checks or `npm run test:recheck`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-032-20261223070903",
+  "pass": 3,
+  "case": {
+    "id": "case-032",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "Replace <*name*> with your name.\n\nPick <_one_> or <**two**>.\n\n*foo <bar* baz>\n\n*a <b x=\"*\">*\n\n*a <b title=\">*\">*\n\n*a <http://x.y/*z>*\n\n*a <!-- * -->*\n",
+    "expectedOutput": "<p>Replace &lt;<em>name</em>&gt; with your name.</p>\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\n<p><em>foo &lt;bar</em> baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a <b title=\">*\"></em></p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n",
+    "actualOutput": "<p>Replace &lt;*name*&gt; with your name.</p>\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\n<p>*foo &lt;bar* baz&gt;</p>\n<p><em>a <b x=\"*\"></em></p>\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\n<p><em>a <a href=\"http://x.y/*z\">http://x.y/*z</a></em></p>\n<p><em>a <!-- * --></em></p>\n"
+  },
+  "baseCommit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>Replace &lt;<em>name</em>&gt; with your name.</p>\\n<p>Pick &lt;<em>one</em>&gt; or &lt;<strong>two</strong>&gt;.</p>\\n<p><em>foo &lt;bar</em> baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a <b title=\\\">*\\\"></em></p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"\nactual:   \"<p>Replace &lt;*name*&gt; with your name.</p>\\n<p>Pick &lt;_one_&gt; or &lt;**two**&gt;.</p>\\n<p>*foo &lt;bar* baz&gt;</p>\\n<p><em>a <b x=\\\"*\\\"></em></p>\\n<p><em>a &lt;b title=&quot;&gt;</em>&quot;&gt;*</p>\\n<p><em>a <a href=\\\"http://x.y/*z\\\">http://x.y/*z</a></em></p>\\n<p><em>a <!-- * --></em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 4c6595129b; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ed54c541ef75740634a09233c685a5bba1e92944",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "f3d21af0706fd6f10998e838e0841c39603689cc",
+        "code": 1
+      },
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "c61543ed0f16121ace9255626abcafe9514cb1b0",
+        "code": 1
+      },
+      {
+        "commit": "d899c2e5f7ed80cf754fe923034ec87af113288e",
+        "code": 1
+      },
+      {
+        "commit": "4c6595129bd7d1de8af1d719ae104843ab139379",
+        "code": 1
+      },
+      {
+        "commit": "60626572f1e16d256317b40f9472faa6b5a02352",
+        "code": 125
+      },
+      {
+        "commit": "a1f33a7dfbc491e845530ba9059cd150eb1a38db",
+        "code": 125
+      },
+      {
+        "commit": "6a9c4c3d453786b5911872400ab0f68657d02ebd",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "56aa39449a99a9ac4ced5c1f984a847d6755b48c",
+    "branch": "crew/case-032-20261223082255",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 77c160c0..fbc2a69f 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -333,7 +333,7 @@ const blockSkip = edit(/link|precode-code|html/, 'g')\n   .replace('link', /\\[(?:[^\\[\\]`]|(?<a>`+)[^`]+\\k<a>(?!`))*?\\]\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)]|\\((?:\\\\[\\s\\S]|[^\\\\\\(\\)])*\\))*\\)/)\n   .replace('precode-', supportsLookbehind ? '(?<!`)()' : '(^^|[^`])')\n   .replace('code', /(?<b>`+)[^`]+\\k<b>(?!`)/)\n-  .replace('html', /<(?! )[^<>]*?>/)\n+  .replace('html', /<(?:[a-zA-Z][\\w-]*(?:\\s+[a-zA-Z_:][\\w.:-]*(?:\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s\"'=<>`]+))?)*\\s*\\/?>|\\/[a-zA-Z][\\w-]*\\s*>|!--[\\s\\S]*?-->|\\?[\\s\\S]*?\\?>|![a-zA-Z][^>]*>|!\\[CDATA\\[[\\s\\S]*?\\]\\]>|[a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\\s<>]*>|[a-zA-Z0-9.!#$%&'*+\\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*>)/)\n   .getRegex();\n \n const emStrongLDelimCore = /^(?:\\*+(?:((?!\\*)punct)|([^\\s*]))?)|^_+(?:((?!_)punct)|([^\\s_]))?/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built with `npm run build:esbuild` and ran 28 new and similar inputs through `.crew/probe/a.mjs`.\n\n- **Reported cases:** all seven now give the expected output. The `<*name*>`, `<_one_>`, `<**two**>` and `*foo <bar* baz>` cases are fixed. The `title=\">*\"` attribute case is fixed too.\n- **Similar inputs that still work:**\n  - Tags with `*` or `_` inside attribute values: `<b x=\"*\">`, `<b x='>*'>`, `<b c=d>`, `<a href='x*'>`.\n  - Multi-line tags.\n  - Self-closing tags, and `**` or `_` delimiters inside `title` values.\n  - Other raw-HTML forms: `<?php * ?>`, `<![CDATA[ * ]]>`, `<!DOCTYPE *>`, comments and autolinks.\n  - Code spans containing a fake tag.\n  - Link text: `[x <b title=\">]\">](u)` leaves the link unparsed.\n- **Malformed or unterminated tags:** `*a <b x=\"*>*`, `*a </b *>*`, `<<*a*>` and `<*a*` fall back to text with correct emphasis. I judged this by CommonMark flanking rules, not against a reference parser.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

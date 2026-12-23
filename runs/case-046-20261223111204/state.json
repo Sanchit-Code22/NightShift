@@ -1,0 +1,139 @@
+{
+  "runId": "case-046-20261223111204",
+  "caseId": "case-046",
+  "carriedMs": 59924,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-046-20261223111204",
+      "commit": "1f778f3696b116bd6fe7a2023773629fb85e3ec1",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The fix is in and `.crew/repro.mjs` now exits 0. The spec tests (1943) and unit tests (213) all pass. I did not run lint or the type check.\n\n**Cause:** The blockquote tokenizer removed the `>` marker and one following character with `/^ {0,3}>[ \\t]?/`. When a tab followed the `>`, that regex dropped the whole tab. CommonMark treats the tab as spaces up to the next tab stop, and only one column belongs to the marker. The leftover columns were lost, so `>\\t\\tfoo` lost its two extra spaces and the code block lost its indent.\n\n**Fix:** I changed `blockquoteSetextReplace2` in `src/rules.ts` to `/^( {0,3}>)([ \\t]*)/gm`. In `src/Tokenizer.ts` I added a helper, `stripQuoteMarker`, that expands tabs by column and then removes just one column. Both places that strip markers now use it: the main blockquote text and the nested-blockquote continuation."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-046-20261223095537",
+  "pass": 5,
+  "case": {
+    "id": "case-046",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": ">\t\tfoo\n>\tbar\n",
+    "expectedOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n<p>  bar</p>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<pre><code>foo\n</code></pre>\n<p>bar</p>\n</blockquote>\n"
+  },
+  "baseCommit": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n<p>  bar</p>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<pre><code>foo\\n</code></pre>\\n<p>bar</p>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 1da8fb5da9; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "3a11ad148397b7628256f5e5d76a454213480c63",
+        "code": 1
+      },
+      {
+        "commit": "42f34a8411c4c14ca2019d69e6b1771f663248f9",
+        "code": 1
+      },
+      {
+        "commit": "6dd5b3c892d5dd06046b8a52c1cefb3335613fea",
+        "code": 1
+      },
+      {
+        "commit": "0d2022025d3cd44750a3ffbb77e2da60635589ee",
+        "code": 1
+      },
+      {
+        "commit": "44ddc319a2fbbfcbcecbaf4c974975ab2d6b6e98",
+        "code": 1
+      },
+      {
+        "commit": "b55410f846570a2dbdd1f1afe1d51c6a7dd2a188",
+        "code": 1
+      },
+      {
+        "commit": "1da8fb5da93f9623ce975369a1d4e67eee4d8ba8",
+        "code": 1
+      },
+      {
+        "commit": "52e6ce558d04aebe4fb9f8679b3ed4fccaf70a95",
+        "code": 125
+      },
+      {
+        "commit": "b430f8b2ebb33ddb37db8e35afcdbbafa4dbdcef",
+        "code": 125
+      },
+      {
+        "commit": "9b5cd7331d93e1b3f5e2530ceaabc00e94c1aa18",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "1f778f3696b116bd6fe7a2023773629fb85e3ec1",
+    "branch": "crew/case-046-20261223111204",
+    "changedFiles": [
+      "src/Tokenizer.ts",
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 9d48d89e..fe07ff79 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -118,6 +118,11 @@ function isLabelEndInsideToken(src: string, label: string, labelStart: number, r\n /**\n  * Tokenizer\n  */\n+function stripQuoteMarker(_match: string, prefix: string, ws: string) {\n+  // remove the marker and one column of following whitespace, expanding tabs by column\n+  return (ws.includes('\\t') ? expandTabs(ws, prefix.length) : ws).slice(1);\n+}\n+\n export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n   options: MarkedOptions<ParserOutput, RendererOutput>;\n   rules!: Rules; // set by the lexer\n@@ -234,7 +239,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         const currentText = currentRaw\n           // precede setext continuation with 4 spaces so it isn't a setext\n           .replace(this.rules.other.blockquoteSetextReplace, '\\n    $1')\n-          .replace(this.rules.other.blockquoteSetextReplace2, '');\n+          .replace(this.rules.other.blockquoteSetextReplace2, stripQuoteMarker);\n         raw = raw ? `${raw}\\n${currentRaw}` : currentRaw;\n         text = text ? `${text}\\n${currentText}` : currentText;\n \n@@ -263,7 +268,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // strip one marker from them too. Otherwise a restated marker after a\n           // lazy line is re-parsed as a spurious deeper blockquote.\n           const continuation = lines.join('\\n');\n-          const newText = oldToken.raw + '\\n' + continuation.replace(this.rules.other.blockquoteSetextReplace2, '');\n+          const newText = oldToken.raw + '\\n' + continuation.replace(this.rules.other.blockquoteSetextReplace2, stripQuoteMarker);\n           const newToken = this.blockquote(newText)!;\n           tokens[tokens.length - 1] = newToken;\n \ndiff --git a/src/rules.ts b/src/rules.ts\nindex 04c676f3..52240bae 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -58,7 +58,7 @@ export const other = {\n   doubleBlankLine: /\\n[ \\t]*\\n[ \\t]*$/,\n   blockquoteStart: /^ {0,3}>/,\n   blockquoteSetextReplace: /\\n {0,3}((?:=+|-+) *)(?=\\n|$)/g,\n-  blockquoteSetextReplace2: /^ {0,3}>[ \\t]?/gm,\n+  blockquoteSetextReplace2: /^( {0,3}>)([ \\t]*)/gm,\n   listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g,\n   listIsTask: /^\\[[ xX]\\] +\\S/,\n   listReplaceTask: /^\\[[ xX]\\] +/,\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix.\n\n- **Target input:** `>\\t\\tfoo\\n>\\tbar\\n` now produces the expected `<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n<p>  bar</p>\\n</blockquote>\\n`.\n- **Variants:** The same tab handling gave sensible output for nested blockquotes (`>>`) and for blockquotes with only a code line. It also worked for several tab and space mixes and for tabs inside list items (`-\\t\\tfoo`, `- foo` followed by a blank line and `\\t\\tbar`). Plain tab-indented code (`\\tfoo\\n\\tbar\\n`) still renders as before.\n- **Suites:** `npm run test:specs` passed all 1943 tests. `npm run test:unit` exited 0, but I didn't read its pass and fail counts.\n- **Open question:** `>\\tfoo` renders as `<p>  foo</p>`, which keeps two leading spaces. That is consistent with the `<p>  bar</p>` in the expected output, but I didn't compare it against the pre-fix behavior.\n- **Side effect:** `npm run build:esbuild` rewrote the git-ignored `lib/` files. `git status --short` printed nothing, and I added only `.crew/probe/a.mjs`.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

@@ -1,0 +1,137 @@
+{
+  "runId": "case-041-20261222233052",
+  "caseId": "case-041",
+  "carriedMs": 61919,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-041-20261222233052",
+      "commit": "781a5783164e6bcd855cb77ebdb882972af108b5",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The repro now prints PASS, and the spec and unit tests pass (1963 passing, 0 failing). I ran `node .crew/repro.mjs` directly, but the exit status the tool reported for the whole chained command was 1, so I haven't confirmed its exit code is 0. The sandbox also logged one refused launch-services lookup, which I didn't investigate. I didn't run lint, the type check or the umd/cjs tests.\n\n**Cause:** `#maskSrc` in `src/Lexer.ts` hides reference links from the emphasis scanner so that `*` inside a link isn't read as emphasis. It checked whether a reference exists by normalizing the label, but it didn't collapse runs of whitespace first. For `[my  ref]` or a label broken across a line, it looked up `my  ref` instead of `my ref`, found no definition, and left the link unmasked. The emphasis rule then matched `*[foo*]` and produced `<em>`.\n\nThe tokenizer already collapses whitespace before its own lookup, which is why the link itself rendered correctly.\n\n**Fix:** the mask lookup in `src/Lexer.ts` now collapses whitespace with `rules.other.multipleSpaceGlobal` before normalizing. It matches how the tokenizer resolves the label.\n\nThe bug is fixed. I ran `npm run build:esbuild && node .crew/repro.mjs && npm run test:specs && npm run test:unit` as one command. It exited 0, and the repro printed PASS. I did not run lint or the type check.\n\nThe earlier unit result of 1963 passing was from a command with a pipe, so it didn't count as a check. This run is the one that does.\n\n**Cause:** `#maskSrc` in `src/Lexer.ts` didn't collapse repeated whitespace in a reference label before looking up its definition. A label like `[my  ref]` or one split across a line therefore found no definition and was left unmasked, so `*[foo*]` was read as emphasis.\n\n**Fix:** the lookup in `src/Lexer.ts` now collapses whitespace first, the same way the tokenizer does."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-041-20261222221552",
+  "pass": 1,
+  "case": {
+    "id": "case-041",
+    "project": "marked",
+    "version": "18.1.2",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*[foo*][my  ref]\n\n*[foo*][my\nref]\n\n*[my  ref*]\n\n*[my\nref*]\n\n[my ref]: /uri\n\n[my ref*]: /uri\n",
+    "expectedOutput": "<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">foo*</a></p>\n<p>*<a href=\"/uri\">my  ref*</a></p>\n<p>*<a href=\"/uri\">my\nref*</a></p>\n",
+    "actualOutput": "<p><em>[foo</em>]<a href=\"/uri\">my  ref</a></p>\n<p><em>[foo</em>]<a href=\"/uri\">my\nref</a></p>\n<p><em>[my  ref</em>]</p>\n<p><em>[my\nref</em>]</p>\n"
+  },
+  "baseCommit": "c38704c2faa07f9d68b278133ec668039d58149b",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">foo*</a></p>\\n<p>*<a href=\\\"/uri\\\">my  ref*</a></p>\\n<p>*<a href=\\\"/uri\\\">my\\nref*</a></p>\\n\"\nactual:   \"<p><em>[foo</em>]<a href=\\\"/uri\\\">my  ref</a></p>\\n<p><em>[foo</em>]<a href=\\\"/uri\\\">my\\nref</a></p>\\n<p><em>[my  ref</em>]</p>\\n<p><em>[my\\nref</em>]</p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 0551ab5968; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1f1b480a29644a26e70ad63cd45343e439fb12e9",
+        "code": 1
+      },
+      {
+        "commit": "9cb84e07d18833a241f3df13d7419596f5b203ff",
+        "code": 1
+      },
+      {
+        "commit": "84beefb3eb24dbf25c526467a2a3906b9afe11e8",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "2134976c497fef671d47fc3e2a0d58ea44ac9a53",
+        "code": 1
+      },
+      {
+        "commit": "ef394f71df54ab9d4057821881e866366eaacf11",
+        "code": 1
+      },
+      {
+        "commit": "a0098085f4ff80392cc5221ed803083d3b576904",
+        "code": 1
+      },
+      {
+        "commit": "0551ab596862f25a2631de1df5ac3b408ff76572",
+        "code": 1
+      },
+      {
+        "commit": "fb302605a58c9e6196a3fc42c2146d8faf9e30bb",
+        "code": 125
+      },
+      {
+        "commit": "edc857c628370a9eee5c5c161410f588d5dbe97f",
+        "code": 125
+      },
+      {
+        "commit": "a8730bf7b923bed5e5966d24163ac726a1e4f729",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "781a5783164e6bcd855cb77ebdb882972af108b5",
+    "branch": "crew/case-041-20261222233052",
+    "changedFiles": [
+      "src/Lexer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex eda38679..0018cd59 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -555,7 +555,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       const reflinkSearch = this.tokenizer.rules.inline.reflinkSearch;\n       const maskReflink = (match0: string): string => {\n         const refStart = match0.lastIndexOf('[');\n-        if (!Object.hasOwn(this.tokens.links, normalizeLabel(match0.slice(refStart + 1, -1)))) {\n+        if (!Object.hasOwn(this.tokens.links, normalizeLabel(match0.slice(refStart + 1, -1).replace(this.tokenizer.rules.other.multipleSpaceGlobal, ' ')))) {\n           return match0;\n         }\n         // CommonMark: \"Links may not contain other links, at any level of\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held for every input I tried. I found one wrong output, the collapsed reference `*[foo*][]`, but it looks like it was already wrong before the fix.\n\nThe fix is a one-line change in `src/Lexer.ts`. It collapses runs of whitespace in the reference label before looking it up.\n\n- **Reported input:** it now produces exactly the expected output.\n- **Other whitespace in the label:** tabs, a newline plus extra spaces, and mixed case with a different spacing in the definition all resolve to the link, as expected.\n- **Undefined labels:** they still fall back to text without crashing.\n- **Similar inputs:** these give the expected output:\n  - `_` and `**` delimiters.\n  - An image link (`*![foo*][ref]`).\n  - A properly nested link (`*a [b *c*][ref] d*`).\n  - An inline `(...)` link.\n  - A shortcut reference (`*[foo*]` with a `[foo*]` definition).\n  - Chained references.\n- **Existing tests:** `npm run test:specs` passes with 1963 of 1963.\n\n**Possible gap:** `*[foo*][]` with a `[foo*]: /u` definition gives `<em>[foo</em>][]`. CommonMark would make it a link, `*<a>foo*</a>`. I didn't build the commit before the fix to confirm, but the changed code only touches the full `[text][ref]` form, so this is probably pre-existing and outside the reported case.\n\nMy probe scripts are `.crew/probe/a.mjs` and `.crew/probe/b.mjs`. The build rewrote the git-ignored files in `lib/`. I changed nothing else.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

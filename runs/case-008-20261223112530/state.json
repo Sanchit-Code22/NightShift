@@ -1,0 +1,138 @@
+{
+  "runId": "case-008-20261223112530",
+  "caseId": "case-008",
+  "carriedMs": 109067,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-008-20261223112530",
+      "commit": "3a4454893668399439503f43cb05570a837d5276",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "The bug is fixed. `.crew/repro.mjs` now passes, all 290 unit tests pass, and the spec run shows no failures.\n\n**Cause:** `Lexer.blockTokens` set `state.top = true` every time it returned. A list item is lexed with `top = false`, so its loose text stays a `text` token. When the item held a nested list, the inner `blockTokens` call reset `top` to true. The text after the nested list (`foo`, `bar`, `baz`, `qux`, `quux`) was then lexed as a `paragraph` and rendered as `<p>…</p>`.\n\n**Fix:**\n- In `src/Lexer.ts`, `blockTokens` now saves `state.top` on entry and restores that value on exit, instead of forcing it to true.\n- In `src/Tokenizer.ts`, the list tokenizer now restores the outer `state.top` after it has lexed all its items. Without this, `top` stayed false after a list and broke 2 unit tests and several spec examples.\n\nI rebuilt with `npm run build:esbuild` before testing. I did not run `test:lint` or `test:types`.\n\nI reran the build, repro and tests on the final code, and all of them pass:\n\n- `npm run build:esbuild` exits 0.\n- `node .crew/repro.mjs` exits 0 and prints \"PASS\".\n- `npm run test:specs` passes 2065 tests with 0 failures.\n- `npm run test:unit` passes 290 tests with 0 failures.\n\nThe earlier failures came from my first patch, which changed only `src/Lexer.ts`. The list tokenizer in `src/Tokenizer.ts` then left `state.top` false after a list, which broke 2 unit tests and several spec examples. I fixed that by restoring `state.top` there, and the failures are gone.\n\nI did not run `test:lint` or `test:types`."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-008-20261223101143",
+  "pass": 6,
+  "case": {
+    "id": "case-008",
+    "project": "marked",
+    "version": "18.3.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "- -\n  foo\n\n* - a\n  # heading\n  bar\n\n+ - a\n  ***\n  baz\n\n1. - a\n   ```\n   code\n   ```\n   qux\n\n> - -\n>   quux\n",
+    "expectedOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\nfoo</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<h1>heading</h1>\nbar</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<hr>\nbaz</li>\n</ul>\n<ol>\n<li><ul>\n<li>a</li>\n</ul>\n<pre><code>code\n</code></pre>\nqux</li>\n</ol>\n<blockquote>\n<ul>\n<li><ul>\n<li></li>\n</ul>\nquux</li>\n</ul>\n</blockquote>\n",
+    "actualOutput": "<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>foo</p>\n</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<h1>heading</h1>\n<p>bar</p>\n</li>\n</ul>\n<ul>\n<li><ul>\n<li>a</li>\n</ul>\n<hr>\n<p>baz</p>\n</li>\n</ul>\n<ol>\n<li><ul>\n<li>a</li>\n</ul>\n<pre><code>code\n</code></pre>\n<p>qux</p>\n</li>\n</ol>\n<blockquote>\n<ul>\n<li><ul>\n<li></li>\n</ul>\n<p>quux</p>\n</li>\n</ul>\n</blockquote>\n"
+  },
+  "baseCommit": "4a8402d751fcf1220761709dd56b0c7c683e4bca",
+  "reproOutput": "FAIL: output differs\nexpected: \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\nfoo</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<h1>heading</h1>\\nbar</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<hr>\\nbaz</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<pre><code>code\\n</code></pre>\\nqux</li>\\n</ol>\\n<blockquote>\\n<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\nquux</li>\\n</ul>\\n</blockquote>\\n\"\nactual:   \"<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>foo</p>\\n</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<h1>heading</h1>\\n<p>bar</p>\\n</li>\\n</ul>\\n<ul>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<hr>\\n<p>baz</p>\\n</li>\\n</ul>\\n<ol>\\n<li><ul>\\n<li>a</li>\\n</ul>\\n<pre><code>code\\n</code></pre>\\n<p>qux</p>\\n</li>\\n</ol>\\n<blockquote>\\n<ul>\\n<li><ul>\\n<li></li>\\n</ul>\\n<p>quux</p>\\n</li>\\n</ul>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is abb5667bfe; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "1038c7c6a32161a9f73658b0cb3588fcd8c81a80",
+        "code": 1
+      },
+      {
+        "commit": "52ebce7c07d487f6b5a483b95520663df03fd86b",
+        "code": 1
+      },
+      {
+        "commit": "8193cf0e58d694b5b1776f8da853083ed5628bde",
+        "code": 1
+      },
+      {
+        "commit": "393e1dc2acc2f8a28a0a685d51ef0838327fec86",
+        "code": 1
+      },
+      {
+        "commit": "b20f69f2b4dc6dbc09084a25c4a7efeac3aec134",
+        "code": 1
+      },
+      {
+        "commit": "59024421a4ce874168d3f551565f4ebad121f5af",
+        "code": 1
+      },
+      {
+        "commit": "1d7272f9ca02cdef3fb2ad061fa4da38b8978661",
+        "code": 1
+      },
+      {
+        "commit": "5196d98839463f17efa1bb104164d3bcf9cbcac2",
+        "code": 1
+      },
+      {
+        "commit": "abb5667bfe61ed6c40553901d1ae7847022bb717",
+        "code": 1
+      },
+      {
+        "commit": "a73f85ed25d1c64cdd69182b3eacb198b33a4b4d",
+        "code": 125
+      },
+      {
+        "commit": "28f4342d8fb9c7a1d62b1c133d5f2130c051d3a0",
+        "code": 125
+      },
+      {
+        "commit": "bcc1049a201e09d0b49f74b699dd96f7ef306fbf",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3a4454893668399439503f43cb05570a837d5276",
+    "branch": "crew/case-008-20261223112530",
+    "changedFiles": [
+      "src/Lexer.ts",
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Lexer.ts b/src/Lexer.ts\nindex 31fc8bea..e5616c87 100644\n--- a/src/Lexer.ts\n+++ b/src/Lexer.ts\n@@ -132,6 +132,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n     // list items and block quotes lex their contents with a nested call, so\n     // restore the outer last token when it returns\n     const outerLastToken = this.state.lastToken;\n+    const outerTop = this.state.top;\n     if (this.options.pedantic) {\n       src = src.replace(other.tabCharGlobal, '    ').replace(other.spaceLine, '');\n     }\n@@ -326,7 +327,7 @@ export class _Lexer<ParserOutput = string, RendererOutput = string> {\n       }\n     }\n \n-    this.state.top = true;\n+    this.state.top = outerTop;\n     this.state.lastToken = outerLastToken;\n     return tokens;\n   }\ndiff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex bd8c0a34..1ad28254 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -645,6 +645,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n       // First pass: tokenize items and finalize list.loose from spacers before placing checkboxes\n       // Where each item's inline queue entries start, so the checkbox is removed from its own text\n       const queueStarts: number[] = [];\n+      const outerTop = this.lexer.state.top;\n       for (const item of list.items) {\n         this.lexer.state.top = false;\n         queueStarts.push(this.lexer.inlineQueue.length);\n@@ -659,6 +660,8 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n         }\n       }\n \n+      this.lexer.state.top = outerTop;\n+\n       // Second pass: place task checkboxes using the final list.loose\n       for (let i = 0; i < list.items.length; i++) {\n         const item = list.items[i];\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. I built it with `npm run build:esbuild` and ran 22 inputs from `.crew/probe/a.mjs`.\n\n- **Reported case:** all five items render exactly as expected, with no `<p>` around `foo`, `bar`, `baz`, `qux` or `quux`. That covers the plain list, the `*` list with a heading, the `+` list with `***`, the ordered list with a fenced code block, and the blockquote variant.\n- **Loose lists still get paragraphs:**\n  - `- a\\n\\n  b` still gives `<p>a</p><p>b</p>`.\n  - `- a\\n  - b\\n\\n  c` and the `- a\\n\\n- b\\n  c` variant also keep their paragraphs.\n- **Blank lines in nested items:**\n  - `- - a\\n\\n  foo` gives `<p>foo</p>` in the outer item.\n  - `- - a\\n  foo\\n\\n  bar` keeps `foo` as a lazy continuation of `a` and puts `bar` in a `<p>`.\n  - `- - a\\n\\n    x\\n  foo` gives the inner item `<p>a</p><p>x foo</p>`.\n- **Sibling items:** `- - a\\n  foo\\n- b` and the same input with a blank line before `- b` render sensibly. `foo` stays inside the inner `a`.\n- **Other nesting:**\n  - Deeper nesting (`- - a\\n    - b\\n  foo`) is fine.\n  - A blockquote after a nested list renders as one.\n  - A raw `<div>` renders unclosed, as in the plain pre-fix behaviour.\n- **Unchanged plain cases:** `- foo\\n  bar`, `1. a\\n   b\\n2. c` and `- [ ] - a\\n  foo` all render as before.\n\nOne odd result: `- - a\\n  | x |\\n  |---|\\n  | y |\\n  foo` puts the table inside the inner `<li>`, and `foo` becomes a table row. I didn't check whether this predates the fix, and it isn't part of the reported bug.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

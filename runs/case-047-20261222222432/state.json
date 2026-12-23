@@ -1,0 +1,134 @@
+{
+  "runId": "case-047-20261222222432",
+  "caseId": "case-047",
+  "carriedMs": 50321,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-047-20261222222432",
+      "commit": "aca9a622d13879b0116c973d51629097bb0b213e",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** The HTML block rule for type 6 tags (`div`, `table` and so on) only accepted spaces after the tag name: `(?: +|\\n|/?>)`. A tab after the tag name, as in `<div\\tclass=\"x\">`, didn't match. The block was then parsed as a paragraph with inline Markdown.\n\n**Fix:** In `src/rules.ts`, I changed ` +` to `[ \\t]+` in four places. These are the `html` block rule and the three paragraph, table and lheading interrupt patterns that reuse it.\n\n`node .crew/repro.mjs` now passes, and `npm run test:specs` shows 1939 of 1939 passing. I didn't run the unit tests, lint or type checks.\n\nThe fix works. `npm run build:esbuild && npm run test:specs` ran on its own and exited 0, so the spec suite passes. I ran the repro in the earlier call and it printed \"PASS: output is as expected\". I haven't run the unit tests, lint or type checks."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-047",
+    "project": "marked",
+    "version": "18.1.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "<div\tclass=\"x\">\n*stays raw*\n</div>\n\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n\n> <div\tclass=\"x\">\n> *stays raw*\n> </div>\n",
+    "expectedOutput": "<div\tclass=\"x\">\n*stays raw*\n</div>\n<TABLE\tclass=\"x\"><tr><td>\n*stays raw*\n</td></tr></TABLE>\n<div\t\nclass=\"x\">\n*stays raw*\n</div>\n<blockquote>\n<div\tclass=\"x\">\n*stays raw*\n</div>\n</blockquote>\n",
+    "actualOutput": "<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div><p><TABLE\tclass=\"x\"><tr><td>\n<em>stays raw</em></p>\n</td></tr></TABLE><p><div\t\nclass=\"x\">\n<em>stays raw</em></p>\n</div><blockquote>\n<p><div\tclass=\"x\">\n<em>stays raw</em></p>\n</div></blockquote>\n"
+  },
+  "baseCommit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+  "reproOutput": "FAIL: output differs\nexpected: \"<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<TABLE\\tclass=\\\"x\\\"><tr><td>\\n*stays raw*\\n</td></tr></TABLE>\\n<div\\t\\nclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n<blockquote>\\n<div\\tclass=\\\"x\\\">\\n*stays raw*\\n</div>\\n</blockquote>\\n\"\nactual:   \"<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><p><TABLE\\tclass=\\\"x\\\"><tr><td>\\n<em>stays raw</em></p>\\n</td></tr></TABLE><p><div\\t\\nclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div><blockquote>\\n<p><div\\tclass=\\\"x\\\">\\n<em>stays raw</em></p>\\n</div></blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 28528ff259; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "6b63189546f7dd842adac65c799c749a00bdd598",
+        "code": 1
+      },
+      {
+        "commit": "5d8e2340d78c25c611e1d8215b302fd48f01a601",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "4562b6f97988a75a9f20234626f8bbaab72af927",
+        "code": 1
+      },
+      {
+        "commit": "cdbdc0122ab83b2b97560944bf009a22cfb78b05",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "0244f08d6253993fff0755c3edece62002692b31",
+        "code": 1
+      },
+      {
+        "commit": "c6e667bf2a58c312ea3a26818d92ea728739de99",
+        "code": 1
+      },
+      {
+        "commit": "28528ff2595600a8d4626b940036e48b9b0b8fe3",
+        "code": 1
+      },
+      {
+        "commit": "b08867961d975f746864ce49ec556c6f379795c7",
+        "code": 125
+      },
+      {
+        "commit": "af31a9949e155bb39d77c3f4632ce5d5f0efadd0",
+        "code": 125
+      },
+      {
+        "commit": "821dabd84de3a380996d2a02e1fd9858f621ed4f",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "aca9a622d13879b0116c973d51629097bb0b213e",
+    "branch": "crew/case-047-20261222222432",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex bcad12ac..4cc9c68e 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -165,7 +165,7 @@ const html = edit(\n + '|<\\\\?[\\\\s\\\\S]*?(?:\\\\?>[^\\\\n]*\\\\n*|$)' // (3)\n + '|<![A-Z][\\\\s\\\\S]*?(?:>[^\\\\n]*\\\\n*|$)' // (4)\n + '|<!\\\\[CDATA\\\\[[\\\\s\\\\S]*?(?:\\\\]\\\\]>[^\\\\n]*\\\\n*|$)' // (5)\n-+ '|</?(tag)(?: +|\\\\n|/?>)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n++ '|</?(tag)(?:[ \\\\t]+|\\\\n|/?>)[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (6)\n + '|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*? */?>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) open tag\n + '|</[a-z][a-z0-9-]*\\\\s*>(?=[ \\\\t]*(?:\\\\n|$))[\\\\s\\\\S]*?(?:(?:\\\\n[ \\t]*)+\\\\n|$)' // (7) closing tag\n + ')', 'i')\n@@ -182,7 +182,7 @@ const createParagraph = (listInterrupt: RegExp) => edit(_paragraph)\n   .replace('blockquote', ' {0,3}>')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', listInterrupt)\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -235,7 +235,7 @@ const gfmTable = edit(\n   .replace('code', '(?: {4}| {0,3}\\t)[^\\\\n]')\n   .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n   .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]') // any bullet ends the table rows\n-  .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+  .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n   .replace('tag', _tag) // tables can be interrupted by html blocks of types (1) to (6)\n   .getRegex();\n \n@@ -251,7 +251,7 @@ const blockGfm: Record<BlockKeys, RegExp> = {\n     .replace('blockquote', ' {0,3}>')\n     .replace('fences', ' {0,3}(?:`{3,}(?=[^`\\\\n]*(?:\\\\n|$))|~~~)[^\\\\n]*(?:\\\\n|$)')\n     .replace('list', ' {0,3}(?:[*+-]|1[.)])[ \\\\t]+[^ \\\\t\\\\n]') // only non-empty lists starting from 1 can interrupt\n-    .replace('html', ' {0,3}(?:</?(?:tag)(?: +|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n+    .replace('html', ' {0,3}(?:</?(?:tag)(?:[ \\\\t]+|\\\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\\\s>]|$)|!--)|<\\\\?|<![A-Za-z]|<!\\\\[CDATA\\\\[)')\n     .replace('tag', _tag) // pars can be interrupted by html blocks of types (1) to (6)\n     .getRegex(),\n };\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "BROKEN",
+    "modified": false,
+    "summary": "The fix handles the reported input, but a close variant still comes out wrong.\n\n**Fixed correctly.** The reported input now gives the expected output. These also render correctly:\n- A tab, tabs plus a newline, and uppercase `<DIV\\t\\t…>` after the tag name.\n- The same tag inside a blockquote, inside a list item, and interrupting a paragraph or a table.\n- `gfm:false`.\n- Non-tags such as `<divx\\t…>`, which stay paragraphs.\n\n**Still wrong.** A tab before an attribute on a type-7 (generic) tag alone on its line, such as `<span\\tclass=\"x\">`, is not treated as an HTML block. This is the same tab bug on the other path. The type-7 `attribute` pattern in `src/rules.ts` (the `html` rule, about line 174) still uses ` +` where it needs `[ \\t]+`. The type-7 rule is the one that handles tags outside the `_tag` list. CommonMark treats the tab as attribute whitespace, so these should be raw HTML blocks.\n\nInputs that give a wrong output (the `\\t` is a tab):\n- `<span\\tclass=\"x\">\\n*a*\\n` gives `<p><span class=\"x\"><em>a</em></p>`, but should be raw HTML with `*a*` unchanged.\n- `<a\\thref=\"x\">\\n*a*\\n\\nz` gives the same kind of wrong output, with `*a*` rendered as emphasis.\n\nI didn't check whether this was already broken before the fix.\n\nAlso, `{pedantic:true}` replaces the tab with spaces inside the tag (`<div    class=\"x\">`). That comes from pedantic mode's own handling, and I didn't compare it against the original behavior.\n\nVERDICT: BROKEN — `<span\\tclass=\"x\">\\n*a*\\n` and `<a\\thref=\"x\">\\n*a*\\n\\nz`"
+  },
+  "finished": true
+}

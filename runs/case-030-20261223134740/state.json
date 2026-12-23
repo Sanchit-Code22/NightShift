@@ -1,0 +1,117 @@
+{
+  "runId": "case-030-20261223134740",
+  "caseId": "case-030",
+  "carriedMs": 62702,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-030-20261223134740",
+      "commit": "3d6558d6edf107839e5548ad4c73824aa8526353",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** The #4110 change expanded all whitespace after a `>` marker to the next tab stop. For `> \\tfoo`, the space after the marker is the marker's own optional space. Expanding the tab that follows it turned it into spaces, so the code block got `  foo` instead of `\\tfoo`.\n\n**Fix:** In `src/Tokenizer.ts`, in the `blockquote` tokenizer, tab expansion now runs only when the whitespace after the marker starts with a tab, as in `>\\tfoo`. If it starts with a space, the whitespace is left as is.\n\n**Verification:** `node .crew/repro.mjs` prints PASS and exits 0, the spec suite passes (1993 of 1993), and the unit tests pass (243 of 243).\n\nI didn't run lint or the type check. The build rewrote the git-ignored `lib/` bundles, which a commit leaves out."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-030-20261223104732",
+  "pass": 6,
+  "case": {
+    "id": "case-030",
+    "project": "marked",
+    "version": "18.2.0",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "> ```\n> \tfoo\n> ```\n",
+    "expectedOutput": "<blockquote>\n<pre><code>\tfoo\n</code></pre>\n</blockquote>\n",
+    "actualOutput": "<blockquote>\n<pre><code>  foo\n</code></pre>\n</blockquote>\n"
+  },
+  "baseCommit": "1ae2ac9d7f4d592568a92867deb76892ff35434f",
+  "reproOutput": "FAIL: output differs\nexpected: \"<blockquote>\\n<pre><code>\\tfoo\\n</code></pre>\\n</blockquote>\\n\"\nactual:   \"<blockquote>\\n<pre><code>  foo\\n</code></pre>\\n</blockquote>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "commit": "2d3899bf7c9e604805c4937b16dd0022480e64ce",
+    "subject": "fix: expand a tab after the block quote marker to the next tab stop (#4110)",
+    "parent": "e09c40dfc78aa284a33b11a65bc5e16365069f46",
+    "verified": true,
+    "probes": [
+      {
+        "commit": "afba4543ff47620ad60e980bc2f091971ccfdd8c",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "8ac3e2089a4e7582845b269d3da76657690866f7",
+        "code": 1
+      },
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "5cb03bd9a293976c8dd3099274cff161b08f5cb0",
+        "code": 1
+      },
+      {
+        "commit": "4bdd7e0c4329ad0d6fb4b4139a25fb7aeed251ea",
+        "code": 1
+      },
+      {
+        "commit": "9e64a6a3fe6b826d113fc337c21ebe345455a842",
+        "code": 0
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "3d6558d6edf107839e5548ad4c73824aa8526353",
+    "branch": "crew/case-030-20261223134740",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 7e304417..895e14fa 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -238,7 +238,9 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n           // the marker only consumes one space of it; the rest is content\n           .replace(\n             this.rules.other.blockquoteMarkerWhitespace,\n-            (_, marker: string, whitespace: string) => marker + expandTabs(whitespace, marker.length),\n+            (_, marker: string, whitespace: string) =>\n+              // a space after the marker is its optional space; leave what follows untouched\n+              whitespace.charCodeAt(0) === 32 ? marker + whitespace : marker + expandTabs(whitespace, marker.length),\n           )\n           // precede setext continuation with 4 spaces so it isn't a setext\n           .replace(this.rules.other.blockquoteSetextReplace, '\\n    $1')\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix holds for the reported input and for the variants I tried. The one wrong output I found comes from list-item tab handling, which the fix doesn't touch.\n\nI rebuilt with `npm run build:esbuild` and ran about 20 inputs from `.crew/probe/a.mjs`. The fix is `src/Tokenizer.ts`: when the blockquote marker is followed by a space, the whitespace after it is now left as is.\n\n- **Reported input:** `> ```\\n> \\tfoo\\n> ```` now gives `<pre><code>\\tfoo\\n</code></pre>` inside the blockquote, as expected.\n- **Marker followed by a tab:** `>\\tfoo` inside a fence gives `  foo`. That matches CommonMark, because the tab's first column is the marker's optional space.\n- **Space then tab after the marker:** `>  \\tfoo`, `>   \\tfoo` and `>     \\tfoo` keep the extra space and the tab, which looks right.\n- **Other fences and nesting:**\n  - `~~~` fences, an unclosed fence, a blank `>` line before the tab, and `\\t\\t` inside a fence all give correct output.\n  - Nested `> > ` and a blockquote inside a list item (`- > `) also give correct output.\n- **Outside a fence:**\n  - `> \\tfoo` gives an indented code block with `foo`.\n  - `>\\tbar` as a paragraph continuation gives `  bar`.\n  - A tab-indented sublist inside a blockquote and `> 1.\\tfoo` are unchanged.\n  - A plain fence with a tab, outside any blockquote, is unchanged.\n- **One output that looks wrong:** `- ```\\n  \\tfoo\\n  ```` gives `  foo`, where CommonMark gives `\\tfoo`. The same happens inside a blockquote (`> - ` followed by `>   \\tfoo`). It also happens with no blockquote at all, so it's in list-item tab handling and not caused by this fix. I didn't check whether it already happened before the fix.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

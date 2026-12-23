@@ -1,0 +1,134 @@
+{
+  "runId": "case-031-20261222220200",
+  "caseId": "case-031",
+  "carriedMs": 52404,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-031-20261222220200",
+      "commit": "26e534a04d1c637d99d65a3386571dc76aaf7ea9",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** In `emStrong` (`src/Tokenizer.ts`), the character before an opener only counted as punctuation if it matched the punctuation regex. That regex doesn't include `*` or `_`. In `*_#a_`, the first `*` fell through as plain text. The `_` that followed then saw `*` before it, which the code didn't treat as punctuation. It required the opener to be left-flanking, and `_#` has punctuation after it, so it wasn't. That blocked the `<em>`.\n\n**Fix:** When the opener isn't part of an earlier delimiter run, `prevPunct` now also treats a preceding `*` or `_` as punctuation. That's the same rule the code already used for `runPrevPunct` when the run starts earlier.\n\n`node .crew/repro.mjs` now passes. After rebuilding with `npm run build:esbuild`, the spec tests (1989) and unit tests (243) also pass. I didn't run lint or the type check.\n\nI re-ran the build, spec tests and unit tests as one command with no pipe, and it exited 0. The fix works as described above. I haven't run lint or the type check."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "case": {
+    "id": "case-031",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "silent": true
+    },
+    "comparison": "html-equivalent",
+    "comparisonNote": "The output is compared as HTML, not as text. Differences in whitespace between tags, attribute order and self-closing slashes (<br> vs <br/>) are ignored. Tags, text and attribute values must still match.",
+    "input": "*_#a_\n\n**_(a)_\n\nsee *_[link]_\n\n*__#__\n\n_*#*\n",
+    "expectedOutput": "<p>*<em>#a</em></p>\n<p>**<em>(a)</em></p>\n<p>see *<em>[link]</em></p>\n<p>*<strong>#</strong></p>\n<p>_<em>#</em></p>\n",
+    "actualOutput": "<p>*_#a_</p>\n<p>**_(a)_</p>\n<p>see *_[link]_</p>\n<p>*_<em>#</em>_</p>\n<p>_<em>#</em></p>\n"
+  },
+  "baseCommit": "b81a00a2e332a47e0ccc0ff376babfe78392f321",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p>*<em>#a</em></p>\\n<p>**<em>(a)</em></p>\\n<p>see *<em>[link]</em></p>\\n<p>*<strong>#</strong></p>\\n<p>_<em>#</em></p>\\n\"\nactual:   \"<p>*_#a_</p>\\n<p>**_(a)_</p>\\n<p>see *_[link]_</p>\\n<p>*_<em>#</em>_</p>\\n<p>_<em>#</em></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 12e52af8d2; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "7bfa1f70e8756c6ee3e47c235a34556edbf48b49",
+        "code": 1
+      },
+      {
+        "commit": "4cb767a966b496eb74cb2779ff2b8d0054a2a035",
+        "code": 1
+      },
+      {
+        "commit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "02c73e8e659d369f4baba41903be3ddde128f15c",
+        "code": 1
+      },
+      {
+        "commit": "398234ccea3b3a4f2353fef1decda29a60f29486",
+        "code": 1
+      },
+      {
+        "commit": "c18a64fa5e8c97cb92a8ea709a4542ea94b1c740",
+        "code": 1
+      },
+      {
+        "commit": "1d3229a4cc423dbfef9dc2d1e325f7a9231ad60b",
+        "code": 1
+      },
+      {
+        "commit": "12e52af8d2874e9219989e135f77ab48dfab640d",
+        "code": 1
+      },
+      {
+        "commit": "750e8a308e4ad05fb8b828a85c3a71c29dcdff99",
+        "code": 125
+      },
+      {
+        "commit": "c554f932239bf94b1f9363582ba0bcbc050abf91",
+        "code": 125
+      },
+      {
+        "commit": "45a9c4ae5dad5d5fefb29538c6915c22d191ebeb",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "26e534a04d1c637d99d65a3386571dc76aaf7ea9",
+    "branch": "crew/case-031-20261222220200",
+    "changedFiles": [
+      "src/Tokenizer.ts"
+    ],
+    "diff": "diff --git a/src/Tokenizer.ts b/src/Tokenizer.ts\nindex 5e3f6944..32670052 100644\n--- a/src/Tokenizer.ts\n+++ b/src/Tokenizer.ts\n@@ -920,7 +920,7 @@ export class _Tokenizer<ParserOutput = string, RendererOutput = string> {\n     if (runStart < srcStart) {\n       prevChar = runPrevChar;\n     }\n-    const prevPunct = runStart < srcStart ? runPrevPunct : !!this.rules.inline.punctuation.exec(prevChar);\n+    const prevPunct = runStart < srcStart ? runPrevPunct : (prevChar === '*' || prevChar === '_' || !!this.rules.inline.punctuation.exec(prevChar));\n \n     // _ can't be between two alphanumerics. \\p{L}\\p{N} includes non-english alphabet/numbers as well\n     if (match[4] && prevChar.match(this.rules.other.unicodeAlphaNumeric)) return;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "I couldn't break the fix. All five inputs from the report now give the expected output.\n\nI ran 28 new inputs after building with `npm run build:esbuild`, using `.crew/probe/a.mjs`. They covered:\n- `*_` and `_*` openers with `#`, `(`, `[`, backticks and links.\n- Nesting and closing variants: `*_a_*`, `_*a_*`, `***a***`, `**__#__`, and `* _#a_` (a list item).\n- Spaced and preceded forms: `*_ a_`, `a*_#a_`, and `*_#a_ b`.\n\nThe outputs matched what I'd expect from CommonMark for every one I checked. Examples:\n- `_*a_*` gives `<em>*a</em>*`.\n- `**__#__` gives `**<strong>#</strong>`.\n- `*_ a_` stays plain text.\n- `*_a_*` gives `<em><em>a</em></em>`.\n\n`npm run test:specs` exited 0, and `npm run test:unit` passed 1989 of 1989 tests. The `test:specs` output was cut off by `tail`, so I only have its exit code for that run.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

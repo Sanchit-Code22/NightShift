@@ -1,0 +1,139 @@
+{
+  "runId": "case-016-20261223102635",
+  "caseId": "case-016",
+  "carriedMs": 62225,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-016-20261223102635",
+      "commit": "28ed3f4bfb168fce0a7c007d8126bded67d8e0ff",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "Closing code fences with trailing tabs were rejected, so the fence never closed. Fixed in `src/rules.ts`; the repro now prints PASS and exits 0.\n\n**Cause:** the closing-fence part of the `fences` regex only allowed trailing spaces (` *`). A closing fence such as `` ```\\t `` didn't match, so the code block ran on to the end of the document and swallowed everything after it.\n\n**Fix:** I changed that part to `[ \\t]*`, so trailing spaces and tabs are both allowed after the closing fence. That is the only change.\n\nI ran the spec tests and the unit tests after rebuilding. The unit tests show 2039 passing and 0 failing. I only read the last few lines of the spec output, so I didn't confirm its totals. I didn't run lint, type checks or the other npm test scripts.\n\nThe standalone run of `npm run build:esbuild && npm run test:specs && npm run test:unit` exited 0, so the build, the spec tests and the unit tests all pass with the fix.\n\nI didn't run lint or the type checks."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-016-20261223091600",
+  "pass": 5,
+  "case": {
+    "id": "case-016",
+    "project": "marked",
+    "version": "18.2.1",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "gfm": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "```\na\n```\t\nb\n\n~~~\na\n~~~ \t\nb\n\n````js\na\n`````\t \t\nb\n\n```\n```\t\nb\n\n```\na\n```\t\n\n~~~\na\n  ~~~\t\nb\n\n> ```\n> a\n> ```\t\n> b\n\n- ```\n  a\n  ```\t\n\n  b\n\n```\na\n```\tx\nb\n```\n\n```\na\n~~~\t\nb\n```\n\n~~~~\na\n~~~\t\nb\n~~~~\n",
+    "expectedOutput": "<pre><code>a\n</code></pre>\n<p>b</p>\n<pre><code>a\n</code></pre>\n<p>b</p>\n<pre><code class=\"language-js\">a\n</code></pre>\n<p>b</p>\n<pre><code></code></pre>\n<p>b</p>\n<pre><code>a\n</code></pre>\n<pre><code>a\n</code></pre>\n<p>b</p>\n<blockquote>\n<pre><code>a\n</code></pre>\n<p>b</p>\n</blockquote>\n<ul>\n<li><pre><code>a\n</code></pre>\n<p>b</p>\n</li>\n</ul>\n<pre><code>a\n```\tx\nb\n</code></pre>\n<pre><code>a\n~~~\t\nb\n</code></pre>\n<pre><code>a\n~~~\t\nb\n</code></pre>\n",
+    "actualOutput": "<pre><code>a\n```\t\nb\n\n~~~\na\n~~~ \t\nb\n\n````js\na\n`````\t \t\nb\n\n</code></pre>\n<pre><code>b\n\n</code></pre>\n<p>a</p>\n<pre><code>\n~~~\na\n  ~~~\t\nb\n\n&gt; ```\n&gt; a\n&gt; ```\t\n&gt; b\n\n- ```\n  a\n  ```\t\n\n  b\n\n</code></pre>\n<p>a</p>\n<pre><code class=\"language-x\">b\n</code></pre>\n<pre><code>a\n~~~\t\nb\n</code></pre>\n<pre><code>a\n~~~\t\nb\n</code></pre>\n"
+  },
+  "baseCommit": "04f1c6e5189076d38b00d41acf9bff235532123a",
+  "reproOutput": "FAIL: output differs\nexpected: \"<pre><code>a\\n</code></pre>\\n<p>b</p>\\n<pre><code>a\\n</code></pre>\\n<p>b</p>\\n<pre><code class=\\\"language-js\\\">a\\n</code></pre>\\n<p>b</p>\\n<pre><code></code></pre>\\n<p>b</p>\\n<pre><code>a\\n</code></pre>\\n<pre><code>a\\n</code></pre>\\n<p>b</p>\\n<blockquote>\\n<pre><code>a\\n</code></pre>\\n<p>b</p>\\n</blockquote>\\n<ul>\\n<li><pre><code>a\\n</code></pre>\\n<p>b</p>\\n</li>\\n</ul>\\n<pre><code>a\\n```\\tx\\nb\\n</code></pre>\\n<pre><code>a\\n~~~\\t\\nb\\n</code></pre>\\n<pre><code>a\\n~~~\\t\\nb\\n</code></pre>\\n\"\nactual:   \"<pre><code>a\\n```\\t\\nb\\n\\n~~~\\na\\n~~~ \\t\\nb\\n\\n````js\\na\\n`````\\t \\t\\nb\\n\\n</code></pre>\\n<pre><code>b\\n\\n</code></pre>\\n<p>a</p>\\n<pre><code>\\n~~~\\na\\n  ~~~\\t\\nb\\n\\n&gt; ```\\n&gt; a\\n&gt; ```\\t\\n&gt; b\\n\\n- ```\\n  a\\n  ```\\t\\n\\n  b\\n\\n</code></pre>\\n<p>a</p>\\n<pre><code class=\\\"language-x\\\">b\\n</code></pre>\\n<pre><code>a\\n~~~\\t\\nb\\n</code></pre>\\n<pre><code>a\\n~~~\\t\\nb\\n</code></pre>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 5b6faee492; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "171f177a42f09d4812c68b045c3bb50122f6b2aa",
+        "code": 1
+      },
+      {
+        "commit": "a1ddc722e797b8315a56ea2ab66043da294364af",
+        "code": 1
+      },
+      {
+        "commit": "b9e3824233a381aa476ae9a9d9c4827fb25c601c",
+        "code": 1
+      },
+      {
+        "commit": "5fb062a257de0d78fc8c9ac32e397601837d0561",
+        "code": 1
+      },
+      {
+        "commit": "06e1d1090338b76c3d458a26d52ee67f72c8d6e1",
+        "code": 1
+      },
+      {
+        "commit": "7220efa927c82190f291053914f6b9460ebd7923",
+        "code": 1
+      },
+      {
+        "commit": "c1e6ca1b7f06a61f94f27bef606b4f0a5f7a240b",
+        "code": 1
+      },
+      {
+        "commit": "23b1706a0e19e354d0dd0e82ba93fb73e11c6f5c",
+        "code": 1
+      },
+      {
+        "commit": "5b6faee492c5f4c9dadf7742666c42ba332df998",
+        "code": 1
+      },
+      {
+        "commit": "0e7cdf7339a448fd3006beebc49b750add6a21e1",
+        "code": 125
+      },
+      {
+        "commit": "e1a502f5d8b084c810adb6d34d639a48f344bf1a",
+        "code": 125
+      },
+      {
+        "commit": "20d85bd6323f5fc64e8f5833d4c1e91027e567e0",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "28ed3f4bfb168fce0a7c007d8126bded67d8e0ff",
+    "branch": "crew/case-016-20261223102635",
+    "changedFiles": [
+      "src/rules.ts"
+    ],
+    "diff": "diff --git a/src/rules.ts b/src/rules.ts\nindex 2297cc1a..d9548bb0 100644\n--- a/src/rules.ts\n+++ b/src/rules.ts\n@@ -127,7 +127,7 @@ export const other = {\n \n const newline = /^(?:[ \\t]*(?:\\n|$))+/;\n const blockCode = /^((?: {4}| {0,3}\\t)[^\\n]+(?:\\n(?:[ \\t]*(?:\\n|$))*)?)+/;\n-const fences = /^ {0,3}(`{3,}(?=[^`\\n]*(?:\\n|$))|~{3,})([^\\n]*)(?:\\n|$)(?:|([\\s\\S]*?)(?:\\n|$))(?: {0,3}(?:(?=`)\\1`*|(?=~)\\1~*) *(?=\\n|$)|$)/;\n+const fences = /^ {0,3}(`{3,}(?=[^`\\n]*(?:\\n|$))|~{3,})([^\\n]*)(?:\\n|$)(?:|([\\s\\S]*?)(?:\\n|$))(?: {0,3}(?:(?=`)\\1`*|(?=~)\\1~*)[ \\t]*(?=\\n|$)|$)/;\n const hr = /^ {0,3}((?:-[\\t ]*){3,}|(?:_[ \\t]*){3,}|(?:\\*[ \\t]*){3,})(?:\\n+|$)/;\n const heading = /^ {0,3}(#{1,6})(?=\\s|$)(.*)(?:\\n+|$)/;\n const bullet = / {0,3}(?:[*+-]|\\d{1,9}[.)])/;\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix held. I couldn't break it.\n\n- **Reported input:** it now produces the expected output. I checked this with `.crew/probe/full.mjs`, and I eyeballed the output against the expected block rather than diffing it character for character.\n- **Test suites:** `test:specs` and `test:unit` both exit 0. The unit run shows 2039 pass and 0 fail.\n- **Variants I tried:**\n  - Tab and space-tab trailing closers on backtick and tilde fences, including a longer closer (`` ```` ``) and a closer with trailing text (`` ```x ``).\n  - Indented fences: 3 spaces still closes, 4 spaces is a code block.\n  - Empty fences, CRLF endings, a fence inside a list, and an info string containing a backtick.\n  - A vertical tab or a non-breaking space after the closer, which correctly does not close the fence.\n- **Lint:** `npm test` exits 1 on lint errors, but they are all style errors in `.crew/*.mjs` scripts, not in `src/`. I did not look into why the lint covers `.crew`, so I haven't confirmed that the lint step passes once those files are out of the way.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}

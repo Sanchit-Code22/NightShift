@@ -1,0 +1,138 @@
+{
+  "runId": "case-034-20261223071537",
+  "caseId": "case-034",
+  "carriedMs": 39081,
+  "tirionRuns": 2,
+  "attempts": [
+    {
+      "attempt": 1,
+      "branch": "crew/case-034-20261223071537",
+      "commit": "0d3e38af53acba8657844a2b5a0027168226403d",
+      "status": "succeeded",
+      "exitCode": 0,
+      "summary": "**Cause:** `TextRenderer.br()` in `src/TextRenderer.ts` returned `''`. Image alt text is rendered through `TextRenderer`, so hard line breaks (`\\` or two trailing spaces before the newline) were dropped, giving `alt=\"foobar\"`.\n\n**Fix:** `br()` now returns `'\\n'`, which gives `alt=\"foo\\nbar\"` as expected.\n\n`.crew/repro.mjs` now prints PASS and exits 0. The spec suite (1983 tests) and the unit tests (242) all pass. I didn't run lint, type checks or the other `npm test` steps."
+    }
+  ],
+  "done": {
+    "intake": true,
+    "reproduce": true,
+    "bisect": true,
+    "treat-1": true,
+    "verify-1": true,
+    "second-opinion": true,
+    "report": true
+  },
+  "round": "recheck",
+  "previousRunId": "case-034-20261222232347",
+  "pass": 2,
+  "case": {
+    "id": "case-034",
+    "project": "marked",
+    "version": "18.1.3",
+    "summary": "Converting this Markdown to HTML does not give the expected output.",
+    "call": "new Marked(options).parse(input)",
+    "options": {
+      "renderExact": true,
+      "silent": true
+    },
+    "comparison": "exact",
+    "comparisonNote": "The output must match the expected output character for character, including whitespace.",
+    "input": "![foo\\\nbar](a.png)\n\n![foo  \nbar](b.png)\n\n![foo\\\nbar][ref]\n\n[ref]: c.png\n",
+    "expectedOutput": "<p><img src=\"a.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"b.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"c.png\" alt=\"foo\nbar\"></p>\n",
+    "actualOutput": "<p><img src=\"a.png\" alt=\"foobar\"></p>\n<p><img src=\"b.png\" alt=\"foobar\"></p>\n<p><img src=\"c.png\" alt=\"foobar\"></p>\n"
+  },
+  "baseCommit": "ba50aa95636ac8f97f46446bbfeb04592ed22216",
+  "reproOutput": "FAIL: output differs\nexpected: \"<p><img src=\\\"a.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foo\\nbar\\\"></p>\\n\"\nactual:   \"<p><img src=\\\"a.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"b.png\\\" alt=\\\"foobar\\\"></p>\\n<p><img src=\\\"c.png\\\" alt=\\\"foobar\\\"></p>\\n\"",
+  "reproduced": true,
+  "timeOfDeath": {
+    "inconclusive": "no commit passes the repro test (the oldest buildable commit tried that fails is 16209f52c1; older ones cannot be built)",
+    "probes": [
+      {
+        "commit": "ec34be82ea09f03e66bd0061150eeb8f5f1ef8eb",
+        "code": 1
+      },
+      {
+        "commit": "e4c745336938a98870db6e01b7e5d94ad9a17339",
+        "code": 1
+      },
+      {
+        "commit": "2d4a23c50e5c4fe64de67762d19a0c9741a811d4",
+        "code": 1
+      },
+      {
+        "commit": "64a299def97ab8d2aa0c92458585ee894c247a5d",
+        "code": 1
+      },
+      {
+        "commit": "9470e8f719d6b276065e277de5d9f8bca7c35c4a",
+        "code": 1
+      },
+      {
+        "commit": "379be9d65609d4c8c017ac873801573fe77420d4",
+        "code": 1
+      },
+      {
+        "commit": "23c82ad02bc8723d9a32c41dd23db155a472d37e",
+        "code": 1
+      },
+      {
+        "commit": "738edf2aa14c091dd124001308def82b92b287a6",
+        "code": 1
+      },
+      {
+        "commit": "16209f52c1f7e9b51b60dbe054f9de04fe405247",
+        "code": 1
+      },
+      {
+        "commit": "1ba83883b735fcd68f326e01d24c1faa9b47b656",
+        "code": 125
+      },
+      {
+        "commit": "df9f2d351f98e7de0a33eedd6eb0af04833f0848",
+        "code": 125
+      },
+      {
+        "commit": "edf87e3f806992ac92a01e7562ad343b4a58c111",
+        "code": 125
+      },
+      {
+        "commit": "ccfc53b4a32a0854b379789ad1459710675adb30",
+        "code": 125
+      }
+    ]
+  },
+  "permissions": [
+    {
+      "role": "treat",
+      "run": 1,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    },
+    {
+      "role": "second-opinion",
+      "run": 2,
+      "mode": "fail-on-ask",
+      "auto_approved": 0,
+      "denied": 0,
+      "requests": []
+    }
+  ],
+  "fix": {
+    "commit": "0d3e38af53acba8657844a2b5a0027168226403d",
+    "branch": "crew/case-034-20261223071537",
+    "changedFiles": [
+      "src/TextRenderer.ts"
+    ],
+    "diff": "diff --git a/src/TextRenderer.ts b/src/TextRenderer.ts\nindex 7ba508c9..c0aa8fd4 100644\n--- a/src/TextRenderer.ts\n+++ b/src/TextRenderer.ts\n@@ -41,7 +41,7 @@ export class _TextRenderer<RendererOutput = string> {\n   }\n \n   br(): RendererOutput {\n-    return '' as RendererOutput;\n+    return '\\n' as RendererOutput;\n   }\n \n   checkbox({ raw }: Tokens.Checkbox): RendererOutput {\n"
+  },
+  "outcome": "solved",
+  "reason": "fixed on attempt 1",
+  "secondOpinion": {
+    "verdict": "HOLDS",
+    "modified": false,
+    "summary": "The fix produces the expected output for the reported input, character for character. I found no regressions in the new cases.\n\nI rebuilt with `npm run build:esbuild` and ran the probe script `.crew/probe/a.mjs`. It ran 15 inputs under three option sets: `{renderExact:true,silent:true}`, `{breaks:true}` and `{gfm:false}`. The results were the same under all three.\n\nThe reported input gives:\n\n```\n<p><img src=\"a.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"b.png\" alt=\"foo\nbar\"></p>\n<p><img src=\"c.png\" alt=\"foo\nbar\"></p>\n```\n\nOther inputs I tried:\n- **Emphasis and code spans inside alt text:** `![a *b*\\` newline `c](x.png)` and `![a \\`c\\`  ` newline `d](x.png \"t\")` both give a newline in `alt`, with the title kept.\n- **Plain newline and indentation:** `![foo` newline `bar](a.png)` and `![foo  ` newline `  bar](a.png)` both give `alt=\"foo\\nbar\"`.\n- **Reference styles:** the shortcut `![foo\\` newline `bar]` and the collapsed `![a\\` newline `b][]` both resolve correctly.\n- **Nested image:** `![![a\\` newline `b](i.png)](o.png)` gives `alt=\"a\\nb\"`.\n- **Links still use `<br>`:** `[foo\\` newline `bar](a.png)` and `[foo  ` newline `bar](a.png)` both give `foo<br>bar`.\n- **Outside an image:** `foo\\` newline `bar  ` newline `baz` still gives `<br>` for both break styles. `![a\\` newline `b](x.png)\\` newline `z` keeps the clean alt and a `<br>` after the image.\n- **Trailing break before `]`:** `![a  ` newline `](x.png)` and `![a\\` newline `](x.png)` leave the trailing `  ` or `\\` in `alt`. No other break follows, so this is arguably correct and not something I count against the fix.\n\nVERDICT: HOLDS"
+  },
+  "finished": true
+}
